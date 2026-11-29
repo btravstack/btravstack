@@ -63,21 +63,22 @@ export type TestRuntime<Unit extends AnyUnitModule | undefined = undefined> = Ru
   readonly host: () => RuntimeHost<never>;
 };
 
+/** `stopped` once the kernel called `drain` or `stop`: started, and taking no new work. */
+type State =
+  | { readonly tag: "unstarted" }
+  | {
+      readonly tag: "accepting" | "stopped";
+      readonly host: RuntimeHost<never>;
+      readonly serving: Serving<TestRuntimeInfo>;
+    };
+
 export const testRuntime = <Unit extends AnyUnitModule | undefined = undefined>(
   name = "test",
   options: TestRuntimeOptions<Unit> = {},
 ): TestRuntime<Unit> => {
-  let host: RuntimeHost<never> | undefined;
-  let accepting = false;
-  let serving: Serving<TestRuntimeInfo> | undefined;
+  let state: State = { tag: "unstarted" };
   let submitted = 0;
   const started = Promise.withResolvers<void>();
-  // Ignores `drain`'s deadline signal on purpose: the kernel's own abort is
-  // what a test of the drain observes.
-  const stopAccepting = (): AsyncResult<void, never> => {
-    accepting = false;
-    return OkAsync();
-  };
 
   const runtime: TestRuntime<Unit> = {
     name,
@@ -88,35 +89,45 @@ export const testRuntime = <Unit extends AnyUnitModule | undefined = undefined>(
     }),
     resolves: [],
     units: { test: options.unit },
-    start: (h: RuntimeHost<never>) => {
-      host = h;
-      accepting = true;
-      serving = { info: { name }, drain: stopAccepting, stop: stopAccepting };
+    start: (host: RuntimeHost<never>) => {
+      // Ignores `drain`'s deadline signal on purpose: the kernel's own abort is
+      // what a test of the drain observes.
+      const stopAccepting = (): AsyncResult<void, never> => {
+        state = { tag: "stopped", host, serving };
+        return OkAsync();
+      };
+      const serving: Serving<TestRuntimeInfo> = {
+        info: { name },
+        drain: stopAccepting,
+        stop: stopAccepting,
+      };
+      state = { tag: "accepting", host, serving };
       started.resolve();
       return OkAsync(serving);
     },
-    started: () => serving !== undefined,
+    started: () => state.tag !== "unstarted",
     untilStarted: () => fromSafePromise(started.promise),
-    accepting: () => accepting,
+    accepting: () => state.tag === "accepting",
     serving: () => {
-      if (serving === undefined) {
+      if (state.tag === "unstarted") {
         // oxlint-disable-next-line unthrown/no-throw -- a test-only fixture: reaching here means the test forgot to start the runtime, which is a bug in the test rather than a modeled outcome, so it must be loud and not routed into a `Result` a careless assertion could swallow
         throw new Error("[test-runtime] not started");
       }
-      return serving;
+      return state.serving;
     },
     host: () => {
-      if (host === undefined) {
+      if (state.tag === "unstarted") {
         // oxlint-disable-next-line unthrown/no-throw -- same rationale as `serving()` above: a test asserting post-drain behaviour wants this loud, not routed
         throw new Error("[test-runtime] not started");
       }
-      return host;
+      return state.host;
     },
     submit: <T, E>() => {
-      if (host === undefined || !accepting) {
+      if (state.tag !== "accepting") {
         // oxlint-disable-next-line unthrown/no-throw -- same rationale as `serving()` above: a test asserting post-drain behaviour wants this loud, not routed
         throw new Error("[test-runtime] not accepting work");
       }
+      const { host } = state;
 
       submitted += 1;
       const held = Promise.withResolvers<Result<T, E>>();

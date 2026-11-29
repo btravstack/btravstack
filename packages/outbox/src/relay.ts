@@ -306,18 +306,19 @@ const relayModule = <const O extends OutboxOptions, const Standalone extends boo
       config: OutboxConfig,
     },
     acquire: ({ store, publisher, observers, config: bound }) => {
-      let running: ReturnType<typeof startRelay> | undefined;
-      let keepAlive: ReturnType<typeof setInterval> | undefined;
-      const stop = () => {
-        return running?.stop() ?? OkAsync();
-      };
+      let started:
+        | {
+            readonly relay: ReturnType<typeof startRelay>;
+            readonly keepAlive: ReturnType<typeof setInterval>;
+          }
+        | undefined;
+      const stop = () => started?.relay.stop() ?? OkAsync();
       const service: Runtime = {
         name: "outbox",
         resolves: [],
         start: (host) => {
-          running = startRelay(store, publisher, observers, clock, bound, host.run);
-          const active = running;
-          keepAlive = setInterval(Boolean, 2 ** 30);
+          const active = startRelay(store, publisher, observers, clock, bound, host.run);
+          started = { relay: active, keepAlive: setInterval(Boolean, 2 ** 30) };
           return OkAsync({
             drain: (signal) => releasedBy(signal, stop()),
             stop,
@@ -330,7 +331,7 @@ const relayModule = <const O extends OutboxOptions, const Standalone extends boo
       finalizers.set(service, () =>
         stop()
           .get()
-          .finally(() => clearInterval(keepAlive)),
+          .finally(() => clearInterval(started?.keepAlive)),
       );
       return OkAsync(service);
     },
