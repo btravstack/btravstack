@@ -15,8 +15,8 @@ Choose the answerer packages for the deployment. The
 the order API through its client package.
 
 ```sh
-pnpm add @btravstack/http-server @btravstack/core @btravstack/config \
-  @btravstack/di unthrown
+pnpm add @btravstack/http-server @btravstack/contract @btravstack/core \
+  @btravstack/config @btravstack/di unthrown
 ```
 
 The HTTP runtime is composed by `HttpModule` (`@btravstack/orpc-server`) or

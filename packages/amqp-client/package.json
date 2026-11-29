@@ -2,6 +2,18 @@
   "name": "@btravstack/amqp-client",
   "version": "0.62.0",
   "description": "Scoped typed AMQP client module for @amqp-contract/client",
+  "keywords": [
+    "amqp",
+    "client",
+    "dependency-injection",
+    "rabbitmq",
+    "typescript",
+    "unthrown"
+  ],
+  "homepage": "https://github.com/btravstack/btravstack#readme",
+  "bugs": {
+    "url": "https://github.com/btravstack/btravstack/issues"
+  },
   "license": "MIT",
   "author": "Benoit TRAVERS <benoit.travers.fr@gmail.com>",
   "repository": {

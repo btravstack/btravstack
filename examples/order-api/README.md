@@ -364,7 +364,7 @@ await runMain(OrderApi, {
 });
 ```
 
-`onEvent` puts the kernel's nine lifecycle events in the same stream as the
+`onEvent` puts the kernel's lifecycle events in the same stream as the
 application's own lines, instead of the kernel's default JSON on stderr — one
 shape, one set of fields, one thing to search. The logger there is built **by
 hand** rather than resolved from the graph, and it has to be: `building` is

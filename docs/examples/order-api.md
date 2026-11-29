@@ -676,7 +676,7 @@ await runMain(OrderApi, {
 The process reads `PORT` (default `3000`), `HOST` (default `0.0.0.0`),
 `LOG_LEVEL` (default `info`) and `PROBE_PORT` (default `9000`) — inside the
 graph — and a malformed one is a `startFailed` event and exit `78`.
-`kernelEvents` puts the kernel's nine lifecycle events in the same stream and
+`kernelEvents` puts the kernel's lifecycle events in the same stream and
 the same shape as the application's own lines, instead of the default JSON on
 stderr; the logger there is built by hand because `building` is emitted while
 the graph still is, so a sink taken out of the context it is watching would

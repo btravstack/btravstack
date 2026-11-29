@@ -226,8 +226,9 @@ pnpm add @btravstack/di unthrown
 
 :::
 
-Most published packages require Node `>=22`; `http-server`, `prisma`,
-`oauth-client` and `mcp-server` require `>=22.12`; `graphql-server` requires `>=22.15`, while `amqp-worker`,
+Most published packages require Node `>=22`; `http-server`, `orpc-server`,
+`htmx-server`, `mcp-server`, `oauth-client`, `outbox` and `prisma` require
+`>=22.12`; `graphql-server` requires `>=22.15`, while `amqp-worker`,
 `temporal-worker`, `amqp-client`, `temporal-client` and `temporal-testing` require `>=22.22`.
 Each floor is checked against that package's required peers. The
 repository's own development floor is `>=22.22`.
@@ -296,7 +297,8 @@ half of authentication, and `/rls` is a policy a deployment opts into.
 
 Published packages ship dual CJS/ESM builds with `.d.ts` files, except
 `temporal-worker`, which is ESM-only because its required contract peer has
-import-only subpaths, `temporal-testing`, which is ESM-only because its
+import-only subpaths, `temporal-client`, which is ESM-only because its required
+`@temporal-contract/client` peer is, `temporal-testing`, which is ESM-only because its
 required `vitest` peer is, and `pothos`, which is ESM-only because its required
 `@orpc/client` peer is. Tarballs carry no `src/`, so source maps would be a dead
 end.

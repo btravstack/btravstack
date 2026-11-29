@@ -232,7 +232,7 @@ stream.
 
 ## Put the kernel's events in the same stream
 
-The kernel emits [nine lifecycle events](/reference/core/events) and its
+The kernel emits [lifecycle events](/reference/core/events) and its
 default sink writes JSON to stderr — right for a process with no logger, wrong
 for one with: two streams, two shapes, two sets of fields to search.
 `kernelEvents` is the adapter between them:

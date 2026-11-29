@@ -1657,6 +1657,11 @@ bearer token or an API key, reach for
 against a user directory, a session store or an ingress's mTLS headers looks
 like.
 
+A hand-written scheme that reads a **cookie** does not turn the
+[`csrf`](#csrf) default on by itself: `HttpAuthenticator` takes no `cookie`
+option, so spread `cookie: true` onto the description it returns — what
+`sessionAuthenticator` does — or pin `csrf: true` on `HttpModule`.
+
 `Unauthenticated` is a `TaggedError` with an **empty payload**: the starter
 surfaces no reason, so a field would be write-only. Forwarding a reason would
 put "no such user" versus "bad signature" in a 401 body by default.

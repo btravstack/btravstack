@@ -139,7 +139,7 @@ pnpm lint             # oxlint (all eight @unthrown rules) + markdownlint-cli2
 pnpm typecheck        # tsc, incl. the type-level *.test-d.ts files
 pnpm knip             # dead code / unused deps
 pnpm test             # vitest + v8 coverage (100% lines/functions, 90% branches)
-pnpm build            # tsdown CJS/ESM + d.ts (Temporal worker, pothos: ESM only)
+pnpm build            # tsdown CJS/ESM + d.ts (Temporal packages, pothos: ESM only)
 ```
 
 **`lint` runs two linters, and markdown rides it deliberately.** CI's jobs come
@@ -903,27 +903,37 @@ the doc-samples gate — and in the source TSDoc behind it. A package's
 what it deliberately leaves out. The surface is not restated there or here: a
 copy with no gate is the copy that lies.
 
-| Package                        | Decisions and gotchas                                                        | Reference page                |
-| ------------------------------ | ---------------------------------------------------------------------------- | ----------------------------- |
-| `@btravstack/entity`           | `packages/entity/AGENTS.md`                                                  | `/entity/`                    |
-| `@btravstack/contract`         | `packages/contract/AGENTS.md`                                                | `/reference/contract`         |
-| `@btravstack/di`               | `packages/di/AGENTS.md`                                                      | `/reference/di/`              |
-| `@btravstack/config`           | `packages/config/AGENTS.md`                                                  | `/reference/config`           |
-| `@btravstack/core`             | `packages/core/AGENTS.md`                                                    | `/reference/core/`            |
-| `@btravstack/testing`          | `packages/testing/AGENTS.md`                                                 | `/reference/testing`          |
-| `@btravstack/observability`    | `packages/observability/AGENTS.md`                                           | `/reference/observability`    |
-| `@btravstack/cache`            | `packages/cache/AGENTS.md`                                                   | `/reference/cache`            |
-| `@btravstack/mailer`           | `packages/mailer/AGENTS.md`                                                  | `/reference/mailer`           |
-| `@btravstack/storage`          | `packages/storage/AGENTS.md`                                                 | `/reference/storage`          |
-| `@btravstack/keys`             | `packages/keys/AGENTS.md`                                                    | `/reference/keys`             |
-| `@btravstack/prisma`           | `packages/prisma/AGENTS.md`                                                  | `/reference/prisma`           |
-| `@btravstack/outbox`           | `packages/outbox/AGENTS.md`                                                  | `/reference/outbox`           |
-| `@btravstack/http-client`      | `packages/http-client/AGENTS.md`                                             | `/reference/http-client`      |
-| `@btravstack/oauth-client`     | `packages/oauth-client/AGENTS.md`                                            | `/reference/oauth-client`     |
-| `@btravstack/http-server`      | `packages/http-server/AGENTS.md` (auth half: `packages/http-server/AUTH.md`) | `/reference/http-server`      |
-| `@btravstack/temporal-worker`  | `packages/temporal-worker/AGENTS.md`                                         | `/reference/temporal-worker`  |
-| `@btravstack/temporal-testing` | `packages/temporal-testing/AGENTS.md`                                        | `/reference/temporal-testing` |
-| `@btravstack/amqp-worker`      | `packages/amqp-worker/AGENTS.md`                                             | `/reference/amqp-worker`      |
+| Package                        | Decisions and gotchas                                                        | Reference page                             |
+| ------------------------------ | ---------------------------------------------------------------------------- | ------------------------------------------ |
+| `@btravstack/entity`           | `packages/entity/AGENTS.md`                                                  | `/entity/`                                 |
+| `@btravstack/contract`         | `packages/contract/AGENTS.md`                                                | `/reference/contract`                      |
+| `@btravstack/di`               | `packages/di/AGENTS.md`                                                      | `/reference/di/`                           |
+| `@btravstack/config`           | `packages/config/AGENTS.md`                                                  | `/reference/config`                        |
+| `@btravstack/core`             | `packages/core/AGENTS.md`                                                    | `/reference/core/`                         |
+| `@btravstack/testing`          | `packages/testing/AGENTS.md`                                                 | `/reference/testing`                       |
+| `@btravstack/observability`    | `packages/observability/AGENTS.md`                                           | `/reference/observability`                 |
+| `@btravstack/cache`            | `packages/cache/AGENTS.md`                                                   | `/reference/cache`                         |
+| `@btravstack/mailer`           | `packages/mailer/AGENTS.md`                                                  | `/reference/mailer`                        |
+| `@btravstack/storage`          | `packages/storage/AGENTS.md`                                                 | `/reference/storage`                       |
+| `@btravstack/keys`             | `packages/keys/AGENTS.md`                                                    | `/reference/keys`                          |
+| `@btravstack/prisma`           | `packages/prisma/AGENTS.md`                                                  | `/reference/prisma`                        |
+| `@btravstack/outbox`           | `packages/outbox/AGENTS.md`                                                  | `/reference/outbox`                        |
+| `@btravstack/http-client`      | `packages/http-client/AGENTS.md`                                             | `/reference/http-client`                   |
+| `@btravstack/oauth-client`     | `packages/oauth-client/AGENTS.md`                                            | `/reference/oauth-client`                  |
+| `@btravstack/http-server`      | `packages/http-server/AGENTS.md` (auth half: `packages/http-server/AUTH.md`) | `/reference/http-server`                   |
+| `@btravstack/orpc-server`      | `packages/orpc-server/AGENTS.md`                                             | `/how-to/serve-orpc-over-http`             |
+| `@btravstack/htmx-server`      | `packages/htmx-server/AGENTS.md`                                             | `/how-to/serve-htmx-fragments`             |
+| `@btravstack/graphql-server`   | `packages/graphql-server/AGENTS.md`                                          | `/how-to/serve-graphql`                    |
+| `@btravstack/mcp-server`       | `packages/mcp-server/AGENTS.md`                                              | `/how-to/serve-mcp`                        |
+| `@btravstack/pothos`           | `packages/pothos/AGENTS.md`                                                  | `/how-to/resolve-graphql-fields-from-orpc` |
+| `@btravstack/temporal-worker`  | `packages/temporal-worker/AGENTS.md`                                         | `/reference/temporal-worker`               |
+| `@btravstack/temporal-testing` | `packages/temporal-testing/AGENTS.md`                                        | `/reference/temporal-testing`              |
+| `@btravstack/amqp-worker`      | `packages/amqp-worker/AGENTS.md`                                             | `/reference/amqp-worker`                   |
+| `@btravstack/temporal-client`  | `packages/temporal-client/AGENTS.md`                                         | `/reference/temporal-client`               |
+| `@btravstack/amqp-client`      | `packages/amqp-client/AGENTS.md`                                             | `/reference/amqp-client`                   |
+
+The four answerer packages and `pothos` have no reference page of their own:
+their row names the how-to page the site's sidebar links for them.
 
 **Four ports are declared in `@btravstack/core` and implemented elsewhere:
 `Logger`, `Tracer`, `Meter` and `Observers`.** That is the one place the table's
@@ -1179,8 +1189,10 @@ in its place.
   the repo itself cannot show you. `import { x } from "./units"` fails
   `pnpm typecheck` with TS2835.
 - Published packages state the lowest Node version their required dependencies
-  and entry points support: most claim `>=22`, while `http-server`, `prisma`,
-  `oauth-client`, `outbox` and `mcp-server` claim `>=22.12`, and `amqp-worker`, `temporal-worker` and
+  and entry points support: most claim `>=22`, while `http-server`,
+  `orpc-server`, `htmx-server`, `mcp-server`, `oauth-client`, `outbox` and
+  `prisma` claim `>=22.12`, `graphql-server` claims `>=22.15`, and
+  `amqp-worker`, `amqp-client`, `temporal-worker`, `temporal-client` and
   `temporal-testing` claim `>=22.22`.
   The root claims `>=22.22` for the dev toolchain. A package's floor is a
   compatibility promise to consumers; the consumer check tests each package
