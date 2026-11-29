@@ -55,7 +55,7 @@ docs/api/index.md
 examples/order-infrastructure/.migrate.db
 **/src/generated/doc-samples/
 
-# Provider-specific local state stays untracked; shared skills live in .agents/.
+# Provider-specific local state stays untracked; shared skills live in skills/.
 .claude/
 .codex/
 CLAUDE.md
