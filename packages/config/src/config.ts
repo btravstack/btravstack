@@ -310,26 +310,23 @@ const wholeNumberIn =
     // `String`, not `JSON.stringify`: the latter renders `NaN` and `Infinity`
     // as `null`, and those two are exactly the pins this check exists to catch.
     if (!Number.isInteger(parsed)) return invalid(`is not a whole number: ${String(parsed)}`);
-    if (parsed < min || parsed > max)
-      return invalid(`must be between ${min} and ${max}, got ${parsed}`);
+    if (parsed < min || parsed > max) return invalid(`must be between ${min} and ${max}`);
     return Ok(parsed);
   };
 
 // Decimal digits and an optional sign, and nothing else. `Number` alone accepts
 // a grammar nobody writes in a manifest on purpose and reads wrong when they
-// do: `PORT=0x1F90` binds 8080, `1e3` binds 1000, `0b101` binds 5, `+5` and
-// `7.0` bind quietly. A port written in hex is far likelier to be a typo than
+// do: `PORT=0x1F90` binds 8080, `1e3` binds 1000, `0b101` binds 5, `7.0`
+// binds quietly. A port written in hex is far likelier to be a typo than
 // an intention, and a field that guesses is worse than one that names it.
 const DECIMAL = /^[+-]?\d+$/;
 
 const integerIn = (min: number, max: number) => {
   const rule = wholeNumberIn(min, max);
   return (value: string): Result<number, ConfigFieldInvalid> =>
-    // The raw string is what an operator wrote, so it is what the message
-    // quotes; the shared rule takes over once there is a number to bound.
-    DECIMAL.test(value)
-      ? rule(Number(value))
-      : invalid(`is not a whole number: ${JSON.stringify(value)}`);
+    // The value is never quoted: a secret pasted into the wrong variable
+    // would be printed at boot.
+    DECIMAL.test(value) ? rule(Number(value)) : invalid("is not a decimal whole number");
 };
 
 // `URL.canParse` rather than a regex or a try/catch around `new URL`: it is the
@@ -426,7 +423,9 @@ export const Config = {
   ): ConfigField<boolean, V, NeedOf<O>> =>
     present(variable, options ?? {}, (value) => {
       const flag = FLAGS.get(value.toLowerCase());
-      return flag === undefined ? invalid(`is not a flag: ${JSON.stringify(value)}`) : Ok(flag);
+      return flag === undefined
+        ? invalid("is not a flag (true/false, 1/0, yes/no, on/off)")
+        : Ok(flag);
     }),
 
   /**

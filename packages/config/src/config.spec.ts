@@ -73,7 +73,7 @@ describe("Config.object", () => {
       issues: [
         { message: "is set but empty", path: ["PORT"] },
         { message: "is set but empty", path: ["HOST"] },
-        { message: 'is not a whole number: "abc"', path: ["RETRIES"] },
+        { message: "is not a decimal whole number", path: ["RETRIES"] },
       ],
     });
   });
@@ -87,7 +87,7 @@ describe("Config.object", () => {
 
     // THEN it is named, not truncated
     expect(result).toEqual({
-      issues: [{ message: 'is not a whole number: "3.5"', path: ["PORT"] }],
+      issues: [{ message: "is not a decimal whole number", path: ["PORT"] }],
     });
   });
 
@@ -101,8 +101,8 @@ describe("Config.object", () => {
     // THEN both are out of range, and the message says what the range is
     expect(result).toEqual({
       issues: [
-        { message: "must be between 0 and 65535, got 70000", path: ["PORT"] },
-        { message: "must be between 0 and 10, got 11", path: ["RETRIES"] },
+        { message: "must be between 0 and 65535", path: ["PORT"] },
+        { message: "must be between 0 and 10", path: ["RETRIES"] },
       ],
     });
   });
@@ -253,7 +253,9 @@ describe("Config.boolean", () => {
       off: [false, false, false, false, false, false],
       absent: false,
       wrong: expect.objectContaining({
-        error: expect.objectContaining({ reason: 'is not a flag: "enabled"' }),
+        error: expect.objectContaining({
+          reason: "is not a flag (true/false, 1/0, yes/no, on/off)",
+        }),
       }),
     });
   });
@@ -322,6 +324,27 @@ describe("Config.url", () => {
 });
 
 describe("Config.integer, on the grammar it accepts", () => {
+  it("never quotes what a variable held, since a secret can land in the wrong one", () => {
+    // GIVEN a secret pasted into an integer and into a flag, and an all-digit one
+    const retries = Config.integer("RETRIES", { min: 0, max: 10 });
+    const reasonOf = (result: Result<unknown, ConfigFieldInvalid>): unknown =>
+      result.isErr() ? result.error.reason : result.getOrThrow();
+
+    // WHEN each is read
+    const read = {
+      integer: reasonOf(retries.parse("sk-live-4242")),
+      outOfRange: reasonOf(retries.parse("424242424242")),
+      flag: reasonOf(Config.boolean("COMPRESSION").parse("sk-live-4242")),
+    };
+
+    // THEN each reason is the rule that was broken, and nothing of the value
+    expect(read).toEqual({
+      integer: "is not a decimal whole number",
+      outOfRange: "must be between 0 and 10",
+      flag: "is not a flag (true/false, 1/0, yes/no, on/off)",
+    });
+  });
+
   it("reads decimal only, so a port written another way is named rather than guessed", () => {
     // GIVEN a port field, and the spellings `Number()` accepts silently
     const field = Config.port("PORT");
@@ -343,11 +366,11 @@ describe("Config.integer, on the grammar it accepts", () => {
     // that guesses is worse than one that names it.
     expect(read).toEqual({
       decimal: 8080,
-      hex: 'is not a whole number: "0x1F90"',
-      exponent: 'is not a whole number: "1e3"',
-      binary: 'is not a whole number: "0b101"',
-      octal: 'is not a whole number: "0o17"',
-      trailingZero: 'is not a whole number: "7.0"',
+      hex: "is not a decimal whole number",
+      exponent: "is not a decimal whole number",
+      binary: "is not a decimal whole number",
+      octal: "is not a decimal whole number",
+      trailingZero: "is not a decimal whole number",
     });
   });
 });
@@ -401,8 +424,8 @@ describe("Config.pinned", () => {
       pinned: reasonOf(Config.pinned(-1, field).parse(undefined)),
       fromEnvironment: reasonOf(field.parse("-1")),
     }).toEqual({
-      pinned: `must be between 0 and ${Number.MAX_SAFE_INTEGER}, got -1`,
-      fromEnvironment: `must be between 0 and ${Number.MAX_SAFE_INTEGER}, got -1`,
+      pinned: `must be between 0 and ${Number.MAX_SAFE_INTEGER}`,
+      fromEnvironment: `must be between 0 and ${Number.MAX_SAFE_INTEGER}`,
     });
   });
 
@@ -424,7 +447,7 @@ describe("Config.pinned", () => {
 
     // THEN the default is refused rather than smuggled past the bound
     expect(bound).toBeErrTagged("ConfigFieldInvalid", {
-      reason: "must be between 0 and 10, got -1",
+      reason: "must be between 0 and 10",
     });
   });
 
@@ -490,7 +513,7 @@ describe("Config.provider", () => {
         constructor: ConfigInvalid,
         port: "ConfigFixtureSettings",
         issues: [
-          { message: 'is not a whole number: "abc"', path: ["PORT"] },
+          { message: "is not a decimal whole number", path: ["PORT"] },
           { message: "is set but empty", path: ["HOST"] },
         ],
       }),
@@ -558,7 +581,7 @@ describe("Config.parse", () => {
         constructor: ConfigInvalid,
         port: "ConfigFixtureParsed",
         issues: [
-          { message: 'is not a whole number: "abc"', path: ["PORT"] },
+          { message: "is not a decimal whole number", path: ["PORT"] },
           { message: "is set but empty", path: ["HOST"] },
         ],
       }),

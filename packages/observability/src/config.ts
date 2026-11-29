@@ -18,13 +18,12 @@ export const logLevel = (options: { readonly default?: Level } = {}): ConfigFiel
   return {
     variable: text.variable,
     parse: (raw) =>
-      text.parse(raw).ensure(
-        isLevel,
-        (value) =>
-          new ConfigFieldInvalid({
-            reason: `must be one of ${LEVELS.join(", ")}, got ${JSON.stringify(value)}`,
-          }),
-      ),
+      text
+        .parse(raw)
+        .ensure(
+          isLevel,
+          () => new ConfigFieldInvalid({ reason: `must be one of ${LEVELS.join(", ")}` }),
+        ),
   };
 };
 

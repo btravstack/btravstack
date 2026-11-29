@@ -119,10 +119,10 @@ is `0`, and `PORT=` would otherwise bind the ephemeral port.
 | ----------------------------------- | ---------------------------------------------------------------- |
 | unset                               | the `default`, or `is required` without one                      |
 | set to `""` or whitespace           | `is set but empty`                                               |
-| `abc` for an integer or port        | `is not a whole number: "abc"`                                   |
-| `3.5` for an integer or port        | `is not a whole number: "3.5"`                                   |
-| `0x1F90` for an integer or port     | `is not a whole number: "0x1F90"` — decimal only, never `8080`   |
-| outside `min`/`max` (inclusive)     | `must be between 1 and 64, got 100`                              |
+| `abc` for an integer or port        | `is not a decimal whole number`                                  |
+| `3.5` for an integer or port        | `is not a decimal whole number`                                  |
+| `0x1F90` for an integer or port     | `is not a decimal whole number` — decimal only, never `8080`     |
+| outside `min`/`max` (inclusive)     | `must be between 1 and 64`                                       |
 | a port                              | `0..65535` — `0` is legal, an ephemeral bind                     |
 | a URL with no scheme                | `is not a URL`                                                   |
 | a malformed URL carrying a password | `is not a URL` — the raw value is omitted to protect credentials |
@@ -202,7 +202,7 @@ module above with `DATABASE_URL` unset and `DATABASE_POOL_SIZE=100`:
 
 ```json
 {"type":"building"}
-{"type":"startFailed","cause":{"name":"ConfigInvalid","message":"DatabaseConfig could not be configured:\n  DATABASE_URL: is required\n  DATABASE_POOL_SIZE: must be between 1 and 64, got 100","stack":"…"}}
+{"type":"startFailed","cause":{"name":"ConfigInvalid","message":"DatabaseConfig could not be configured:\n  DATABASE_URL: is required\n  DATABASE_POOL_SIZE: must be between 1 and 64","stack":"…"}}
 {"type":"stopping"}
 {"type":"exited"}
 ```

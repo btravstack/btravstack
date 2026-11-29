@@ -7,9 +7,12 @@ commit.
 
 ## Public surface
 
-Invalid URL diagnostics omit the raw value: a malformed URL cannot reliably
-separate credentials from its host, path or query. The field's variable still
-identifies what an operator must fix.
+**No diagnostic quotes what a variable held.** A malformed URL cannot reliably
+separate credentials from its host, path or query, and a secret pasted into an
+integer's or a flag's variable would be printed at boot. An issue names the
+variable and the rule it broke, which is what an operator must fix. A pin or a
+default that is not a whole number is still quoted (`NaN`): that value is in
+the code, never in the environment.
 
 - **`Env`** is declared **once**, here; the kernel imports it to provide it, so
   di's duplicate-id warning never fires.

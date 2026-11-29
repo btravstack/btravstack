@@ -17,7 +17,7 @@ describe("Config.provider", () => {
       expect.objectContaining({
         constructor: ConfigInvalid,
         port: "ConfigFixtureSettings",
-        issues: [{ message: 'is not a whole number: "abc"', path: ["PORT"] }],
+        issues: [{ message: "is not a decimal whole number", path: ["PORT"] }],
       }),
     );
   });
@@ -95,8 +95,8 @@ describe("PROBE_PORT", () => {
         cause: expect.objectContaining({
           constructor: ConfigInvalid,
           issues: [
-            { message: "must be between 0 and 65535, got 70000", path: ["PROBE_PORT"] },
-            { message: 'is not a whole number: "soon"', path: ["DRAIN_TIMEOUT_MS"] },
+            { message: "must be between 0 and 65535", path: ["PROBE_PORT"] },
+            { message: "is not a decimal whole number", path: ["DRAIN_TIMEOUT_MS"] },
           ],
         }),
       }),
@@ -117,7 +117,7 @@ describe("PROBE_PORT", () => {
         runtime: "kernel",
         cause: expect.objectContaining({
           constructor: ConfigInvalid,
-          issues: [{ message: 'is not a whole number: "soon"', path: ["DRAIN_TIMEOUT_MS"] }],
+          issues: [{ message: "is not a decimal whole number", path: ["DRAIN_TIMEOUT_MS"] }],
         }),
       }),
     );
