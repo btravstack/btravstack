@@ -11,6 +11,15 @@ minimumReleaseAge: 4320
 # pins exactly (with the transitive packages of the same train). Drop an entry
 # once it is older than three days.
 minimumReleaseAgeExclude:
+  - "@amqp-contract/client@3.1.0"
+  - "@amqp-contract/contract@3.1.0"
+  - "@amqp-contract/core@3.1.0"
+  - "@amqp-contract/testing@3.1.0"
+  - "@amqp-contract/worker@3.1.0"
+  - "@temporal-contract/client@8.0.1"
+  - "@temporal-contract/contract@8.0.1"
+  - "@temporal-contract/testing@8.0.1"
+  - "@temporal-contract/worker@8.0.1"
   - "@orpc/client@2.0.0-beta.53"
   - "@orpc/contract@2.0.0-beta.53"
   - "@orpc/json-schema@2.0.0-beta.53"
@@ -39,10 +48,10 @@ packages:
   - docs
 
 catalog:
-  "@amqp-contract/client": 3.0.1
-  "@amqp-contract/contract": 3.0.1
-  "@amqp-contract/testing": 3.0.1
-  "@amqp-contract/worker": 3.0.1
+  "@amqp-contract/client": 3.1.0
+  "@amqp-contract/contract": 3.1.0
+  "@amqp-contract/testing": 3.1.0
+  "@amqp-contract/worker": 3.1.0
   "@aws-sdk/client-kms": 3.1175.0
   "@aws-sdk/client-s3": 3.1175.0
   "@electric-sql/pglite": 0.5.17
@@ -96,10 +105,10 @@ catalog:
   "@prisma/cli-engine": 0.10.4
   "@prisma/orm-postgres": 8.0.0-rc.25
   "@tanstack/query-core": 5.108.2
-  "@temporal-contract/client": 8.0.0
-  "@temporal-contract/contract": 8.0.0
-  "@temporal-contract/testing": 8.0.0
-  "@temporal-contract/worker": 8.0.0
+  "@temporal-contract/client": 8.0.1
+  "@temporal-contract/contract": 8.0.1
+  "@temporal-contract/testing": 8.0.1
+  "@temporal-contract/worker": 8.0.1
   "@temporalio/activity": 1.26.0
   "@temporalio/client": 1.26.0
   "@temporalio/common": 1.26.0

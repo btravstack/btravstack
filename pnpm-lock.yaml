@@ -174,17 +174,17 @@ settings:
 catalogs:
   default:
     '@amqp-contract/client':
-      specifier: 3.0.1
-      version: 3.0.1
+      specifier: 3.1.0
+      version: 3.1.0
     '@amqp-contract/contract':
-      specifier: 3.0.1
-      version: 3.0.1
+      specifier: 3.1.0
+      version: 3.1.0
     '@amqp-contract/testing':
-      specifier: 3.0.1
-      version: 3.0.1
+      specifier: 3.1.0
+      version: 3.1.0
     '@amqp-contract/worker':
-      specifier: 3.0.1
-      version: 3.0.1
+      specifier: 3.1.0
+      version: 3.1.0
     '@arethetypeswrong/cli':
       specifier: 0.18.5
       version: 0.18.5
@@ -285,17 +285,17 @@ catalogs:
       specifier: 5.108.2
       version: 5.108.2
     '@temporal-contract/client':
-      specifier: 8.0.0
-      version: 8.0.0
+      specifier: 8.0.1
+      version: 8.0.1
     '@temporal-contract/contract':
-      specifier: 8.0.0
-      version: 8.0.0
+      specifier: 8.0.1
+      version: 8.0.1
     '@temporal-contract/testing':
-      specifier: 8.0.0
-      version: 8.0.0
+      specifier: 8.0.1
+      version: 8.0.1
     '@temporal-contract/worker':
-      specifier: 8.0.0
-      version: 8.0.0
+      specifier: 8.0.1
+      version: 8.0.1
     '@temporalio/activity':
       specifier: 1.26.0
       version: 1.26.0
@@ -737,7 +737,7 @@ importers:
     dependencies:
       '@amqp-contract/contract':
         specifier: 'catalog:'
-        version: 3.0.1
+        version: 3.1.0
       zod:
         specifier: 'catalog:'
         version: 4.6.7
@@ -768,10 +768,10 @@ importers:
     dependencies:
       '@amqp-contract/client':
         specifier: 'catalog:'
-        version: 3.0.1(@opentelemetry/api@1.10.0)(unthrown@5.12.2)
+        version: 3.1.0(@opentelemetry/api@1.10.0)(unthrown@5.12.2)
       '@amqp-contract/worker':
         specifier: 'catalog:'
-        version: 3.0.1(@opentelemetry/api@1.10.0)(unthrown@5.12.2)
+        version: 3.1.0(@opentelemetry/api@1.10.0)(unthrown@5.12.2)
       '@aws-sdk/client-s3':
         specifier: 'catalog:'
         version: 3.1175.0
@@ -832,10 +832,10 @@ importers:
     devDependencies:
       '@amqp-contract/contract':
         specifier: 'catalog:'
-        version: 3.0.1
+        version: 3.1.0
       '@amqp-contract/testing':
         specifier: 'catalog:'
-        version: 3.0.1(supports-color@8.1.1)(vitest@5.1.1)
+        version: 3.1.0(supports-color@8.1.1)(vitest@5.1.1)
       '@btravstack/internal-test-infra':
         specifier: workspace:*
         version: link:../../internal/test-infra
@@ -1321,7 +1321,7 @@ importers:
     dependencies:
       '@temporal-contract/contract':
         specifier: 'catalog:'
-        version: 8.0.0(unthrown@5.12.2)
+        version: 8.0.1(unthrown@5.12.2)
       zod:
         specifier: 'catalog:'
         version: 4.6.7
@@ -1391,10 +1391,10 @@ importers:
         version: 0.301.2(@opentelemetry/api@1.10.0)(supports-color@8.1.1)
       '@temporal-contract/client':
         specifier: 'catalog:'
-        version: 8.0.0(@temporal-contract/contract@8.0.0(unthrown@5.12.2))(@temporalio/client@1.26.0(long@5.3.2)(protobufjs@8.8.0))(@temporalio/common@1.26.0(long@5.3.2)(protobufjs@8.8.0))(unthrown@5.12.2)
+        version: 8.0.1(@temporal-contract/contract@8.0.1(unthrown@5.12.2))(@temporalio/client@1.26.0(long@5.3.2)(protobufjs@8.8.0))(@temporalio/common@1.26.0(long@5.3.2)(protobufjs@8.8.0))(unthrown@5.12.2)
       '@temporal-contract/worker':
         specifier: 'catalog:'
-        version: 8.0.0(@temporal-contract/contract@8.0.0(unthrown@5.12.2))(@temporalio/common@1.26.0(long@5.3.2)(protobufjs@8.8.0))(@temporalio/worker@1.26.0(esbuild@0.28.2)(lightningcss@1.33.0)(long@5.3.2)(postcss@8.5.33)(protobufjs@8.8.0)(sharp@0.35.5(@types/node@26.6.6)))(@temporalio/workflow@1.26.0(long@5.3.2)(protobufjs@8.8.0))(unthrown@5.12.2)
+        version: 8.0.1(@temporal-contract/contract@8.0.1(unthrown@5.12.2))(@temporalio/common@1.26.0(long@5.3.2)(protobufjs@8.8.0))(@temporalio/worker@1.26.0(esbuild@0.28.2)(lightningcss@1.33.0)(long@5.3.2)(postcss@8.5.33)(protobufjs@8.8.0)(sharp@0.35.5(@types/node@26.6.6)))(@temporalio/workflow@1.26.0(long@5.3.2)(protobufjs@8.8.0))(unthrown@5.12.2)
       '@temporalio/activity':
         specifier: 'catalog:'
         version: 1.26.0(long@5.3.2)(protobufjs@8.8.0)
@@ -1431,10 +1431,10 @@ importers:
         version: 0.4.0
       '@temporal-contract/contract':
         specifier: 'catalog:'
-        version: 8.0.0(unthrown@5.12.2)
+        version: 8.0.1(unthrown@5.12.2)
       '@temporal-contract/testing':
         specifier: 'catalog:'
-        version: 8.0.0(38bc5693cacd9892e869461721df8692)
+        version: 8.0.1(b6a2f09947bc1071b47007cd104a4448)
       '@temporalio/testing':
         specifier: 'catalog:'
         version: 1.26.0(esbuild@0.28.2)(lightningcss@1.33.0)(long@5.3.2)(postcss@8.5.33)(protobufjs@8.8.0)(sharp@0.35.5(@types/node@26.6.6))
@@ -1628,7 +1628,7 @@ importers:
     devDependencies:
       '@amqp-contract/client':
         specifier: 'catalog:'
-        version: 3.0.1(@opentelemetry/api@1.10.0)(unthrown@5.12.2)
+        version: 3.1.0(@opentelemetry/api@1.10.0)(unthrown@5.12.2)
       '@btravstack/config':
         specifier: workspace:*
         version: link:../config
@@ -1670,13 +1670,13 @@ importers:
     devDependencies:
       '@amqp-contract/contract':
         specifier: 'catalog:'
-        version: 3.0.1
+        version: 3.1.0
       '@amqp-contract/testing':
         specifier: 'catalog:'
-        version: 3.0.1(supports-color@8.1.1)(vitest@5.1.1)
+        version: 3.1.0(supports-color@8.1.1)(vitest@5.1.1)
       '@amqp-contract/worker':
         specifier: 'catalog:'
-        version: 3.0.1(@opentelemetry/api@1.10.0)(unthrown@5.12.2)
+        version: 3.1.0(@opentelemetry/api@1.10.0)(unthrown@5.12.2)
       '@btravstack/config':
         specifier: workspace:*
         version: link:../config
@@ -2741,10 +2741,10 @@ importers:
         version: 0.4.0
       '@temporal-contract/client':
         specifier: 'catalog:'
-        version: 8.0.0(@temporal-contract/contract@8.0.0(unthrown@5.12.2))(@temporalio/client@1.26.0(long@5.3.2)(protobufjs@8.8.0))(@temporalio/common@1.26.0(long@5.3.2)(protobufjs@8.8.0))(unthrown@5.12.2)
+        version: 8.0.1(@temporal-contract/contract@8.0.1(unthrown@5.12.2))(@temporalio/client@1.26.0(long@5.3.2)(protobufjs@8.8.0))(@temporalio/common@1.26.0(long@5.3.2)(protobufjs@8.8.0))(unthrown@5.12.2)
       '@temporal-contract/contract':
         specifier: 'catalog:'
-        version: 8.0.0(unthrown@5.12.2)
+        version: 8.0.1(unthrown@5.12.2)
       '@temporalio/client':
         specifier: 'catalog:'
         version: 1.26.0(long@5.3.2)(protobufjs@8.8.0)
@@ -2837,13 +2837,13 @@ importers:
         version: 0.4.0
       '@temporal-contract/client':
         specifier: 'catalog:'
-        version: 8.0.0(@temporal-contract/contract@8.0.0(unthrown@5.12.2))(@temporalio/client@1.26.0(long@5.3.2)(protobufjs@8.8.0))(@temporalio/common@1.26.0(long@5.3.2)(protobufjs@8.8.0))(unthrown@5.12.2)
+        version: 8.0.1(@temporal-contract/contract@8.0.1(unthrown@5.12.2))(@temporalio/client@1.26.0(long@5.3.2)(protobufjs@8.8.0))(@temporalio/common@1.26.0(long@5.3.2)(protobufjs@8.8.0))(unthrown@5.12.2)
       '@temporal-contract/contract':
         specifier: 'catalog:'
-        version: 8.0.0(unthrown@5.12.2)
+        version: 8.0.1(unthrown@5.12.2)
       '@temporal-contract/worker':
         specifier: 'catalog:'
-        version: 8.0.0(@temporal-contract/contract@8.0.0(unthrown@5.12.2))(@temporalio/common@1.26.0(long@5.3.2)(protobufjs@8.8.0))(@temporalio/worker@1.26.0(esbuild@0.28.2)(lightningcss@1.33.0)(long@5.3.2)(postcss@8.5.33)(protobufjs@8.8.0)(sharp@0.35.5(@types/node@26.6.6)))(@temporalio/workflow@1.26.0(long@5.3.2)(protobufjs@8.8.0))(unthrown@5.12.2)
+        version: 8.0.1(@temporal-contract/contract@8.0.1(unthrown@5.12.2))(@temporalio/common@1.26.0(long@5.3.2)(protobufjs@8.8.0))(@temporalio/worker@1.26.0(esbuild@0.28.2)(lightningcss@1.33.0)(long@5.3.2)(postcss@8.5.33)(protobufjs@8.8.0)(sharp@0.35.5(@types/node@26.6.6)))(@temporalio/workflow@1.26.0(long@5.3.2)(protobufjs@8.8.0))(unthrown@5.12.2)
       '@temporalio/activity':
         specifier: 'catalog:'
         version: 1.26.0(long@5.3.2)(protobufjs@8.8.0)
@@ -3050,37 +3050,37 @@ packages:
     resolution: {integrity: sha512-YYHLEs5rC6oRTFwT7bJaKBR9NSFzikeVHGAT1ffATmUQzR8XqyhHXjoieAUoR7fBU6I5cfy1FVeh5GoRgriuzA==}
     engines: {node: '>= 14.0.0'}
 
-  '@amqp-contract/client@3.0.1':
-    resolution: {integrity: sha512-2pbCj7Gg4FWtIzsUU2ws8BMzlf9biOHCjNKMCkFG1GZheg/13ci8qYbM00cGR4LMeM4A40KKFMGyxoMCYmxwZg==}
+  '@amqp-contract/client@3.1.0':
+    resolution: {integrity: sha512-DWlcbKcIBMMtwqARmh3WpNXPuUEl2lM9jGtklVWDRQRMVPzUQw5FVzacLUIu1OnhQmUPNsq6sPCz6z4XJxkcgw==}
     engines: {node: '>=22.22'}
     peerDependencies:
-      unthrown: ^5.3.0
+      unthrown: ^5.12.2
 
-  '@amqp-contract/contract@3.0.1':
-    resolution: {integrity: sha512-K8EYm85rDhRIGE+4CtDU11hRLoryC0bXZizx4Sq/GCghCxxZ9BPz4PpF6nWy7dpkAE86NypyIw2WiWq+D6Re3A==}
+  '@amqp-contract/contract@3.1.0':
+    resolution: {integrity: sha512-psiTZyINxEuRIMt1pIXnU7RjVt/2TaPy+kbmpBjVkPdH+9fynSU7s7utm7HHeeNJ7YEzjKNjHRQOCZ0aQhpvNg==}
     engines: {node: '>=22.22'}
 
-  '@amqp-contract/core@3.0.1':
-    resolution: {integrity: sha512-Gd0NO9ZGFM4NRPv+n3r8NYHUTPDY15MI5X3k9/Qu5KzH8FD8w8cXSYo9QQZKgd55ZAioPtplHqgtyGkB3irRTA==}
+  '@amqp-contract/core@3.1.0':
+    resolution: {integrity: sha512-rWclonIfpgtcPoJFKvNbQqIoOZChXP9Z6gQY9rsiDidp8bXzLzADdK1BThsBV6sApVVX0HM9FyVHV1Shl7JQAQ==}
     engines: {node: '>=22.22'}
     peerDependencies:
       '@opentelemetry/api': ^1.0.0
-      unthrown: ^5.3.0
+      unthrown: ^5.12.2
     peerDependenciesMeta:
       '@opentelemetry/api':
         optional: true
 
-  '@amqp-contract/testing@3.0.1':
-    resolution: {integrity: sha512-mdf2EijOSjkYvza+zP7msUbSSMYGeXVmDRMmU31FCChAc/Pndv3yUlEAK1Ew7OtQrEX4C7bKcLFe8MZM/Ao5Cg==}
+  '@amqp-contract/testing@3.1.0':
+    resolution: {integrity: sha512-UDm8dYaRYZCpQEBtAdhmRJa6xe6ATsYzy+5JhSpw0mDoCxU5EjY20WxSfk2DCWpCRpK97cXMiKmibspbo0aZAg==}
     engines: {node: '>=22.22'}
     peerDependencies:
       vitest: ^4 || ^5
 
-  '@amqp-contract/worker@3.0.1':
-    resolution: {integrity: sha512-NDwjzgjaED/S2SzyIDMAt2n6vllZbtqEczrLlQ7s6Save6i+Grix585HpE1FfqFXP2kfG4S7iXDZabfcq2B25w==}
+  '@amqp-contract/worker@3.1.0':
+    resolution: {integrity: sha512-yAYlGGHywkmRh4gh5WDGk/a63e91/h2Z0sccBF3CPe/uK8EoqhowtwvePtLyCZh/DhwXTjARH55QpxSOYZSX8Q==}
     engines: {node: '>=22.22'}
     peerDependencies:
-      unthrown: ^5.3.0
+      unthrown: ^5.12.2
 
   '@andrewbranch/untar.js@1.0.4':
     resolution: {integrity: sha512-pVXSwPsLuw8IGLo2Di0EaOfsk+ntVvpkk942J/sHYIkwvtKUakEcPh7HBgZ6tuimgzKSEHgCvO4XgQ05DEbwDw==}
@@ -6667,17 +6667,17 @@ packages:
   '@tanstack/query-core@5.108.2':
     resolution: {integrity: sha512-0l+0xDKqn71hfJBKaAvFP/X7WYM0TbscEk6nK1pHaWQUWUEA+WJD0VlT8wF+HIJANMV9B/DouPWwDnX3w/l9BA==}
 
-  '@temporal-contract/client@8.0.0':
-    resolution: {integrity: sha512-e+ftBh10bIJeUn8q4C3vzpcG5ydoc5xLCfylbSHjLT83Ql8yRXrqk5/xyE5XOutkWOs+DajcOBtCcjC0TNRQPA==}
+  '@temporal-contract/client@8.0.1':
+    resolution: {integrity: sha512-D1PeO9TTyvtvXvdVJvU9DfbXpRxupbs4dW93i6pxWN4MPz8YVapBif0QSRZhHaTX2Jf0aZBk0QaztHI1ezx4Gg==}
     engines: {node: '>=22.22.0'}
     peerDependencies:
-      '@temporal-contract/contract': ^8.0.0
+      '@temporal-contract/contract': ^8.0.1
       '@temporalio/client': ^1.24.0
       '@temporalio/common': ^1.24.0
       unthrown: ^5.11.0
 
-  '@temporal-contract/contract@8.0.0':
-    resolution: {integrity: sha512-EmjOh2M3/9B8ZoC+3Hz5V3wNWFm16hUMV/Mjf2YYNM5OQBflgGcE3aiHc4wrYSUBKyz7kV0ATqfulefYYZfc0Q==}
+  '@temporal-contract/contract@8.0.1':
+    resolution: {integrity: sha512-0emGbwz9fD/HKEVA7bvGAH/c03R///k3XZA0ba3Rf8KmY6t2dXu2nMbj2xViaiLT6iKMjb9NXotzyTHkMJlyZg==}
     engines: {node: '>=22.22.0'}
     peerDependencies:
       unthrown: ^5.0.0
@@ -6685,13 +6685,13 @@ packages:
       unthrown:
         optional: true
 
-  '@temporal-contract/testing@8.0.0':
-    resolution: {integrity: sha512-MwmpzT9+jUzHwSW9eLJVs+U6RZzuCmdEy+0i9I7iPHzaBt+1gsO9H+jb0gVa7ab87rVY2nFw583wPabDxPVmMQ==}
+  '@temporal-contract/testing@8.0.1':
+    resolution: {integrity: sha512-JnGlG8Bk1it4OT2oNh3enhaKPv8Pr7IfDZvjxIbri33RLJbVovT/onLzZ7XVjfbgSgU8kVRQ6MnEEO7UhmfEFA==}
     engines: {node: '>=22.22.0'}
     peerDependencies:
-      '@temporal-contract/client': ^8.0.0
-      '@temporal-contract/contract': ^8.0.0
-      '@temporal-contract/worker': ^8.0.0
+      '@temporal-contract/client': ^8.0.1
+      '@temporal-contract/contract': ^8.0.1
+      '@temporal-contract/worker': ^8.0.1
       '@temporalio/client': ^1.24.0
       '@temporalio/testing': ^1.24.0
       '@temporalio/worker': ^1.24.0
@@ -6706,11 +6706,11 @@ packages:
       vitest:
         optional: true
 
-  '@temporal-contract/worker@8.0.0':
-    resolution: {integrity: sha512-Lzd6s6zjxRq26Yh82MTFal5wm6MdUA29QuHP7Jh2vsNokJuywkz1jBLHTGjzdAUmAuAsJJatHF31n9qQUXeTDA==}
+  '@temporal-contract/worker@8.0.1':
+    resolution: {integrity: sha512-MlQ7606sMBNa9VDJsBSwcS+TYuTi2aUGw0U2SLBa28FEAzHYz52ubbZ6F4TcIyukQJaCouilMUoy/O+jjgrVtw==}
     engines: {node: '>=22.22.0'}
     peerDependencies:
-      '@temporal-contract/contract': ^8.0.0
+      '@temporal-contract/contract': ^8.0.1
       '@temporalio/common': ^1.24.0
       '@temporalio/worker': ^1.24.0
       '@temporalio/workflow': ^1.24.0
@@ -7433,8 +7433,8 @@ packages:
     peerDependencies:
       amqplib: '*'
 
-  amqplib@2.3.1:
-    resolution: {integrity: sha512-0njHPLSE/xJUBeLWGgzniMuzTeyUt3o7WmAJobBlbSnvOTe9l5PxrlA+5iZW8spKteijDnkIZI81zAFV2Wzulw==}
+  amqplib@2.4.0:
+    resolution: {integrity: sha512-HNxvtv3etFqFNTJZlXCQLGljtxghyY7Wz9elG7qHMfj4O2Fdpd+XrQuJ+4NQ6M7+9NjGHNk5XncNsnb1nqIPYw==}
     engines: {node: '>=18'}
 
   angular-html-parser@10.11.0:
@@ -10895,32 +10895,32 @@ snapshots:
     dependencies:
       '@algolia/client-common': 5.59.0
 
-  '@amqp-contract/client@3.0.1(@opentelemetry/api@1.10.0)(unthrown@5.12.2)':
+  '@amqp-contract/client@3.1.0(@opentelemetry/api@1.10.0)(unthrown@5.12.2)':
     dependencies:
-      '@amqp-contract/contract': 3.0.1
-      '@amqp-contract/core': 3.0.1(@opentelemetry/api@1.10.0)(unthrown@5.12.2)
+      '@amqp-contract/contract': 3.1.0
+      '@amqp-contract/core': 3.1.0(@opentelemetry/api@1.10.0)(unthrown@5.12.2)
       '@standard-schema/spec': 1.1.0
       '@unthrown/standard-schema': 5.12.2(unthrown@5.12.2)
       unthrown: 5.12.2
     transitivePeerDependencies:
       - '@opentelemetry/api'
 
-  '@amqp-contract/contract@3.0.1':
+  '@amqp-contract/contract@3.1.0':
     dependencies:
       '@standard-schema/spec': 1.1.0
 
-  '@amqp-contract/core@3.0.1(@opentelemetry/api@1.10.0)(unthrown@5.12.2)':
+  '@amqp-contract/core@3.1.0(@opentelemetry/api@1.10.0)(unthrown@5.12.2)':
     dependencies:
-      '@amqp-contract/contract': 3.0.1
-      amqp-connection-manager: 5.0.1(amqplib@2.3.1)
-      amqplib: 2.3.1
+      '@amqp-contract/contract': 3.1.0
+      amqp-connection-manager: 5.0.1(amqplib@2.4.0)
+      amqplib: 2.4.0
       unthrown: 5.12.2
     optionalDependencies:
       '@opentelemetry/api': 1.10.0
 
-  '@amqp-contract/testing@3.0.1(supports-color@8.1.1)(vitest@5.1.1)':
+  '@amqp-contract/testing@3.1.0(supports-color@8.1.1)(vitest@5.1.1)':
     dependencies:
-      amqplib: 2.3.1
+      amqplib: 2.4.0
       testcontainers: 12.2.1(supports-color@8.1.1)
       vitest: 5.1.1(@opentelemetry/api@1.10.0)(@types/node@26.6.6)(@vitest/coverage-v8@5.1.1)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))
     transitivePeerDependencies:
@@ -10929,10 +10929,10 @@ snapshots:
       - react-native-b4a
       - supports-color
 
-  '@amqp-contract/worker@3.0.1(@opentelemetry/api@1.10.0)(unthrown@5.12.2)':
+  '@amqp-contract/worker@3.1.0(@opentelemetry/api@1.10.0)(unthrown@5.12.2)':
     dependencies:
-      '@amqp-contract/contract': 3.0.1
-      '@amqp-contract/core': 3.0.1(@opentelemetry/api@1.10.0)(unthrown@5.12.2)
+      '@amqp-contract/contract': 3.1.0
+      '@amqp-contract/core': 3.1.0(@opentelemetry/api@1.10.0)(unthrown@5.12.2)
       '@standard-schema/spec': 1.1.0
       '@unthrown/standard-schema': 5.12.2(unthrown@5.12.2)
       unthrown: 5.12.2
@@ -14438,25 +14438,25 @@ snapshots:
 
   '@tanstack/query-core@5.108.2': {}
 
-  '@temporal-contract/client@8.0.0(@temporal-contract/contract@8.0.0(unthrown@5.12.2))(@temporalio/client@1.26.0(long@5.3.2)(protobufjs@8.8.0))(@temporalio/common@1.26.0(long@5.3.2)(protobufjs@8.8.0))(unthrown@5.12.2)':
+  '@temporal-contract/client@8.0.1(@temporal-contract/contract@8.0.1(unthrown@5.12.2))(@temporalio/client@1.26.0(long@5.3.2)(protobufjs@8.8.0))(@temporalio/common@1.26.0(long@5.3.2)(protobufjs@8.8.0))(unthrown@5.12.2)':
     dependencies:
       '@standard-schema/spec': 1.1.0
-      '@temporal-contract/contract': 8.0.0(unthrown@5.12.2)
+      '@temporal-contract/contract': 8.0.1(unthrown@5.12.2)
       '@temporalio/client': 1.26.0(long@5.3.2)(protobufjs@8.8.0)
       '@temporalio/common': 1.26.0(long@5.3.2)(protobufjs@8.8.0)
       unthrown: 5.12.2
 
-  '@temporal-contract/contract@8.0.0(unthrown@5.12.2)':
+  '@temporal-contract/contract@8.0.1(unthrown@5.12.2)':
     dependencies:
       '@standard-schema/spec': 1.1.0
     optionalDependencies:
       unthrown: 5.12.2
 
-  '@temporal-contract/testing@8.0.0(38bc5693cacd9892e869461721df8692)':
+  '@temporal-contract/testing@8.0.1(b6a2f09947bc1071b47007cd104a4448)':
     dependencies:
-      '@temporal-contract/client': 8.0.0(@temporal-contract/contract@8.0.0(unthrown@5.12.2))(@temporalio/client@1.26.0(long@5.3.2)(protobufjs@8.8.0))(@temporalio/common@1.26.0(long@5.3.2)(protobufjs@8.8.0))(unthrown@5.12.2)
-      '@temporal-contract/contract': 8.0.0(unthrown@5.12.2)
-      '@temporal-contract/worker': 8.0.0(@temporal-contract/contract@8.0.0(unthrown@5.12.2))(@temporalio/common@1.26.0(long@5.3.2)(protobufjs@8.8.0))(@temporalio/worker@1.26.0(esbuild@0.28.2)(lightningcss@1.33.0)(long@5.3.2)(postcss@8.5.33)(protobufjs@8.8.0)(sharp@0.35.5(@types/node@26.6.6)))(@temporalio/workflow@1.26.0(long@5.3.2)(protobufjs@8.8.0))(unthrown@5.12.2)
+      '@temporal-contract/client': 8.0.1(@temporal-contract/contract@8.0.1(unthrown@5.12.2))(@temporalio/client@1.26.0(long@5.3.2)(protobufjs@8.8.0))(@temporalio/common@1.26.0(long@5.3.2)(protobufjs@8.8.0))(unthrown@5.12.2)
+      '@temporal-contract/contract': 8.0.1(unthrown@5.12.2)
+      '@temporal-contract/worker': 8.0.1(@temporal-contract/contract@8.0.1(unthrown@5.12.2))(@temporalio/common@1.26.0(long@5.3.2)(protobufjs@8.8.0))(@temporalio/worker@1.26.0(esbuild@0.28.2)(lightningcss@1.33.0)(long@5.3.2)(postcss@8.5.33)(protobufjs@8.8.0)(sharp@0.35.5(@types/node@26.6.6)))(@temporalio/workflow@1.26.0(long@5.3.2)(protobufjs@8.8.0))(unthrown@5.12.2)
       '@temporalio/client': 1.26.0(long@5.3.2)(protobufjs@8.8.0)
       '@temporalio/worker': 1.26.0(esbuild@0.28.2)(lightningcss@1.33.0)(long@5.3.2)(postcss@8.5.33)(protobufjs@8.8.0)(sharp@0.35.5(@types/node@26.6.6))
       unthrown: 5.12.2
@@ -14465,10 +14465,10 @@ snapshots:
       testcontainers: 12.2.2(supports-color@8.1.1)
       vitest: 5.1.1(@opentelemetry/api@1.10.0)(@types/node@26.6.6)(@vitest/coverage-v8@5.1.1)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))
 
-  '@temporal-contract/worker@8.0.0(@temporal-contract/contract@8.0.0(unthrown@5.12.2))(@temporalio/common@1.26.0(long@5.3.2)(protobufjs@8.8.0))(@temporalio/worker@1.26.0(esbuild@0.28.2)(lightningcss@1.33.0)(long@5.3.2)(postcss@8.5.33)(protobufjs@8.8.0)(sharp@0.35.5(@types/node@26.6.6)))(@temporalio/workflow@1.26.0(long@5.3.2)(protobufjs@8.8.0))(unthrown@5.12.2)':
+  '@temporal-contract/worker@8.0.1(@temporal-contract/contract@8.0.1(unthrown@5.12.2))(@temporalio/common@1.26.0(long@5.3.2)(protobufjs@8.8.0))(@temporalio/worker@1.26.0(esbuild@0.28.2)(lightningcss@1.33.0)(long@5.3.2)(postcss@8.5.33)(protobufjs@8.8.0)(sharp@0.35.5(@types/node@26.6.6)))(@temporalio/workflow@1.26.0(long@5.3.2)(protobufjs@8.8.0))(unthrown@5.12.2)':
     dependencies:
       '@standard-schema/spec': 1.1.0
-      '@temporal-contract/contract': 8.0.0(unthrown@5.12.2)
+      '@temporal-contract/contract': 8.0.1(unthrown@5.12.2)
       '@temporalio/common': 1.26.0(long@5.3.2)(protobufjs@8.8.0)
       '@temporalio/worker': 1.26.0(esbuild@0.28.2)(lightningcss@1.33.0)(long@5.3.2)(postcss@8.5.33)(protobufjs@8.8.0)(sharp@0.35.5(@types/node@26.6.6))
       '@temporalio/workflow': 1.26.0(long@5.3.2)(protobufjs@8.8.0)
@@ -15235,14 +15235,14 @@ snapshots:
       '@algolia/requester-fetch': 5.59.0
       '@algolia/requester-node-http': 5.59.0
 
-  amqp-connection-manager@5.0.1(amqplib@2.3.1):
+  amqp-connection-manager@5.0.1(amqplib@2.4.0):
     dependencies:
       '@types/chai-as-promised': 8.0.2
-      amqplib: 2.3.1
+      amqplib: 2.4.0
       promise-breaker: 7.0.0
       typed-emitter: 2.1.0
 
-  amqplib@2.3.1: {}
+  amqplib@2.4.0: {}
 
   angular-html-parser@10.11.0: {}
 
