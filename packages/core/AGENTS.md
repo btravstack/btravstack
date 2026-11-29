@@ -524,12 +524,19 @@ Type-level invariants live in `start.test-d.ts` and are checked by
   because a failed probe bind short-circuits the `flatMap` that would
   otherwise reach the others; the cause is
   `failure.tag === "Err" ? failure.error : failure.cause`, the `FailureView`
-  unthrown hands a `tapFailure` callback. `leaveFailed` is guarded by
-  `tracker.current() !== "stopping"`, which is also what keeps its two call
-  sites from emitting twice: a `serving.stop()` that defects
-  reaches it after `finish` has already moved the phase
-  on, and that is a shutdown failure the exit report owns, not a startup one
-  (`start.spec.ts` → _"does not report a shutdown defect as startFailed"_).
+  unthrown hands a `tapFailure` callback. `leaveFailed` emits only while the
+  phase is `building` or `starting`, which is also what keeps its two call
+  sites from emitting twice: a `serving.stop()` or a `serving.drain()` that
+  defects reaches it once the application has served, and that is a shutdown
+  failure the exit report owns, not a startup one
+  (`start.spec.ts` → _"does not report a shutdown defect as startFailed"_ and
+  _"stops a runtime whose drain defects, and names no startup failure"_).
+
+- **A defecting `Serving.drain` is still a shutdown.** `finish` recovers the
+  drain's defect long enough to abort the open units and call `serving.stop()`,
+  then hands the defect back to `exited`. Without that the `flatMap` behind the
+  drain was skipped, so the runtime was never stopped and units opened before
+  the signal ran on unsignalled (the same spec).
 
 - **`Config.object`'s `~standard.validate` is synchronous and never throws.**
   It walks every field, so an operator sees every fault at once; a field whose

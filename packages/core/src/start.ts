@@ -478,8 +478,8 @@ export const start = <X, E, N>(
     disposeAll();
   };
   const leaveFailed = (failure: FailureView<unknown, unknown>): void => {
-    // Reaching here past `stopping` is a shutdown defect, not a startup one.
-    if (tracker.current() !== "stopping") {
+    // Reaching here once serving is a shutdown defect, not a startup one.
+    if (tracker.current() === "building" || tracker.current() === "starting") {
       emit({ type: "startFailed", cause: failure.tag === "Err" ? failure.error : failure.cause });
     }
     runtimePublished.resolve(undefined);
@@ -642,7 +642,14 @@ export const start = <X, E, N>(
     const drained: AsyncResult<DrainReport | undefined, never> =
       reason === "signal" ? runDrain(serving) : OkAsync<DrainReport | undefined>(undefined);
 
-    return drained.flatMap((report) => {
+    // A defecting `drain` is still a shutdown: its units are aborted and the
+    // runtime stopped, and the defect rides `exited` afterwards.
+    const settled = drained.recoverDefect(() => {
+      registry.abortAll();
+      return Ok(undefined);
+    });
+
+    return settled.flatMap((report) => {
       tracker.advanceTo("stopping");
       // Arms `stopAbandoned`, the other arm of the race that settles `exited`.
       // Synchronous with the phase change, so the deadline covers the whole of
@@ -653,7 +660,10 @@ export const start = <X, E, N>(
       // No report, no `onLifecycleSettled` and no `disposeAll` here,
       // deliberately: di closes the scope after this callback returns, so the
       // stop is only half over — and its uptime with it.
-      return serving.stop().map(() => ({ reason, drain: report }));
+      return serving
+        .stop()
+        .flatMap(() => drained)
+        .map(() => ({ reason, drain: report }));
     });
   };
 

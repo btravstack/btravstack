@@ -252,6 +252,41 @@ describe("start", () => {
     expect(events).toEqual(["building", "serving", "stopping", "exited"]);
   });
 
+  it("stops a runtime whose drain defects, and names no startup failure", async () => {
+    // GIVEN a runtime that serves, then defects in `drain()`
+    const events: string[] = [];
+    const runtime = testRuntime();
+    const broken = {
+      ...runtime,
+      start: (host: RuntimeHost<never>) =>
+        runtime.start(host).map((serving) => ({
+          ...serving,
+          drain: () => fromSafePromise(Promise.reject(new Error("drain blew up"))),
+          stop: () => {
+            events.push("stop()");
+            return serving.stop();
+          },
+        })),
+    };
+    const app = start(runtimeModule(broken), {
+      probes: false,
+      preDrainDelayMs: 0,
+      onEvent: (event) => events.push(event.type),
+    });
+    await runtime.untilStarted();
+    const open = runtime.submit();
+
+    // WHEN a signal drains it
+    process.emit("SIGTERM");
+    await app.exited;
+
+    // THEN the unit is aborted and the runtime stopped before the defect rides `exited`
+    expect({ events, aborted: open.signal.aborted }).toEqual({
+      events: ["building", "serving", "draining", "stopping", "stop()", "exited"],
+      aborted: true,
+    });
+  });
+
   it("surfaces a failing release in the exit report's teardown errors", async () => {
     // GIVEN
     const boom = new Error("release failed");
