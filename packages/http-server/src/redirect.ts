@@ -12,6 +12,9 @@
  * protocol-relative, and `new URL("/\\evil.com", base)` resolves to
  * `https://evil.com/` — the WHATWG parser reads `\` as `/` in relative-slash
  * state, so a caller handing this value to a redirect could leave the site.
+ * That parser also DROPS every tab, line feed and carriage return before it
+ * reads anything, so the second character is read past them: `/\t/evil.example`
+ * is `//evil.example` to it.
  *
  * **What a HEADER accepts is the header's business, not this function's.**
  * Node's validator is `/[^\t\x20-\x7e\x80-\xff]/`: it refuses control
@@ -34,10 +37,11 @@
  * one — and must never be decoded again: a second pass turns `%255C` back into
  * `\`, which is this guard walked past using its own output.
  */
-export const returnTo = (value: string | null | undefined): string =>
-  typeof value === "string" && value.startsWith("/") && value[1] !== "/" && value[1] !== "\\"
-    ? value
-    : "/";
+export const returnTo = (value: string | null | undefined): string => {
+  if (typeof value !== "string" || !value.startsWith("/")) return "/";
+  const second = value.replace(/[\t\n\r]/gu, "")[1];
+  return second === "/" || second === "\\" ? "/" : value;
+};
 
 /**
  * A once-decoded path made fit for a `Location` header: every character a URI
