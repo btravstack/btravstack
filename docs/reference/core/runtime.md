@@ -456,7 +456,10 @@ type Clock = {
 
 `systemClock` is `Date.now` plus a `setTimeout` that resolves early when
 `signal` aborts (a second SIGTERM cuts the pre-drain delay short) and is
-`unref`'d, so a shutdown sleep never keeps the event loop alive.
+`unref`'d, so a sleep never keeps the event loop alive by itself. The kernel
+holds the loop open on its own while a drain or a stop deadline is armed, so
+the deadline fires and the exit report exists even when nothing else is left
+running.
 `createFakeClock()` from `@btravstack/testing` is the other implementation.
 
 ## The contracts a runtime owes

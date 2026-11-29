@@ -529,13 +529,17 @@ measurements behind both rules are in `.changeset/AGENTS.md`.
    already suppressed Node's exit `1`. So `stopTimeoutMs` bounds
    `stopping` (`Serving.stop` **and** di's finalisers, which is why the race
    sits at `Module.scoped` rather than inside `finish`), a crash or a **second**
-   signal before `serving` abandons the build, and either reports
+   signal before `serving` abandons the build — as `stopTimeoutMs` does after
+   a `stop()` asked for mid-build, which has no second signal to follow it —
+   and each reports
    `ExitReport.abandonedAt` with a `stoppedWaiting` event and exit `2`. It is
    "stopped waiting", never "cancelled": nothing can cancel a finaliser, so a
    wedged one can still hold the loop until SIGKILL — what changes is that the
    report exists and names the phase. A FIRST signal mid-build stays buffered
    and drains once serving, which is what beat 2's charge-from-request
-   arithmetic depends on.
+   arithmetic depends on. The kernel holds the event loop open while one of
+   these deadlines is armed: its timers are unref'd, so a wedged finaliser
+   that holds no handle used to let the process end with no report at all.
 
    Temporal's connection finaliser waits for its worker to release the native
    reference before retrying close. It can therefore outlive the drain deadline;

@@ -799,6 +799,40 @@ describe("start", () => {
     expect(await app.exited).toBeOkWith(expect.objectContaining({ reason: "uncaught" }));
   });
 
+  it("gives a build the stop deadline once stop() was asked for mid-build", async () => {
+    // GIVEN a graph whose construction never completes, with no signal handlers
+    const clock = createFakeClock();
+    const runtime = testRuntime();
+    const events: KernelEvent["type"][] = [];
+    const NeverBuilds = Module("NeverBuildsStopped")({
+      imports: [runtime.module],
+      provides: [
+        Provider(Greeting)({ inject: {}, make: () => fromSafePromise(new Promise(() => {})) }),
+      ],
+      exports: [Greeting, TestRuntimePort],
+    });
+    const app = start(NeverBuilds, {
+      clock,
+      signals: false,
+      probes: false,
+      stopTimeoutMs: 5_000,
+      onEvent: (event) => events.push(event.type),
+    });
+
+    // WHEN it is stopped, and the stop deadline passes
+    app.stop();
+    await clock.advance(5_000);
+
+    // THEN the build is abandoned and reported, instead of never settling
+    expect({ report: await app.exited, events }).toEqual({
+      report: expect.objectContaining({
+        tag: "Ok",
+        value: expect.objectContaining({ reason: "runtimeStopped", abandonedAt: "build" }),
+      }),
+      events: ["building", "stoppedWaiting", "stopping", "exited"],
+    });
+  });
+
   it("gives up on a refused start's cleanup when something crashes during it", async () => {
     // GIVEN a runtime that refused to start, over a release that announces
     // that it has begun and never settles

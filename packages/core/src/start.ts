@@ -24,7 +24,7 @@ import {
   type Result,
 } from "unthrown";
 
-import { systemClock, type Clock } from "./clock.js";
+import { heldOpen, systemClock, type Clock } from "./clock.js";
 import { drainApp, type DrainReport } from "./drain.js";
 import { safeSink, stderrSink, type EventSink } from "./events.js";
 import { healthMonitor } from "./health-monitor.js";
@@ -505,7 +505,7 @@ export const start = <X, E, N>(
   // than as part of the race that consumes it.
   const stopAbandoned = (): AsyncResult<ExitReport, E | RuntimeStartFailed> =>
     fromSafePromise(stopping.promise).flatMap((abandoned) =>
-      clock.sleep(stopTimeoutMs, stopSettled.signal).flatMap(() =>
+      heldOpen(clock.sleep(stopTimeoutMs, stopSettled.signal)).flatMap(() =>
         // `clock.sleep` RESOLVES when its signal aborts — that is how the
         // drain's two sleeps are cut short — and a settled lifecycle aborts
         // this one. So reaching here says nothing on its own:
@@ -554,6 +554,19 @@ export const start = <X, E, N>(
       abandonedBuildReason = reason;
       abandoningBuild.resolve(reason);
     }
+  };
+
+  // A stop asked for mid-build has no second signal to end a build that never
+  // completes, so the build gets the stop's own deadline to reach `serving`.
+  // A signal stays buffered: it has that second signal, and a slow boot that
+  // drains cleanly must not be cut short by it.
+  const stop = (): void => {
+    requestShutdown("runtimeStopped");
+    const phase = tracker.current();
+    if (phase !== "building" && phase !== "starting") return;
+    void heldOpen(clock.sleep(stopTimeoutMs, stopSettled.signal)).tap(() => {
+      if (!stopSettled.signal.aborted) abandonBuild("runtimeStopped");
+    });
   };
 
   emit({ type: "building" });
@@ -871,7 +884,7 @@ export const start = <X, E, N>(
 
   return {
     exited,
-    stop: () => requestShutdown("runtimeStopped"),
+    stop,
     requestDrain: () => requestShutdown("signal"),
     phase: tracker.current,
     ready,
