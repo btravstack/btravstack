@@ -1,6 +1,6 @@
 {
   "name": "@btravstack/amqp-client",
-  "version": "0.62.0",
+  "version": "0.62.1",
   "description": "Scoped typed AMQP client module for @amqp-contract/client",
   "keywords": [
     "amqp",

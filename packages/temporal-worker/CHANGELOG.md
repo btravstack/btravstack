@@ -1,5 +1,14 @@
 # @btravstack/temporal-worker
 
+## 0.62.1
+
+### Patch Changes
+
+- Updated dependencies [cb68f57]
+  - @btravstack/core@0.62.1
+  - @btravstack/config@0.62.1
+  - @btravstack/di@0.62.1
+
 ## 0.62.0
 
 ### Patch Changes

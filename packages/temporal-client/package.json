@@ -1,6 +1,6 @@
 {
   "name": "@btravstack/temporal-client",
-  "version": "0.62.0",
+  "version": "0.62.1",
   "description": "Scoped DI bindings for @temporal-contract/client",
   "keywords": [
     "client",
