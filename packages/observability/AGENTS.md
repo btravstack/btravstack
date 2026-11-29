@@ -190,7 +190,10 @@ with an operation are here, and they are the reason a starter holds no `Logger`,
 - **`otel()` contributes the SPAN and the INSTRUMENTS**:
   `component.name` as the span, `btravstack.<component>.operations` and
   `btravstack.<component>.duration` as the pair, both minted per component and
-  cached. The duration is in **seconds** on semconv's bucket boundaries —
+  cached **per meter**: an operation observed before `sdk.start()` — a
+  starter's `Instrumentations` loader reading `Observers` — mints from the
+  no-op meter, and an instrument cached by component alone stayed silent for
+  the life of the process. The duration is in **seconds** on semconv's bucket boundaries —
   passed as `advice`, since the SDK's default buckets were drawn for
   milliseconds; the other semconv deviations are stated on the reference
   page. Names derived from the operation, so nothing had to become uniform to
