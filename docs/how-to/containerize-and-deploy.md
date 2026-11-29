@@ -26,9 +26,11 @@ Nothing in the build is transport-specific:
 ```dockerfile
 # syntax=docker/dockerfile:1
 
-FROM node:22-alpine AS build
+FROM node:26-slim AS build
 WORKDIR /app
-RUN corepack enable
+# Node 25 and later no longer bundle Corepack, so the image installs it;
+# it then reads the pnpm version from `packageManager` in package.json.
+RUN npm install --global corepack && corepack enable
 # The lockfile and manifests first: this layer is cached until a dependency
 # actually changes, which is the difference between a 4-second and a
 # 90-second rebuild on a code-only commit.
@@ -43,7 +45,7 @@ RUN pnpm build
 # is still copied.
 RUN pnpm --filter @acme/orders deploy --prod --legacy /out
 
-FROM node:22-alpine AS runtime
+FROM node:26-slim AS runtime
 WORKDIR /app
 ENV NODE_ENV=production
 COPY --from=build /out ./
@@ -69,6 +71,10 @@ remove that transitive tooling from `/out`. See
 for the manifest boundary and upstream blocker before treating this recipe as
 a toolchain-free runtime image. Continue to emit the contract in the build
 stage and run migrations with the deployment image; keep strict peers enabled.
+
+**The base image is `slim`, not `alpine`, because one image serves every
+deployment.** The Temporal SDK's native bridge ships glibc binaries only, so a
+worker on Alpine's musl fails to load it.
 
 **Build each image by its target.** `migrate` is the file's last stage, so a
 `docker build` that names no target produces the migration image, not the one

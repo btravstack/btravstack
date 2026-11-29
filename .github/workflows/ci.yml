@@ -21,9 +21,9 @@ jobs:
       # declares `>= 22.22`; under `engineStrict: true` the floor is whatever
       # the dev toolchain's highest demand is, so this row and the root
       # `engines` move together or the install fails here. 24 and 26 cover the
-      # current LTS and the live release
-      # line; 24 overlaps "" while .node-version stays on 24.x and is listed
-      # explicitly so bumping that file does not silently drop 24 coverage.
+      # maintenance LTS and the active one; 26 overlaps "" while .node-version
+      # stays on 26.x and is listed explicitly so bumping that file does not
+      # silently drop 26 coverage.
       #
       # The PUBLISHED package's floor (`engines: ">=22"`) is on the same major
       # as the `22.22` row, so the promise is exercised rather than merely
