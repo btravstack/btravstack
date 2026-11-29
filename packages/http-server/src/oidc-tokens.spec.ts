@@ -89,6 +89,49 @@ describe("server-side oidc tokens", () => {
     expect(session).toBeOkWith(undefined);
   });
 
+  it("keeps the stored session when a refresh fails in transit", async ({ tokens }) => {
+    // GIVEN an expired access token, and a token endpoint that cannot be reached
+    const cookie = await tokens.login();
+    await tokens.clock.advance(60_000);
+    // WHEN one refresh finds nothing listening, the next times out, and the issuer returns
+    tokens.failIssuer(() => Promise.reject(new TypeError("fetch failed")));
+    const unreachable = await tokens.service.accessToken(cookie);
+    tokens.failIssuer(() => Promise.reject(new DOMException("timed out", "TimeoutError")));
+    const timedOut = await tokens.service.accessToken(cookie);
+    tokens.failIssuer();
+    const after = await tokens.service.accessToken(cookie);
+    // THEN each outage refused one call and was observed, and neither cost the login
+    expect({
+      unreachable: unreachable.isErr() && unreachable.error._tag,
+      timedOut: timedOut.isErr() && timedOut.error._tag,
+      after: after.isOk() && after.value,
+      observed: tokens.observations,
+    }).toEqual({
+      unreachable: "Unauthenticated",
+      timedOut: "Unauthenticated",
+      after: "refreshed-access",
+      observed: expect.arrayContaining([
+        expect.objectContaining({
+          operation: expect.objectContaining({ name: "refresh" }),
+          settled: expect.objectContaining({ outcome: "error" }),
+        }),
+      ]),
+    });
+  });
+
+  it("answers a store outage as an unavailable scheme, not an anonymous caller", async ({
+    tokens,
+  }) => {
+    // GIVEN a live session, and a token-aware scheme whose store then fails
+    const cookie = await tokens.login();
+    const scheme = await tokens.scheme();
+    tokens.failStore();
+    // WHEN the browser presents that session
+    const resolved = scheme({ cookie: `__Host-session=${cookie}` }, new URLSearchParams());
+    // THEN the scheme says it cannot decide, which every answerer serves as 503
+    await expect(resolved).toBeErrTagged("AuthenticatorUnavailable");
+  });
+
   it("never records provider response details in token observations", async ({ tokens }) => {
     // GIVEN a provider error containing a credential-shaped diagnostic
     const cookie = await tokens.login();

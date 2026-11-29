@@ -553,6 +553,31 @@ const csrfHeaderAppOf = (csrf: boolean | undefined) =>
     provides: [csrfHeaderNoteFragment, csrfHeaderWhoamiFragment],
   });
 
+/** The same POST under a scheme an application wrote itself, which says it reads a cookie. */
+const csrfHandWrittenApi = defineHttp({
+  authenticators: {
+    visitor: HttpAuthenticator<SessionIdentity>()({
+      cookie: true,
+      inject: {},
+      sync: () => (headers) =>
+        headers.cookie === undefined ? ErrAsync(new Unauthenticated()) : OkAsync({ userId: "u-1" }),
+    }),
+  },
+});
+
+const csrfHandWrittenNoteFragment = csrfHandWrittenApi.HtmxPost("/note")({
+  inject: {},
+  sync: () => () => OkAsync(html`<p>saved</p>`),
+});
+
+const csrfHandWrittenAppOf = () =>
+  HttpModule("CsrfHandWrittenApp")({
+    fragments: csrfHandWrittenApi.HtmxFragments([csrfHandWrittenNoteFragment]),
+    port: 0,
+    hostname: "127.0.0.1",
+    provides: [csrfHandWrittenNoteFragment],
+  });
+
 /** The two calls a CSRF test makes, and the cookie a browser would carry into them. */
 export type CsrfCalls = {
   /** Where the app is listening — the `Origin` a same-origin browser would send. */
@@ -2722,6 +2747,7 @@ export type HttpFixtures = {
   readonly csrf: {
     readonly cookies: (csrf?: boolean) => Promise<CsrfCalls>;
     readonly headers: (csrf?: boolean) => Promise<CsrfCalls>;
+    readonly handWritten: () => Promise<CsrfCalls>;
   };
 };
 
@@ -2950,6 +2976,7 @@ export const it = test.extend<HttpFixtures>({
     await use({
       cookies: (csrf) => serve(boot(csrfAppOf(csrf))),
       headers: (csrf) => serve(boot(csrfHeaderAppOf(csrf))),
+      handWritten: () => serve(boot(csrfHandWrittenAppOf())),
     });
   },
 

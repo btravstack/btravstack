@@ -424,7 +424,9 @@ The two rules this half exists to state, before the detail:
   the pair is on the codec rather than a provider of its own.
 
   **Composing it turns CSRF on**, which is the one thing this scheme does that
-  no header-borne one does. Its description carries `cookie: true`;
+  no header-borne one does. Its description carries `cookie: true` — the
+  option any `HttpAuthenticator` takes, so a hand-written cookie scheme gets
+  the same default by saying the same thing;
   `defineHttp` turns that into a `CookieSchemes` member beside the scheme's
   own provider, and the HTTP listener refuses a cross-site state change
   carrying cookies with a bodyless `403` before any answerer sees it. Nothing
@@ -1020,6 +1022,24 @@ forgotten `tokens` option fail closed instead of bypassing logout. Refresh
 rotation and invalidation share one store transaction; neither extends the
 absolute session lifetime. Local deletion cannot recall an access token already
 handed to an in-flight call. The provider-wide revocation protocol is not used.
+
+**A refresh deletes the record only when something decided.** A refusal from
+the issuer, a response it cannot use, a replacement that fails validation or
+names another subject each invalidate the session. A refresh nothing answered —
+`fetch` failing, or the request timing out — keeps the record untouched:
+that call gets no token (`Unauthenticated`, as for any session without one),
+the `refresh` observation settles `error`, and the next call retries. Deleting
+there logged every user out the moment the issuer was unreachable, for a fault
+no credential caused. The trade-off is that nothing backs off: while the
+outage lasts, every call for an expired token makes one attempt inside the
+store transaction, holding that session's ownership for up to the client's
+request timeout. The absolute session lifetime still bounds it.
+
+**A store that cannot answer is `AuthenticatorUnavailable`, not an anonymous
+caller.** The token-aware scheme maps `OidcTokenStoreUnavailable` onto it, so
+an outage answers `503` through the path below rather than `401` or a redirect
+to a login that could not succeed either. It stays closed: the cookie alone
+never authenticates.
 
 The store also retains the optional ID token. A validated refresh replaces it
 only for the same subject; an omitted ID token preserves the previous hint.
