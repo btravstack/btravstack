@@ -282,52 +282,53 @@ describe("prismaDatabase", () => {
     ]);
   });
 
-  it("reports the database unhealthy when it cannot answer", async ({ stub }) => {
-    // GIVEN an opened scope whose server then stops answering
+  it("reports the database unhealthy in its own words, and the driver's to Observers", async ({
+    stub,
+  }) => {
+    // GIVEN an opened scope whose server then stops answering, and an observer
+    const seen: unknown[] = [];
     const db = prismaDatabase("OrderDatabase")({ client: stub.client });
     const root = Module("Root")({
       imports: [db],
-      provides: [Provider(Env)({ inject: {}, value: { DATABASE_URL } })],
+      provides: [
+        Provider(Env)({ inject: {}, value: { DATABASE_URL } }),
+        Provider.member(Observers)({
+          inject: {},
+          value:
+            ({ component, name }) =>
+            ({ outcome, cause }) => {
+              seen.push({ component, name, outcome, cause });
+            },
+        }),
+      ],
       exports: [db.port, HealthChecks],
     });
 
     // WHEN the contributed check is run
     const report = await Module.scoped(root, (ctx) => {
-      ctx.get(db.port).breakQueries("connection refused");
+      ctx.get(db.port).breakQueries("connection refused by db-7.internal as role billing");
       return runHealthChecks(ctx.get(HealthChecks));
     });
 
-    // THEN the report is unhealthy and carries the reason the driver gave
-    expect(report).toBeOkWith({
-      status: "unhealthy",
-      components: [{ name: "OrderDatabase", status: "unhealthy", reason: "connection refused" }],
-    });
-  });
-
-  it("names the database unreachable when the driver rejected with no message", async ({
-    stub,
-  }) => {
-    // GIVEN a driver that rejects with something that is not an `Error` — which
-    // nothing obliges it not to do, and which leaves the check with no message
-    // to pass on
-    const db = prismaDatabase("OrderDatabase")({ client: stub.client });
-    const root = Module("Root")({
-      imports: [db],
-      provides: [Provider(Env)({ inject: {}, value: { DATABASE_URL } })],
-      exports: [db.port, HealthChecks],
-    });
-
-    // WHEN the contributed check is run, once the scope is open
-    const report = await Module.scoped(root, (ctx) => {
-      ctx.get(db.port).breakQueriesWith({ code: "57P01" });
-      return runHealthChecks(ctx.get(HealthChecks));
-    });
-
-    // THEN the component is still named and still unhealthy, with the fallback
-    // reason rather than `[object Object]` or an empty string
-    expect(report).toBeOkWith({
-      status: "unhealthy",
-      components: [{ name: "OrderDatabase", status: "unhealthy", reason: "database unreachable" }],
+    // THEN the report names the failure without the driver's text, which the
+    // observer received instead
+    expect({ report: report.getOrThrow(), seen }).toEqual({
+      report: {
+        status: "unhealthy",
+        components: [
+          { name: "OrderDatabase", status: "unhealthy", reason: "the database did not answer" },
+        ],
+      },
+      seen: [
+        {
+          component: "database",
+          name: "health",
+          outcome: "error",
+          cause: expect.objectContaining({
+            message: "connection refused by db-7.internal as role billing",
+          }),
+        },
+      ],
     });
   });
 });

@@ -174,7 +174,10 @@ on Prisma's default pool of ten committed none before the probe and all after.
   nothing else. **There is no opt-out**, because nothing in this repository
   needs one: the gate and `pnpm dev` already boot as `orders_app`, and a
   deployment that wants the owner's privileges at runtime has no use for a
-  policy. **The health check does not carry it**: `/healthz` reports a
+  policy. **The health check's reason is a fixed sentence**: a driver's
+  message names hosts and roles and `/healthz` is served off the loopback
+  interface, so the rejection goes to `Observers` (`database` / `health`) as
+  the cause. **The health check does not carry it**: `/healthz` reports a
   dependency's reachability, and a role is not something that degrades under a
   running pool. It decodes three `pg/text@1` columns, a codec the Postgres
   target registers whatever the contract declares — the registry is built

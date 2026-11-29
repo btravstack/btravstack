@@ -38,6 +38,7 @@ describe("outbox", () => {
     store,
     publisher,
     clock,
+    observations,
     relaying,
   }) => {
     // GIVEN
@@ -48,14 +49,20 @@ describe("outbox", () => {
     publisher.refuse("stuck");
 
     // WHEN
-    const report = await relaying({ tenants: ["acme"], maxLagMs: 5_000 }, (ctx) =>
-      clock.advance(5_000).flatMap(() => runHealthChecks(ctx.get(HealthChecks))),
+    const lag = await relaying({ tenants: ["acme"], maxLagMs: 5_000 }, (ctx) =>
+      clock
+        .advance(5_000)
+        .flatMap(() => runHealthChecks(ctx.get(HealthChecks)))
+        .map(({ status }) => ({
+          status,
+          details: observations.filter(({ name }) => name === "health").map((o) => o.details),
+        })),
     );
 
     // THEN
-    expect(report).toBeOkWith({
+    expect(lag).toBeOkWith({
       status: "unhealthy",
-      components: [{ name: "outbox", status: "unhealthy", reason: "acme is 5000.001 ms behind" }],
+      details: [{ "btravstack.outbox.lag_ms": 5000.001 }],
     });
   });
 
@@ -720,10 +727,11 @@ describe("outbox", () => {
     expect(asked).toBeOkWith(1);
   });
 
-  it("reports the tenant whose oldest pending message is older than maxLagMs", async ({
+  it("reports lag in its own words, and the tenant that is behind to Observers", async ({
     store,
     publisher,
     clock,
+    observations,
     relaying,
   }) => {
     // GIVEN a fact the transport refuses forever
@@ -731,14 +739,38 @@ describe("outbox", () => {
     publisher.refuse("stuck");
 
     // WHEN /healthz asks once it has waited longer than allowed
-    const report = await relaying({ tenants: ["acme", "globex"], maxLagMs: 5_000 }, (ctx) =>
-      clock.advance(6_000).flatMap(() => runHealthChecks(ctx.get(HealthChecks))),
+    const answered = await relaying({ tenants: ["acme", "globex"], maxLagMs: 5_000 }, (ctx) =>
+      clock
+        .advance(6_000)
+        .flatMap(() => runHealthChecks(ctx.get(HealthChecks)))
+        .map((report) => ({
+          report,
+          observed: observations.filter(({ name }) => name === "health"),
+        })),
     );
 
-    // THEN the outbox is unhealthy, naming the tenant that is behind
-    expect(report).toBeOkWith({
-      status: "unhealthy",
-      components: [{ name: "outbox", status: "unhealthy", reason: "acme is 6000 ms behind" }],
+    // THEN the report names no tenant, and the observer is told which one is behind
+    expect(answered).toBeOkWith({
+      report: {
+        status: "unhealthy",
+        components: [
+          {
+            name: "outbox",
+            status: "unhealthy",
+            reason: "the oldest pending message is older than the allowed lag",
+          },
+        ],
+      },
+      observed: [
+        {
+          component: "outbox",
+          name: "health",
+          attributes: { operation: "health", "btravstack.tenant_id": "acme" },
+          details: { "btravstack.outbox.lag_ms": 6000 },
+          outcome: "error",
+          traced: false,
+        },
+      ],
     });
   });
 });

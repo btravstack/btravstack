@@ -4,6 +4,7 @@ import {
   HealthChecks,
   Observers,
   noObserverMember,
+  observe,
   type Operation,
   type Settle,
 } from "@btravstack/core";
@@ -272,17 +273,21 @@ export const prismaDatabase =
     });
 
     const healthCheck = Provider.member(HealthChecks)({
-      inject: { db: port },
-      sync: ({ db }) => ({
+      inject: { db: port, observers: Observers },
+      sync: ({ db, observers }) => ({
         name,
         check: () =>
-          fromPromise(
-            probe(db),
-            (cause: unknown) =>
-              new HealthCheckFailed({
-                reason: cause instanceof Error ? cause.message : "database unreachable",
-              }),
-          ).map((): void => undefined),
+          fromPromise(probe(db), (cause: unknown) => {
+            // The driver's words name hosts and roles, and `/healthz` is served
+            // off the loopback interface: they go to the observers instead.
+            observe(observers as readonly ((o: Operation) => Settle)[], {
+              component: "database",
+              name: "health",
+              attributes: {},
+              traced: false,
+            })({ outcome: "error", cause });
+            return new HealthCheckFailed({ reason: "the database did not answer" });
+          }).map((): void => undefined),
       }),
     });
 

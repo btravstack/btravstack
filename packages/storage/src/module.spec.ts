@@ -1,5 +1,5 @@
-import { HealthChecks, runHealthChecks } from "@btravstack/core";
-import { Module } from "@btravstack/di";
+import { HealthChecks, Observers, runHealthChecks } from "@btravstack/core";
+import { Module, Provider } from "@btravstack/di";
 import { describe, expect } from "vitest";
 
 import { aDocument, failingStorage, it } from "./__tests__/test-fixtures.js";
@@ -71,24 +71,40 @@ describe("storage", () => {
     });
   });
 
-  it("reports storage unhealthy when the store cannot be reached", async () => {
-    // GIVEN an adapter that reports every operation unavailable
+  it("reports storage unhealthy in its own words, and the adapter's to Observers", async () => {
+    // GIVEN an adapter that reports every operation unavailable, and an observer
+    const seen: unknown[] = [];
     const root = Module("Root")({
       imports: [storage({ adapter: failingStorage() })],
+      provides: [
+        Provider.member(Observers)({
+          inject: {},
+          value:
+            ({ component, name }) =>
+            ({ outcome, cause }) => {
+              seen.push({ component, name, outcome, cause });
+            },
+        }),
+      ],
       exports: [Storage, HealthChecks],
     });
 
     // WHEN the contributed check is run
     const report = await Module.scoped(root, (ctx) => runHealthChecks(ctx.get(HealthChecks)));
 
-    // THEN the component is named and unhealthy, and the app with it
-    expect(report).toBeOkWith({
-      status: "unhealthy",
-      components: [
+    // THEN the report names the failure without the adapter's reason, which
+    // the observer received instead
+    expect({ report: report.get(), seen }).toEqual({
+      report: {
+        status: "unhealthy",
+        components: [{ name: "storage", status: "unhealthy", reason: "the store did not answer" }],
+      },
+      seen: [
         {
-          name: "storage",
-          status: "unhealthy",
-          reason: expect.stringContaining("storage unavailable"),
+          component: "storage",
+          name: "health",
+          outcome: "error",
+          cause: expect.objectContaining({ _tag: "StorageUnavailable", reason: "no route" }),
         },
       ],
     });

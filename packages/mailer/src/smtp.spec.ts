@@ -1,5 +1,5 @@
 import { Env } from "@btravstack/config";
-import { HealthChecks, runHealthChecks } from "@btravstack/core";
+import { HealthChecks, Observers, runHealthChecks } from "@btravstack/core";
 import { Module, Provider } from "@btravstack/di";
 import { OkAsync } from "unthrown";
 import { describe, expect } from "vitest";
@@ -192,23 +192,36 @@ describe("smtpMailer", () => {
     });
   });
 
-  it("reports the mailer unhealthy when the relay will not answer", async () => {
-    // GIVEN the adapter pointed at a port nothing is listening on
+  it("reports the mailer unhealthy in its own words, and the transport's to Observers", async () => {
+    // GIVEN the adapter pointed at a port nothing is listening on, and an observer
+    const seen: unknown[] = [];
     const root = Module("UnhealthyFixture")({
       imports: [smtpMailer()],
-      provides: [Provider(Env)({ inject: {}, value: { SMTP_URL: "smtp://127.0.0.1:1" } })],
+      provides: [
+        Provider(Env)({ inject: {}, value: { SMTP_URL: "smtp://127.0.0.1:1" } }),
+        Provider.member(Observers)({
+          inject: {},
+          value:
+            ({ component, name }) =>
+            ({ outcome, cause }) => {
+              seen.push({ component, name, outcome, cause });
+            },
+        }),
+      ],
       exports: [HealthChecks],
     });
 
     // WHEN the contributed check is run
     const report = await Module.scoped(root, (ctx) => runHealthChecks(ctx.get(HealthChecks)));
 
-    // THEN the component is named and unhealthy, carrying the transport's own
-    // words, and the report is unhealthy with it — one failing component is
-    // what makes the whole report say so
-    expect(report).toBeOkWith({
-      status: "unhealthy",
-      components: [{ name: "mailer", status: "unhealthy", reason: expect.any(String) }],
+    // THEN the report names the failure without the transport's text — which
+    // carries the relay's address — and the observer received that instead
+    expect({ report: report.getOrThrow(), seen }).toEqual({
+      report: {
+        status: "unhealthy",
+        components: [{ name: "mailer", status: "unhealthy", reason: "the relay did not answer" }],
+      },
+      seen: [{ component: "mail", name: "health", outcome: "error", cause: expect.any(Error) }],
     });
   });
 

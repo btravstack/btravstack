@@ -207,8 +207,11 @@ themselves — which belong to `@prisma/orm-postgres`, and to the
 [`/result` subpath](#results-on-the-btravstack-prisma-result-subpath) if you
 want them as `Result`s.
 
-The health member's own failure is the kernel's `HealthCheckFailed`, carrying
-the driver's message, and it reaches `/healthz` rather than the caller.
+The health member's own failure is the kernel's `HealthCheckFailed`, and it
+reaches `/healthz` rather than the caller. Its reason is the fixed sentence
+`the database did not answer`: the driver's own message names hosts and roles,
+so it goes to `Observers` instead (`component: "database"`, `name: "health"`,
+the rejection as the cause).
 
 ### `client` — the one thing this package cannot own
 

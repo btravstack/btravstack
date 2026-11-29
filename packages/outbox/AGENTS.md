@@ -188,9 +188,11 @@ same spec published them 132 times.
 - **A refused publish stops the tenant's batch.** Publishing the rest would
   let a later fact overtake the refused one. The price is head-of-line
   blocking — a message the publisher refuses forever holds its tenant — which
-  is what the health check exists to surface: `outbox` reports unhealthy,
-  naming the tenant, once its oldest pending message is older than
-  `maxLagMs`.
+  is what the health check exists to surface: `outbox` reports unhealthy
+  once a tenant's oldest pending message is older than `maxLagMs`. The report
+  names no tenant — a tenant id on an unauthenticated probe is a customer
+  list — so each tenant behind is one `outbox` / `health` error to `Observers`,
+  the lag as a detail.
 - **Each tenant keeps its own clock.** After a failed sweep its back-off
   doubles from the poll interval to 30 s and resets on a clean one; after a
   full batch it is due again at once, so a backlog drains at the publisher's
@@ -329,7 +331,9 @@ has run in a deployment; the register entry carries the trigger.
   hold here too.
 - **A partial index.** The store's queries filter on `tenantId` and
   `publishedAt IS NULL` and order by `id`; an index for that is the
-  application's migration, sized by its own table.
+  application's migration, sized by its own table. The reference page and
+  `examples/order-infrastructure`'s contract declare one, so the copy an
+  adopter starts from has it.
 
 ## Standalone relay lifetime
 

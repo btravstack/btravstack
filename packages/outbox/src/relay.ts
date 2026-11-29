@@ -18,6 +18,7 @@ import {
   type RuntimeHost,
   Observers,
   noObserverMember,
+  observe,
   observed,
   systemClock,
   type Clock,
@@ -351,8 +352,8 @@ const relayModule = <const O extends OutboxOptions, const Standalone extends boo
   });
 
   const healthCheck = Provider.member(HealthChecks)({
-    inject: { store: OutboxStore, config: OutboxConfig },
-    sync: ({ store, config: { tenants, maxLagMs } }) => ({
+    inject: { store: OutboxStore, config: OutboxConfig, observers: Observers },
+    sync: ({ store, observers, config: { tenants, maxLagMs } }) => ({
       name: "outbox",
       check: () =>
         store.oldestPending(tenants).flatMap((oldest) => {
@@ -364,13 +365,22 @@ const relayModule = <const O extends OutboxOptions, const Standalone extends boo
                 .total("milliseconds"),
             }))
             .filter(({ lagMs }) => lagMs > maxLagMs);
+          // Which tenant is behind is the observers' to know: `/healthz` is
+          // served off the loopback interface and names no tenant.
+          for (const { tenantId, lagMs } of behind) {
+            observe(observers, {
+              component: "outbox",
+              name: "health",
+              attributes: { operation: "health", "btravstack.tenant_id": tenantId },
+              details: { "btravstack.outbox.lag_ms": lagMs },
+              traced: false,
+            })({ outcome: "error" });
+          }
           return behind.length === 0
             ? OkAsync()
             : ErrAsync(
                 new HealthCheckFailed({
-                  reason: behind
-                    .map(({ tenantId, lagMs }) => `${tenantId} is ${String(lagMs)} ms behind`)
-                    .join(", "),
+                  reason: "the oldest pending message is older than the allowed lag",
                 }),
               );
         }),

@@ -61,7 +61,7 @@ is JSON in both the `200` and the `503` case:
     {
       "name": "database",
       "status": "unhealthy",
-      "reason": "connection refused"
+      "reason": "the database did not answer"
     }
   ]
 }
@@ -117,7 +117,8 @@ when probes are disabled.
 
 A buggy check is contained, not amplified: one that throws instead of
 answering — or whose `AsyncResult` defects — becomes an unhealthy component
-line naming the cause, exactly like a check that failed properly. The request
+line with a fixed reason and never the thrown text, since a driver's own words
+name hosts and roles and this port answers off the loopback interface. The request
 always gets its response, and the throw never reaches the process's uncaught
 handler.
 

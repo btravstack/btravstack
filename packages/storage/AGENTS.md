@@ -124,6 +124,11 @@ and `docs/reference/storage.md` is the reader's page.
   is the caller's: a client hanging up, or the caller's own check refusing the
   bytes by erroring its stream, is an answer it gives itself. Its `cause` is
   the stream's error, untouched, so that check gets its own refusal back.
+- **The health check's reason is a fixed sentence, `the store did not
+  answer`.** `StorageUnavailable.reason` is the adapter's client speaking —
+  endpoints, bucket names — and `/healthz` is served off the loopback
+  interface, so the error goes to `Observers` (`storage` / `health`) as the
+  cause.
 - **`getStream`'s span ends when the stream is answered**, not when it is read:
   observing the transfer would mean wrapping every chunk, and the store's own
   failure mid-read reaches the reader as the stream's error.

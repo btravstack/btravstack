@@ -77,7 +77,7 @@ describe("runHealthChecks", () => {
       status: "unhealthy",
       components: [
         { name: "cache", status: "healthy" },
-        { name: "database", status: "unhealthy", reason: "Error: client crashed" },
+        { name: "database", status: "unhealthy", reason: "the check itself failed" },
       ],
     });
   });
@@ -90,7 +90,7 @@ describe("runHealthChecks", () => {
     // and tear the application down over its own health endpoint
     await expect(runHealthChecks([throwing("mailer", "bug in the check")])).toBeOkWith({
       status: "unhealthy",
-      components: [{ name: "mailer", status: "unhealthy", reason: "Error: bug in the check" }],
+      components: [{ name: "mailer", status: "unhealthy", reason: "the check itself failed" }],
     });
   });
 

@@ -688,6 +688,13 @@ issuer reachable and every call refused; a starter an
 application never composed contributes nothing, and a set port with no
 contributors is empty rather than missing.
 
+**A reason on `/healthz` is a fixed sentence, never a dependency's own words.**
+A driver's message names hosts, roles and tenants, and the probe port answers
+off the loopback interface. The detail goes to `Observers` as the component's
+`health` error, where the log line and the span carry it; a check that throws
+is reported the same way. The token source keeps the audience and the issuer's
+error code in its reason, a decision `packages/oauth-client/AGENTS.md` states.
+
 **It is a set port, not a registry the kernel hands out.** A registry would
 have each starter `needs` it and call `register(...)` while constructing —
 which type-checks whether or not the call is ever made, so a starter that
