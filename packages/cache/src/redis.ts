@@ -178,6 +178,10 @@ export const redisCache = (): Module<
             () =>
               createClient({
                 url: config.url,
+                // A command issued mid-reconnect is otherwise queued until the
+                // server returns, so an outage would hang every caller instead
+                // of answering the `CacheUnavailable` they degrade on.
+                disableOfflineQueue: true,
                 socket: {
                   // Handing the cause back is what ENDS the retry loop:
                   // node-redis rejects `connect()` with it rather than

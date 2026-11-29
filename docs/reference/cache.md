@@ -228,7 +228,10 @@ attempts.** node-redis retries the first connect forever, which under a kernel
 that is still `building` is a pod answering `/livez`, never `/readyz`, with no
 report and no exit code — for a typo in a manifest. The adapter bounds the
 FIRST connect only: once it has connected, reconnection is unlimited, because a
-server that came back is not a misconfiguration. Kubernetes restarting the pod
+server that came back is not a misconfiguration. While it reconnects, every
+call answers `CacheUnavailable` at once rather than waiting for the server —
+the client's offline queue is off, so an outage degrades to misses instead of
+hanging the requests that read through it. Kubernetes restarting the pod
 is the right answer to a dependency that is not up yet, and it needs the
 process to exit to give it.
 

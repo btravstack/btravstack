@@ -179,3 +179,16 @@ describe("redisCache, once its connection is gone", () => {
     );
   });
 });
+
+describe("redisCache, while its server is unreachable", () => {
+  it("answers CacheUnavailable rather than queueing the read", async ({ severed, keyPrefix }) => {
+    // GIVEN an adapter whose connection was cut, with the client still reconnecting
+    // WHEN a key is read
+    const read = severed.get(`${keyPrefix}k`);
+
+    // THEN the failure is modeled at once, where a queued command would never settle
+    await expect(read).toBeErrWith(
+      expect.objectContaining({ operation: "get", key: `${keyPrefix}k` }),
+    );
+  });
+});

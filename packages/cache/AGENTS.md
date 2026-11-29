@@ -57,7 +57,12 @@ and a wrapper transparent to the `Result`.
   after `CONNECT_ATTEMPTS` ends the loop and rejects `connect()`, which is
   what `CacheConnectionFailed` is for; a `connected` flag lets every later
   reconnect retry without limit, because a server that came back is not a
-  misconfiguration. The client also carries a permanent silent `'error'`
+  misconfiguration. `disableOfflineQueue` is on, because node-redis otherwise
+  QUEUES a command issued mid-reconnect until the server returns: every
+  caller hung for the length of an outage and `getOrSet` never reached its
+  loader, which is the opposite of "an unreachable cache is a miss"
+  (`redis.spec.ts` → _"answers CacheUnavailable rather than queueing the
+  read"_, over a relay it cuts rather than the shared container). The client also carries a permanent silent `'error'`
   listener, for the reason `probes.ts` and `http-runtime.ts` each carry one:
   an `EventEmitter` with no listener for `'error'` throws, and the kernel's
   `uncaughtException` handler would tear the application down over a
