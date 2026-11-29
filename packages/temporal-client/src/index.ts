@@ -12,6 +12,7 @@ import {
   HealthChecks,
   Observers,
   noObserverMember,
+  observe,
   observed,
   type Operation,
   type Settle,
@@ -205,10 +206,10 @@ export const temporalClient = <
           }) as AsyncResult<TypedClient, never>,
       }),
       Provider.member(HealthChecks)({
-        inject: { connection: connectionPort, settings: settingsPort },
-        sync: ({ connection, settings }) => ({
+        inject: { connection: connectionPort, settings: settingsPort, observers: Observers },
+        sync: ({ connection, settings, observers }) => ({
           name: `temporal-client:${port.portId}`,
-          check: () => serving(connection, settings.address),
+          check: () => serving(connection, settings.address, observers),
         }),
       }),
     ],
@@ -230,7 +231,23 @@ type Injected<O, K extends keyof TemporalClientOptions> = O extends unknown
  * Temporal's Go SDK `CheckHealth` does. Read through the provided connection,
  * so after a rotation it asks the current one.
  */
-const serving = (connection: Connection, address: string): AsyncResult<void, HealthCheckFailed> => {
+const serving = (
+  connection: Connection,
+  address: string,
+  observers: readonly ((operation: Operation) => Settle)[],
+): AsyncResult<void, HealthCheckFailed> => {
+  // The address and the transport's own words are the observers' to know:
+  // `/healthz` is served off the loopback interface.
+  const unhealthy = (reason: string, cause?: unknown): HealthCheckFailed => {
+    observe(observers, {
+      component: "temporal-client",
+      name: "health",
+      attributes: {},
+      details: { "btravstack.temporal.address": address },
+      traced: false,
+    })({ outcome: "error", cause });
+    return new HealthCheckFailed({ reason });
+  };
   // Temporal's retry interceptor keeps an unanswered call alive; this ends it once the kernel stops waiting.
   const target = physicalOf(connection);
   const call = target.withDeadline(Date.now() + HEALTH_DEADLINE_MS, () =>
@@ -243,13 +260,10 @@ const serving = (connection: Connection, address: string): AsyncResult<void, Hea
     pending.delete(call);
   };
   void call.then(settled, settled);
-  return fromPromise(
-    call,
-    () => new HealthCheckFailed({ reason: `the Temporal service at ${address} did not answer` }),
+  return fromPromise(call, (cause) =>
+    unhealthy("the Temporal service did not answer", cause),
   ).flatMap(({ status }) =>
-    status === SERVING
-      ? Ok(undefined)
-      : Err(new HealthCheckFailed({ reason: `the Temporal service at ${address} is not serving` })),
+    status === SERVING ? Ok(undefined) : Err(unhealthy("the Temporal service is not serving")),
   );
 };
 

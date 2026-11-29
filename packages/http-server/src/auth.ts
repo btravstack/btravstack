@@ -271,6 +271,10 @@ type ErrorOfArm<O> = O extends { readonly make: (...args: never) => AsyncResult<
  * });
  * ```
  *
+ * A scheme that reads a **cookie** says so with `cookie: true`, beside
+ * `inject`: that is what turns the runtime's `csrf` default on, and a scheme
+ * that omits it is served cross-site state changes carrying its cookie.
+ *
  * `sync` and `make` are the same pair di's `Provider` has, and naming both is
  * refused. `make` answers an `AsyncResult`, so its `Err` is the graph's — a
  * scheme whose configuration is wrong fails the boot, still typed, rather than
@@ -288,7 +292,12 @@ export const HttpAuthenticator = <P, Scope extends string = never>() => {
     const D extends Readonly<Record<string, AnyPort>>,
     O extends SyncArm<D, P, Scope> | MakeArm<D, P, Scope>,
   >(
-    options: { readonly inject: D; readonly bearer?: true } & O,
+    options: {
+      readonly inject: D;
+      readonly bearer?: true;
+      /** Says the scheme resolves its caller from a cookie, which turns the `csrf` default on. */
+      readonly cookie?: true;
+    } & O,
   ): Authenticator<P, Scope, InstanceType<D[keyof D]>, ErrorOfArm<O>> => {
     // Mark the built service, where the shared authentication walk can see it.
     // Wrap rather than mutate a service the application's factory may share.
@@ -297,7 +306,8 @@ export const HttpAuthenticator = <P, Scope extends string = never>() => {
         (headers: IncomingHttpHeaders, query: URLSearchParams) => service(headers, query),
         { bearer: true as const },
       );
-    if (options.bearer !== true) return { options } as never;
+    const cookie = options.cookie === true ? { cookie: true as const } : {};
+    if (options.bearer !== true) return { options, ...cookie } as never;
     return {
       options: {
         ...options,
@@ -305,6 +315,7 @@ export const HttpAuthenticator = <P, Scope extends string = never>() => {
           ? { sync: (services: ServicesOf<D>) => marked(options.sync!(services)) }
           : { make: (services: ServicesOf<D>) => options.make!(services).map(marked) }),
       },
+      ...cookie,
     } as never;
   };
 };

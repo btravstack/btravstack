@@ -139,7 +139,7 @@ pnpm add @btravstack/core @btravstack/config @btravstack/di unthrown
 For an HTTP API add the starter and its peers:
 
 ```sh
-pnpm add @btravstack/http-server @btravstack/orpc-server @btravstack/htmx-server @orpc/server@2.0.0-beta.53 @orpc/contract@2.0.0-beta.53 @orpc/openapi@2.0.0-beta.53 @orpc/json-schema@2.0.0-beta.53 @orpc/client@2.0.0-beta.53 @unthrown/orpc@^0.4.2
+pnpm add @btravstack/http-server @btravstack/orpc-server @btravstack/htmx-server @btravstack/contract @orpc/server@2.0.0-beta.53 @orpc/contract@2.0.0-beta.53 @orpc/openapi@2.0.0-beta.53 @orpc/json-schema@2.0.0-beta.53 @orpc/client@2.0.0-beta.53 @unthrown/orpc@^0.4.2
 ```
 
 Everything is a **peer dependency** — the application holds one copy of each,
@@ -266,8 +266,9 @@ deployments.
 | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [`@btravstack/core`](./packages/core)                         | The kernel: `start`, `runMain`, the lifecycle state machine, the unit-of-work registry, the `Runtime` contract, probes, exit codes.                                                                                 |
 | [`@btravstack/di`](./packages/di)                             | The container: ports, providers, modules, and wiring checked by the compiler. Depends on nothing but `unthrown`.                                                                                                    |
+| [`@btravstack/entity`](./packages/entity)                     | Optional domain modelling on Zod: sealed entities and aggregates, derived schemas, and `Result`-returning construction. Usable without the process framework.                                                       |
 | [`@btravstack/config`](./packages/config)                     | Configuration from the environment as providers: `Config.string/integer/port`, `Config.object`, `Config.provider`, `ConfigInvalid` → `78`.                                                                          |
-| [`@btravstack/testing`](./packages/testing)                   | The test harness: `bootFixture` for `test.extend`, `tapped` to read services out of a booted app, `testRuntime`, `createFakeClock`, `withApp`.                                                                      |
+| [`@btravstack/testing`](./packages/testing)                   | The test harness: `bootFixture` for `test.extend`, `tapped` to read services out of a booted app, `testRuntime`, `createFakeClock`.                                                                                 |
 | [`@btravstack/temporal-testing`](./packages/temporal-testing) | A Temporal server for specs: one development-server container per Docker host, shared across processes, and a namespace per spec file.                                                                              |
 | [`@btravstack/http-server`](./packages/http-server)           | The Node HTTP runtime, request units, authentication and graceful drain.                                                                                                                                            |
 | [`@btravstack/orpc-server`](./packages/orpc-server)           | Contract-first oRPC answerer, `defineHttp`, `HttpModule` and OpenAPI routes.                                                                                                                                        |
@@ -292,15 +293,18 @@ deployments.
 
 ## Examples
 
-Ten small packages under [`./examples`](./examples) model one clean-architecture
-order application — domain, application, infrastructure, three contracts —
-booted under **three runtimes**: `order-api` answers over HTTP,
+The `order-*` packages under [`./examples`](./examples) model one
+clean-architecture order application — domain, application, infrastructure, a
+contract package per transport — booted under **three runtimes**: `order-api` answers over HTTP,
 `order-temporal-worker` orchestrates, `order-amqp-worker` broadcasts every
 committed write from a transactional outbox — and the same `DuplicateOrder`
 becomes a typed `CONFLICT` on the first and a non-retryable contract error on
-the second, with no mapping anywhere near the kernel. Plus the
-container's own `di-hexagonal`, which never calls `start`. Each is
-compiled, linted and tested by CI like a package. See the
+the second, with no mapping anywhere near the kernel. `order-graphql-api` is a
+separate GraphQL gateway process that calls the order API through its typed
+client. Plus the `entity-billing-*` packages, which model a domain with
+`@btravstack/entity`, and the container's own `di-hexagonal`, which never calls
+`start`. Each is compiled, linted and tested by CI like a package. The
+[examples index](./examples/README.md) lists every one; see also the
 [annotated walkthroughs](https://btravstack.github.io/btravstack/examples/).
 
 ## Contributing
@@ -315,7 +319,7 @@ pnpm lint             # oxlint, incl. every @unthrown/oxlint rule
 pnpm typecheck        # tsc, incl. the type-level *.test-d.ts files
 pnpm knip             # dead code / unused deps
 pnpm test             # vitest + v8 coverage (100% lines/functions on packages)
-pnpm build            # tsdown CJS/ESM + d.ts (Temporal worker: ESM only)
+pnpm build            # tsdown CJS/ESM + d.ts (Temporal packages, pothos: ESM only)
 ```
 
 **The gate needs a running Docker daemon.** Every workspace that boots a real

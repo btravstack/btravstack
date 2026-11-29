@@ -91,7 +91,7 @@ export const observability = (
   >;
 
 /**
- * The kernel's nine lifecycle events, as log lines on `logger` — the adapter
+ * The kernel's lifecycle events, as log lines on `logger` — the adapter
  * between `StartOptions.onEvent` and an application's own stream.
  *
  * The mapping is deliberate rather than mechanical: `startFailed` and `uncaught`

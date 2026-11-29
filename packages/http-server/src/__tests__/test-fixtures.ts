@@ -1,7 +1,7 @@
 import { IncomingMessage, createServer } from "node:http";
 import { Socket, type AddressInfo } from "node:net";
 
-import { Env, type Environment } from "@btravstack/config";
+import { Env, type ConfigInvalid, type Environment } from "@btravstack/config";
 import { Observers, noObserverMember } from "@btravstack/core";
 import { Module, Port, Provider } from "@btravstack/di";
 import { it as base, type HttpFixtures } from "@btravstack/internal-http-fixtures";
@@ -11,6 +11,7 @@ import { Configuration, customFetch, enableNonRepudiationChecks } from "openid-c
 import { ErrAsync, Ok, OkAsync, fromSafePromise, type AsyncResult } from "unthrown";
 import { vi, type TestAPI } from "vitest";
 
+import type { AuthenticatorService } from "../auth.js";
 import { HttpHandler } from "../handler.js";
 import {
   JwtVerifier,
@@ -19,6 +20,7 @@ import {
   type JwtVerifierService,
 } from "../jwt.js";
 import type {
+  OidcTokensService,
   OidcTokenStoreService,
   OidcTokenUpdate,
   StoredOidcTokens,
@@ -32,7 +34,12 @@ import {
   type OidcTokensOptions,
 } from "../oidc-tokens.js";
 import { oidc, type OidcLoginContext, type OidcOptions } from "../oidc.js";
-import { SessionCodec, sessionCodec } from "../session.js";
+import {
+  SessionCodec,
+  sessionAuthenticator,
+  sessionCodec,
+  type SessionCodecService,
+} from "../session.js";
 
 type TokenFixtures = {
   tokens: Awaited<ReturnType<typeof tokenFixture>>;
@@ -90,6 +97,7 @@ async function tokenFixture() {
     refresh_token: "rotated-refresh",
   };
   let status = 200;
+  let outage: (() => Promise<Response>) | undefined;
   let unavailable = false;
   let refreshGate:
     | {
@@ -116,6 +124,7 @@ async function tokenFixture() {
     const gate = refreshGate;
     gate?.entered.resolve();
     if (gate !== undefined) await gate.release.promise;
+    if (outage !== undefined) return await outage();
     return Response.json(response, { status });
   };
   const store: OidcTokenStoreService = {
@@ -250,6 +259,27 @@ async function tokenFixture() {
     failStore: () => {
       unavailable = true;
     },
+    /** What the token endpoint does instead of answering, until called with nothing. */
+    failIssuer: (failure?: () => Promise<Response>) => {
+      outage = failure;
+    },
+    /** The session scheme reading this manager, built without a graph. */
+    scheme: () =>
+      (
+        sessionAuthenticator<unknown>()({
+          issuer: "https://issuer.example",
+          clientId: "staff",
+          tokens: OidcTokens,
+        }).options as {
+          readonly make: (services: {
+            readonly codec: SessionCodecService;
+            readonly env: Environment;
+            readonly tokens: OidcTokensService;
+          }) => AsyncResult<AuthenticatorService<unknown>, ConfigInvalid>;
+        }
+      )
+        .make({ codec, env: {}, tokens: service })
+        .getOrThrow(),
     provider: (options: OidcTokensOptions) =>
       Module.scoped(
         Module("TokensProviderFixture")({

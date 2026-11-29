@@ -56,6 +56,34 @@ describe("bootFixture", () => {
     await expect(run).rejects.toThrow("stop blew up");
   });
 
+  bare("stops every app it booted, even after one of them defects", async () => {
+    // GIVEN a runtime whose `stop` blows up, booted before a healthy one
+    const first = testRuntime();
+    const broken = {
+      ...first,
+      start: (host: Parameters<typeof first.start>[0]) =>
+        first.start(host).map((serving) => ({
+          ...serving,
+          stop: () => fromSafePromise(Promise.reject(new Error("stop blew up"))),
+        })),
+    };
+    const second = testRuntime();
+    const fixture = bootFixture();
+
+    // WHEN the fixture tears both down
+    const accepting = fixture({}, async (boot) => {
+      boot(runtimeModule(broken));
+      boot(runtimeModule(second));
+      await second.untilStarted();
+    }).then(
+      () => "no defect",
+      () => second.accepting(),
+    );
+
+    // THEN the defect still reaches the runner, and the second app was stopped first
+    await expect(accepting).resolves.toBe(false);
+  });
+
   bare("lets a modeled startup Err pass through the teardown", async () => {
     // GIVEN a runtime that refuses to start with a modeled error
     const runtime = testRuntime();

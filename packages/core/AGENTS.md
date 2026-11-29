@@ -236,7 +236,23 @@ Beyond the nine:
   `clock.sleep` RESOLVES on abort, so reading the signal instead of the flag
   reported a timeout on every clean stop. A FIRST signal mid-build stays
   buffered — invariant "spends only what is left of preDrainDelayMs" depends on
-  it. An abandoned build stays abandoned if acquisition later completes:
+  it. A `stop()` mid-build is not a signal and has no second one to follow it,
+  so it arms the stop deadline against the BUILD: past `stopTimeoutMs` the
+  build is abandoned with `reason: "runtimeStopped"` (`start.spec.ts` → _"gives
+  a build the stop deadline once stop() was asked for mid-build"_). The guard
+  reads the signal there, deliberately: that sleep resolves early only when the
+  lifecycle settled or a second signal already abandoned the build.
+
+- **A deadline holds the event loop open while it is armed.** `systemClock`'s
+  timers are unref'd so a sleep never outlives a clean exit, which also means
+  a deadline racing work that holds no handle of its own never fired: a
+  `release` awaiting a promise nobody resolves let the loop empty, and Node
+  exited `13` with no `stoppedWaiting`, no `exited` and no report. `heldOpen`
+  (`clock.ts`) wraps the drain, the stop deadline and the mid-build one in a
+  ref'd interval cleared when the wait settles (`clock.spec.ts` → _"holds the
+  event loop open for exactly as long as the wait lasts"_). The clock itself
+  stays unref'd: it is public, and an application's own sleep must not start
+  holding a process open. An abandoned build stays abandoned if acquisition later completes:
   `serve` skips runtime startup and lets the application scope close. If
   `runtime.start` was already pending, its eventual `Serving` is stopped
   directly, without publishing information or observing its stopped channel.
@@ -396,7 +412,7 @@ Beyond the nine:
   response unwritten. `health.spec.ts` → _"reports a component whose check
   defects as unhealthy, instead of losing the report"_ and _"contains a check
   that throws synchronously, instead of letting it escape the fold"_.
-- **No `Result` is produced and left unexamined — with three audited categories of
+- **No `Result` is produced and left unexamined — with audited categories of
   exceptions, each carrying its reason inline.** `AsyncResult<T, never>` empties
   the **error** channel only; a `Defect` can still be there, and a `Serving`
   written by a third party is where one comes from. `drain.spec.ts`'s four
@@ -412,7 +428,9 @@ Beyond the nine:
   `exited` has settled and a late defect has no consumer left), and
   `probes.ts`'s response-writing health and readiness evaluations
   (`runHealthChecks` recovers every failure and defect into the report, so the
-  `.map` writing the response always runs — see the `/healthz` invariant above). None can
+  `.map` writing the response always runs — see the `/healthz` invariant above), and
+  `start.ts`'s mid-build stop deadline (our own `clock.sleep`, whose only
+  consumer is the `tap` that abandons the build). None can
   float: an `AsyncResult` never rejects. `unthrown/no-unhandled-result` cannot
   catch this class — it is deliberately syntactic, and an `await` inside a
   larger expression is not a bare expression statement — so review is the only
@@ -524,12 +542,19 @@ Type-level invariants live in `start.test-d.ts` and are checked by
   because a failed probe bind short-circuits the `flatMap` that would
   otherwise reach the others; the cause is
   `failure.tag === "Err" ? failure.error : failure.cause`, the `FailureView`
-  unthrown hands a `tapFailure` callback. `leaveFailed` is guarded by
-  `tracker.current() !== "stopping"`, which is also what keeps its two call
-  sites from emitting twice: a `serving.stop()` that defects
-  reaches it after `finish` has already moved the phase
-  on, and that is a shutdown failure the exit report owns, not a startup one
-  (`start.spec.ts` → _"does not report a shutdown defect as startFailed"_).
+  unthrown hands a `tapFailure` callback. `leaveFailed` emits only while the
+  phase is `building` or `starting`, which is also what keeps its two call
+  sites from emitting twice: a `serving.stop()` or a `serving.drain()` that
+  defects reaches it once the application has served, and that is a shutdown
+  failure the exit report owns, not a startup one
+  (`start.spec.ts` → _"does not report a shutdown defect as startFailed"_ and
+  _"stops a runtime whose drain defects, and names no startup failure"_).
+
+- **A defecting `Serving.drain` is still a shutdown.** `finish` recovers the
+  drain's defect long enough to abort the open units and call `serving.stop()`,
+  then hands the defect back to `exited`. Without that the `flatMap` behind the
+  drain was skipped, so the runtime was never stopped and units opened before
+  the signal ran on unsignalled (the same spec).
 
 - **`Config.object`'s `~standard.validate` is synchronous and never throws.**
   It walks every field, so an operator sees every fault at once; a field whose

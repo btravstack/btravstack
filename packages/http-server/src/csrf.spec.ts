@@ -80,6 +80,17 @@ describe("csrf", () => {
     expect(answered).toEqual({ status: 200, text: "<p>saved</p>" });
   });
 
+  it("is on for a scheme an application wrote, once it says it reads a cookie", async ({
+    csrf,
+  }) => {
+    // GIVEN a deployment whose one scheme is hand-written with `cookie: true`
+    const calls = await csrf.handWritten();
+    // WHEN another site posts with the browser's ambient cookie
+    const answered = await calls.post({ cookie: calls.cookie, "sec-fetch-site": "cross-site" });
+    // THEN the default is on, exactly as it is for the session scheme
+    expect(answered).toEqual({ status: 403, text: "" });
+  });
+
   it("is off where the option says so, whatever is composed", async ({ csrf }) => {
     // GIVEN the cookie-scheme deployment with `csrf: false`
     const calls = await csrf.cookies(false);

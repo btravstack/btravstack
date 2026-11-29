@@ -136,8 +136,14 @@ export const runHealthChecks = (checks: readonly HealthCheck[]): AsyncResult<Hea
             reason: error.reason,
           })),
         )
-        .recoverDefect((cause) =>
-          Ok<ComponentHealth>({ name: health.name, status: "unhealthy", reason: String(cause) }),
+        // Never the defect's own text: `/healthz` answers off the loopback
+        // interface, and a driver's words name hosts and roles.
+        .recoverDefect(() =>
+          Ok<ComponentHealth>({
+            name: health.name,
+            status: "unhealthy",
+            reason: "the check itself failed",
+          }),
         ),
     ),
   ).map((components) => ({

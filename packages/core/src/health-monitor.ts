@@ -3,14 +3,17 @@ import { OkAsync, allAsync, type AsyncResult } from "unthrown";
 import type { Clock } from "./clock.js";
 import { runHealthChecks, type HealthCheck, type HealthReport } from "./health.js";
 
+type Cached =
+  | { readonly tag: "empty" }
+  | { readonly tag: "evaluating"; readonly pending: AsyncResult<HealthReport, never> }
+  | { readonly tag: "fresh"; readonly report: HealthReport; readonly expiresAt: number };
+
 const cachedCheck = (
   check: HealthCheck,
   clock: Clock,
 ): (() => AsyncResult<HealthReport, never>) => {
   const interval = typeof check.readiness === "object" ? check.readiness.intervalMs : 1000;
-  let cached: HealthReport | undefined;
-  let expiresAt = 0;
-  let pending: AsyncResult<HealthReport, never> | undefined;
+  let state: Cached = { tag: "empty" };
   return () => {
     if (!Number.isFinite(interval) || interval <= 0) {
       return OkAsync({
@@ -24,15 +27,15 @@ const cachedCheck = (
         ],
       });
     }
-    if (cached !== undefined && clock.now() < expiresAt) return OkAsync(cached);
+    if (state.tag === "evaluating") return state.pending;
+    if (state.tag === "fresh" && clock.now() < state.expiresAt) return OkAsync(state.report);
     // Cache the bounded report, rather than the dependency's potentially
     // never-settling operation, so a timeout can recover on the next interval.
-    pending ??= runHealthChecks([check]).map((report) => {
-      cached = report;
-      expiresAt = clock.now() + interval;
-      pending = undefined;
+    const pending = runHealthChecks([check]).map((report) => {
+      state = { tag: "fresh", report, expiresAt: clock.now() + interval };
       return report;
     });
+    state = { tag: "evaluating", pending };
     return pending;
   };
 };

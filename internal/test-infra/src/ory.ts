@@ -128,7 +128,7 @@ const sharedConsent = async (): Promise<StartedTestContainer> => {
   const content = await digest(handler);
 
   return shared("ory-consent", () =>
-    new GenericContainer("node:24-alpine")
+    new GenericContainer("node:26-alpine")
       .withCommand(["node", "/app/consent.mjs"])
       .withNetworkMode(ORY_NETWORK)
       .withNetworkAliases("consent")

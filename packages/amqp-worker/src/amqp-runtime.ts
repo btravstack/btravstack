@@ -364,26 +364,27 @@ const createWorker = <TContract extends AnyAmqpContract, Unit extends AnyUnitMod
     );
 
 const consume = (worker: TypedAmqpWorker<never>, queues: readonly string[]): Serving<AmqpInfo> => {
-  // Memoised because both methods reach it and the kernel calls `stop` after
-  // `drain` on the signal path. The result is HELD, not dropped: `close()` can
-  // defect, and an empty error channel is not an empty defect channel.
-  let closing: AsyncResult<void, never> | undefined;
-  const beginClose = (): AsyncResult<void, never> =>
-    (closing ??= worker.close({ drainTimeoutMs: null }));
+  // One close, begun by whichever method the kernel calls first — it calls
+  // `stop` after `drain` on the signal path. The result is HELD, not dropped:
+  // `close()` can defect, and an empty error channel is not an empty defect
+  // channel. The deadline is the kernel's, kept from `drain` so `stop` is
+  // released by the same abort. `drainTimeoutMs: null` is deliberate: the
+  // library's own 30s default sits above the kernel's 20s one and would
+  // quietly win.
+  let state:
+    | { readonly tag: "consuming" }
+    | {
+        readonly tag: "closing";
+        readonly closed: AsyncResult<void, never>;
+        readonly deadline: AbortSignal | undefined;
+      } = { tag: "consuming" };
 
-  // The kernel's deadline, kept from `drain` so `stop` is released by the same
-  // abort. `drainTimeoutMs: null` is deliberate: the library's own 30s default
-  // sits above the kernel's 20s one and would quietly win.
-  let deadline: AbortSignal | undefined;
-  const stopped = (): AsyncResult<void, never> =>
-    deadline === undefined ? beginClose() : releasedBy(deadline, beginClose());
-
-  return {
-    info: { queues },
-    drain: (signal) => {
-      deadline = signal;
-      return stopped();
-    },
-    stop: () => stopped(),
+  const close = (signal?: AbortSignal): AsyncResult<void, never> => {
+    const closed = state.tag === "closing" ? state.closed : worker.close({ drainTimeoutMs: null });
+    const deadline = signal ?? (state.tag === "closing" ? state.deadline : undefined);
+    state = { tag: "closing", closed, deadline };
+    return deadline === undefined ? closed : releasedBy(deadline, closed);
   };
+
+  return { info: { queues }, drain: close, stop: () => close() };
 };

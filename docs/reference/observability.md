@@ -354,9 +354,9 @@ type LoggerSettings = { readonly level: Level };
 
 One variable today, bound through `Config.provider` like any other slice:
 
-| Variable    | Field                            | Default | Invalid                                                                |
-| ----------- | -------------------------------- | ------- | ---------------------------------------------------------------------- |
-| `LOG_LEVEL` | one of the six levels, no others | `info`  | `must be one of trace, debug, info, warn, error, fatal, got "verbose"` |
+| Variable    | Field                            | Default | Invalid                                                 |
+| ----------- | -------------------------------- | ------- | ------------------------------------------------------- |
+| `LOG_LEVEL` | one of the six levels, no others | `info`  | `must be one of trace, debug, info, warn, error, fatal` |
 
 A value outside the six is a `ConfigInvalid` naming the variable and the set —
 reported as a `startFailed` event and **exit `78`** under `runMain`, before a

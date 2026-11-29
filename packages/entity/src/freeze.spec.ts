@@ -327,3 +327,203 @@ test("a z.custom in a tuple slot is skipped while the other slots freeze", () =>
   expect(Object.isFrozen(caller)).toBe(false);
   expect(Object.isFrozen(other)).toBe(true);
 });
+
+/**
+ * `z.unknown()` and `z.any()` hand the caller's reference back exactly as
+ * `z.custom` does, but the entity still owes frozen data there — so the walk
+ * canonicalises a copy and leaves the caller's graph alone.
+ */
+type Payload = { a: number; b?: undefined; nested: { list: { deep: number }[] } };
+const payload = (): Payload => ({ a: 1, b: undefined, nested: { list: [{ deep: 1 }] } });
+const frozenAt = (value: Payload): boolean[] =>
+  [value, value.nested, value.nested.list, value.nested.list[0]].map((part) =>
+    Object.isFrozen(part),
+  );
+
+test("a z.unknown field leaves the caller's object as it was handed in", () => {
+  // GIVEN an entity with an opaque field, and a payload the caller keeps
+  class Job extends Entity("Job5")({
+    id: JobId,
+    meta: Entity.field(z.unknown(), { unbranded: true }),
+  }) {}
+  const caller = payload();
+
+  // WHEN the entity is made from it
+  Job.make({ id: jobId, meta: caller }).getOrThrow();
+
+  // THEN nothing of the caller's graph is frozen, and its undefined key is still there
+  expect({ frozen: frozenAt(caller), keys: Object.keys(caller) }).toEqual({
+    frozen: [false, false, false, false],
+    keys: ["a", "b", "nested"],
+  });
+});
+
+test("the entity's own copy of a z.unknown field is frozen all the way down", () => {
+  // GIVEN the same opaque field
+  class Job extends Entity("Job6")({
+    id: JobId,
+    meta: Entity.field(z.unknown(), { unbranded: true }),
+  }) {}
+  const caller = payload();
+
+  // WHEN the entity is made from the caller's payload
+  const meta = Job.make({ id: jobId, meta: caller }).getOrThrow().meta as Payload;
+
+  // THEN it holds a canonical copy: another object, frozen, without the undefined key
+  expect({ same: meta === caller, frozen: frozenAt(meta), keys: Object.keys(meta) }).toEqual({
+    same: false,
+    frozen: [true, true, true, true],
+    keys: ["a", "nested"],
+  });
+});
+
+test("a z.any position is copied like a z.unknown one", () => {
+  // GIVEN a schema whose key is `any`
+  const schema = z.object({ meta: z.any() });
+  const caller = payload();
+
+  // WHEN the parsed wrapper is frozen
+  const frozen = deepFreeze({ meta: caller }, undefined, schema);
+
+  // THEN the caller's graph is untouched and the stored one is frozen
+  expect({ caller: frozenAt(caller), stored: frozenAt(frozen.meta) }).toEqual({
+    caller: [false, false, false, false],
+    stored: [true, true, true, true],
+  });
+});
+
+test("each value of a record of unknown is copied", () => {
+  // GIVEN a record whose values are opaque
+  const schema = z.record(z.string(), z.unknown());
+  const caller = payload();
+
+  // WHEN the record zod produced is frozen
+  const frozen = deepFreeze({ k: caller } as Record<string, Payload>, undefined, schema);
+
+  // THEN the record is frozen in place, its value is a frozen copy, and the caller's is not
+  expect({
+    record: Object.isFrozen(frozen),
+    caller: frozenAt(caller),
+    stored: frozenAt(frozen["k"]!),
+  }).toEqual({
+    record: true,
+    caller: [false, false, false, false],
+    stored: [true, true, true, true],
+  });
+});
+
+test("each element of an array of unknown is copied", () => {
+  // GIVEN an array whose elements are opaque
+  const schema = z.array(z.unknown());
+  const caller = payload();
+
+  // WHEN the array zod produced is frozen
+  const frozen = deepFreeze([caller], undefined, schema);
+
+  // THEN the element is a frozen copy and the caller's is not
+  expect({ caller: frozenAt(caller), stored: frozenAt(frozen[0]!) }).toEqual({
+    caller: [false, false, false, false],
+    stored: [true, true, true, true],
+  });
+});
+
+test("a cycle in a caller's opaque object closes on the copy", () => {
+  // GIVEN a caller's object that references itself
+  const schema = z.object({ meta: z.unknown() });
+  const caller: Record<string, unknown> = { name: "root" };
+  caller["self"] = caller;
+
+  // WHEN it is frozen through the opaque key
+  const stored = deepFreeze({ meta: caller }, undefined, schema).meta;
+
+  // THEN the copy's cycle points at the copy, and the caller's object stays writable
+  expect({
+    closes: stored["self"] === stored,
+    leaks: stored["self"] === caller,
+    stored: Object.isFrozen(stored),
+    caller: Object.isFrozen(caller),
+  }).toEqual({ closes: true, leaks: false, stored: true, caller: false });
+});
+
+test("a subtree two opaque fields share is one copy", () => {
+  // GIVEN two opaque keys holding the same caller object, frozen with one `seen`
+  const schema = z.unknown();
+  const shared = { tags: ["a"] };
+  const seen = new WeakMap<object, object>();
+
+  // WHEN each is frozen, as the entity constructor does per field
+  const left = deepFreeze(shared, seen, schema);
+  const right = deepFreeze(shared, seen, schema);
+
+  // THEN both fields hold the same frozen copy, and the caller's is untouched
+  expect({
+    one: left === right,
+    copy: left !== shared,
+    stored: Object.isFrozen(left.tags),
+    caller: Object.isFrozen(shared.tags),
+  }).toEqual({ one: true, copy: true, stored: true, caller: false });
+});
+
+test("a Date in a caller's opaque object is copied, not frozen", () => {
+  // GIVEN a caller's object carrying one Date twice
+  const schema = z.object({ meta: z.unknown() });
+  const at = new Date(5);
+
+  // WHEN it is frozen through the opaque key
+  const stored = deepFreeze({ meta: { at, again: at } }, undefined, schema).meta;
+
+  // THEN the entity holds one frozen Date of its own, at the same instant
+  expect({
+    caller: Object.isFrozen(at),
+    stored: Object.isFrozen(stored.at),
+    one: stored.at === stored.again,
+    time: stored.at.getTime(),
+  }).toEqual({ caller: false, stored: true, one: true, time: 5 });
+});
+
+test("a copy the walk already made is handed back rather than copied again", () => {
+  // GIVEN an opaque field already stored on an entity
+  class Job extends Entity("Job7")({
+    id: JobId,
+    label: Entity.field(z.string(), { unbranded: true }),
+    meta: Entity.field(z.unknown(), { unbranded: true }),
+  }) {}
+  const job = Job.make({ id: jobId, label: "a", meta: payload() }).getOrThrow();
+
+  // WHEN another field is updated
+  const updated = job.update({ label: "b" }).getOrThrow();
+
+  // THEN the untouched opaque field is the very same frozen copy
+  expect(updated.meta).toBe(job.meta);
+});
+
+test("a z.custom under a branch beside an opaque one still hands back the caller's reference", () => {
+  // GIVEN a union where one branch is opaque and the other names a custom key
+  const schema = z.union([z.object({ cfg: CfgSchema }), z.unknown()]);
+  const caller = cfg();
+
+  // WHEN the wrapper is frozen with both candidates
+  const stored = deepFreeze({ cfg: caller }, undefined, schema);
+
+  // THEN the wrapper is copied, and the custom value inside is the caller's own, unfrozen
+  expect({ same: stored.cfg === caller, caller: Object.isFrozen(caller) }).toEqual({
+    same: true,
+    caller: false,
+  });
+});
+
+test("an already frozen opaque object is copied all the same", () => {
+  // GIVEN a caller's object that is frozen at the top and writable beneath
+  const schema = z.unknown();
+  const inner = { n: 1 };
+  const caller = Object.freeze({ inner });
+
+  // WHEN it is frozen through an opaque position
+  const stored = deepFreeze(caller, undefined, schema);
+
+  // THEN the caller's writable part stays writable, and the stored part is frozen
+  expect({ caller: Object.isFrozen(inner), stored: Object.isFrozen(stored.inner) }).toEqual({
+    caller: false,
+    stored: true,
+  });
+});

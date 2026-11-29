@@ -119,7 +119,7 @@ const pageLimitsShape = (limits: PageLimits) => ({
     // `prefault`, not `default`: a default is handed back unparsed, so a
     // listing whose `defaultLimit` sits above its own ceiling would serve a
     // page larger than it published. The emitted input schema is identical.
-    .prefault(limits.defaultLimit ?? 20),
+    .prefault(limits.defaultLimit ?? Math.min(20, limits.maxLimit ?? 100)),
   after: z.string().optional(),
   before: z.string().optional(),
 });

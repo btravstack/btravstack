@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
-import { readFileSync, readdirSync } from "node:fs";
+import { readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 
 import { defineConfig } from "vitepress";
 
@@ -383,6 +384,20 @@ const EXAMPLES_SIDEBAR = [
   },
 ];
 
+type SidebarEntry = {
+  readonly text?: string;
+  readonly link?: string;
+  readonly items?: readonly SidebarEntry[];
+};
+
+const linksOf = (entries: readonly SidebarEntry[]): string[] =>
+  entries.flatMap(({ text, link, items = [] }) => [
+    ...(link === undefined || /^https?:/.test(link)
+      ? []
+      : [`- [${text ?? link}](${SITE_URL}${link.replace(/^\//, "")})`]),
+    ...linksOf(items),
+  ]);
+
 // https://vitepress.dev/reference/site-config
 export default defineConfig({
   title: "btravstack",
@@ -402,6 +417,27 @@ export default defineConfig({
 
   sitemap: {
     hostname: SITE_URL,
+  },
+
+  // The site's map for an agent (llmstxt.org), written from the sidebars so
+  // it cannot list a page the navigation dropped.
+  buildEnd({ outDir }) {
+    const sections: readonly (readonly [string, readonly SidebarEntry[]])[] = [
+      ["Framework", GUIDE_SIDEBAR],
+      ["Entity", ENTITY_SIDEBAR],
+      ["Dependency injection", DI_SIDEBAR],
+      ["Examples", EXAMPLES_SIDEBAR],
+    ];
+    writeFileSync(
+      join(outDir, "llms.txt"),
+      [
+        "# btravstack",
+        "",
+        `> ${SITE_DESCRIPTION}`,
+        "",
+        ...sections.flatMap(([title, sidebar]) => [`## ${title}`, "", ...linksOf(sidebar), ""]),
+      ].join("\n"),
+    );
   },
 
   // Per-page canonical URL + Open Graph / Twitter title & description, so every

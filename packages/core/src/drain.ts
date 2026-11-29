@@ -1,6 +1,6 @@
 import { fromSafePromise, type AsyncResult } from "unthrown";
 
-import type { Clock } from "./clock.js";
+import { heldOpen, type Clock } from "./clock.js";
 import type { Serving } from "./runtime.js";
 import type { UnitRegistry } from "./units.js";
 
@@ -67,7 +67,7 @@ export const drainApp = (args: DrainArgs): AsyncResult<DrainReport, never> => {
 
   const deadline = new AbortController();
 
-  return args.clock.sleep(args.preDrainDelayMs, args.skip).flatMap(() => {
+  const drained = args.clock.sleep(args.preDrainDelayMs, args.skip).flatMap(() => {
     const drainStopped = args.serving.drain(deadline.signal);
 
     // SEQUENCED behind `drainStopped`, never sampled alongside it: `awaitIdle`
@@ -97,4 +97,6 @@ export const drainApp = (args: DrainArgs): AsyncResult<DrainReport, never> => {
       });
     });
   });
+
+  return heldOpen(drained);
 };

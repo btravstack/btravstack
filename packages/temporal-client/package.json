@@ -2,6 +2,17 @@
   "name": "@btravstack/temporal-client",
   "version": "0.62.0",
   "description": "Scoped DI bindings for @temporal-contract/client",
+  "keywords": [
+    "client",
+    "dependency-injection",
+    "temporal",
+    "typescript",
+    "unthrown"
+  ],
+  "homepage": "https://github.com/btravstack/btravstack#readme",
+  "bugs": {
+    "url": "https://github.com/btravstack/btravstack/issues"
+  },
   "license": "MIT",
   "author": "Benoit TRAVERS <benoit.travers.fr@gmail.com>",
   "repository": {

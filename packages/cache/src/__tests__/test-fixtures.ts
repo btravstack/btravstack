@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { connect, createServer, type AddressInfo, type Socket } from "node:net";
 
 import { Env, type ConfigInvalid } from "@btravstack/config";
 import { Module, Provider } from "@btravstack/di";
@@ -91,6 +92,8 @@ export type CacheFixtures = {
   readonly redis: CacheBackendService;
   /** The same service, after its scope closed — the shape an adapter takes when the server is gone. */
   readonly disconnected: CacheBackendService;
+  /** The same service, mid-outage: its connection was cut and the client is still reconnecting. */
+  readonly severed: CacheBackendService;
   /**
    * A raw node-redis client on the shared server, standing in for the OTHER
    * writer — the process that put something under a key this adapter did not
@@ -153,6 +156,38 @@ export const it = test.extend<CacheFixtures>({
     );
 
     await use(served.getOrThrow());
+  },
+  // oxlint-disable-next-line no-empty-pattern -- see above
+  severed: async ({}, use) => {
+    // A relay in front of the shared server, so the connection can be cut
+    // without stopping a container every other workspace is using.
+    const url = new URL(inject("__TESTCONTAINERS_REDIS_URL__"));
+    const server = { port: Number(url.port), host: url.hostname };
+    const sockets = new Set<Socket>();
+    const relay = createServer((socket) => {
+      const upstream = connect(server);
+      for (const end of [socket, upstream]) sockets.add(end.on("error", () => {}));
+      socket.pipe(upstream).pipe(socket);
+    });
+    await new Promise<void>((resolve) => relay.listen(0, "127.0.0.1", resolve));
+    url.hostname = "127.0.0.1";
+    url.port = `${(relay.address() as AddressInfo).port}`;
+    const served = await Module.scoped(
+      Module("SeveredCacheFixture")({
+        imports: [redisCache()],
+        provides: [Provider(Env)({ inject: {}, value: { REDIS_URL: url.href } })],
+        exports: [CacheBackend],
+      }),
+      (ctx) => {
+        const backend = ctx.get(CacheBackend);
+        relay.close();
+        for (const socket of sockets) socket.destroy();
+        // The first call settles once the client has seen the drop.
+        return fromSafePromise(Promise.resolve(backend.get("severed")).then(() => use(backend)));
+      },
+    );
+
+    served.getOrThrow();
   },
   // oxlint-disable-next-line no-empty-pattern -- see above
   otherWriter: async ({}, use) => {

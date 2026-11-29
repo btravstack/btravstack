@@ -48,7 +48,7 @@ describe("the observability starter", () => {
       port: "LoggerConfig",
       issues: [
         {
-          message: expect.stringContaining("must be one of trace, debug, info, warn, error, fatal"),
+          message: "must be one of trace, debug, info, warn, error, fatal",
           path: ["LOG_LEVEL"],
         },
       ],

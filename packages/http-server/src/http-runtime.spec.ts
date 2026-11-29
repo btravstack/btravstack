@@ -534,7 +534,7 @@ describe("httpRuntime", () => {
     await expect(app.exited).toBeErrWith(
       expect.objectContaining({
         port: "HttpConfig",
-        issues: [{ message: 'is not a whole number: "http"', path: ["PORT"] }],
+        issues: [{ message: "is not a decimal whole number", path: ["PORT"] }],
       }),
     );
   });

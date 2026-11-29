@@ -29,6 +29,10 @@
  *   value may still be referenced by the caller who passed it in). A field
  *   whose schema yields a live mutable object is outside this guarantee, and
  *   `docs/explanation.md` says so.
+ * - **Plain data behind `z.unknown()`/`z.any()` is copied, then frozen.** Those
+ *   schemas return the reference they were given, so the object is the
+ *   caller's; the entity keeps a frozen canonical copy and never writes to
+ *   the original.
  */
 
 const isObject = (value: unknown): value is object => typeof value === "object" && value !== null;
@@ -81,28 +85,39 @@ const unwrap = (schema: Schema | undefined): Schema | undefined => {
 };
 
 /**
- * Whether a value described by this schema was handed through untouched, and so
- * may still be referenced by the caller who passed it in.
+ * Whether a value described by this schema may be one of `kinds` — the schema
+ * types that hand back the reference they were given, so the value may still
+ * be referenced by the caller who passed it in.
  *
- * A union counts if **any** branch is `custom`: the schema cannot say which
- * branch produced this value, and freezing an object the caller still owns is
- * the worse of the two errors.
+ * A union counts if **any** branch is: the schema cannot say which branch
+ * produced this value, and freezing an object the caller still owns is the
+ * worse of the two errors.
  */
-const isPassthrough = (schema: Schema | undefined): boolean => {
+const handsBack = (schema: Schema | undefined, kinds: readonly string[]): boolean => {
   const def = defOf(unwrap(schema));
   if (def === undefined) return false;
-  if (def.type === "custom") return true;
+  if (kinds.includes(def.type)) return true;
   if (def.type === "union") {
     const options = def["options"];
-    return Array.isArray(options) && options.some((o) => isPassthrough(asSchema(o)));
+    return Array.isArray(options) && options.some((o) => handsBack(asSchema(o), kinds));
   }
   // an intersection's value satisfied both sides, so if either side hands the
   // caller's reference through, the value may still be caller-owned
   if (def.type === "intersection") {
-    return isPassthrough(asSchema(def["left"])) || isPassthrough(asSchema(def["right"]));
+    return handsBack(asSchema(def["left"]), kinds) || handsBack(asSchema(def["right"]), kinds);
   }
   return false;
 };
+
+/** Left alone entirely: a `z.custom` value is whatever the caller says it is, behaviour included. */
+const isPassthrough = (schema: Schema | undefined): boolean => handsBack(schema, ["custom"]);
+
+/**
+ * Plain data the caller still owns: `z.unknown()` and `z.any()` validate
+ * nothing and return their input. The entity owes frozen data there too, so
+ * the walk freezes a copy instead of the caller's object.
+ */
+const isOpaque = (schema: Schema | undefined): boolean => handsBack(schema, ["unknown", "any"]);
 
 /**
  * One schema context standing for several candidates, for the positions where
@@ -203,11 +218,20 @@ const objectBranch = (
 /** What the walk has reached, mapped to what stands in for it: itself, or its canonical copy. */
 type Seen = WeakMap<object, object>;
 
+/**
+ * The copies this module made of caller-owned data. One is already frozen all
+ * the way down and nobody else holds a writable reference to it, so meeting it
+ * again — `update` re-freezes every field — hands it back instead of copying it.
+ */
+const canonical = new WeakSet<object>();
+
 const freezeInto = (
   value: object,
   schema: Schema | undefined,
   seen: Seen,
   exposed: WeakSet<object>,
+  // inside a value an opaque position handed back: caller-owned all the way down
+  owned: boolean,
 ): object => {
   // Decided by the schema, never by the runtime shape: `z.custom` hands the
   // caller's own reference straight back, and a plain-object one is
@@ -222,7 +246,14 @@ const freezeInto = (
     if (reached !== value) exposed.add(value);
     return reached;
   }
-  if (value instanceof Date) return Object.freeze(value);
+  const copying = (owned || isOpaque(schema)) && !canonical.has(value);
+  if (value instanceof Date) {
+    if (!copying) return Object.freeze(value);
+    const date = Object.freeze(new Date(value.getTime()));
+    seen.set(value, date);
+    canonical.add(date);
+    return date;
+  }
 
   const array = Array.isArray(value);
   if (!array && !isPlainObject(value)) return value;
@@ -232,6 +263,7 @@ const freezeInto = (
   const source = value as Record<string, unknown>;
   const branch = array ? schema : objectBranch(schema, source);
   const copyNeeded =
+    copying ||
     !Object.isExtensible(value) ||
     Object.entries(source).some(
       ([key, property]) =>
@@ -248,7 +280,7 @@ const freezeInto = (
       kept.set(
         key,
         isObject(property)
-          ? freezeInto(property, childSchema(branch, key), seen, exposed)
+          ? freezeInto(property, childSchema(branch, key), seen, exposed, copying)
           : property,
       );
     }
@@ -256,14 +288,16 @@ const freezeInto = (
   const unchanged =
     kept.size === Object.keys(source).length &&
     [...kept].every(([key, property]) => source[key] === property);
-  if (unchanged && !exposed.has(value)) {
+  if (!copying && unchanged && !exposed.has(value)) {
     seen.set(value, value);
     return Object.freeze(value);
   }
 
-  // an object zod already froze (`.readonly()`) or a transform sealed cannot drop a key: canonicalise a copy
+  // a caller-owned object must not be written to, and one zod already froze
+  // (`.readonly()`) or a transform sealed cannot drop a key: canonicalise a copy
   if (copy !== undefined) {
     Object.assign(copy, Object.fromEntries(kept));
+    if (copying) canonical.add(copy);
     return Object.freeze(copy);
   }
   for (const key of Object.keys(source)) {
@@ -298,5 +332,5 @@ const freezeInto = (
  */
 export const deepFreeze = <T>(value: T, seen?: Seen, schema?: unknown): T =>
   isObject(value)
-    ? (freezeInto(value, asSchema(schema), seen ?? new WeakMap(), new WeakSet()) as T)
+    ? (freezeInto(value, asSchema(schema), seen ?? new WeakMap(), new WeakSet(), false) as T)
     : value;

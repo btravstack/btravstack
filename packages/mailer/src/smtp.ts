@@ -1,5 +1,11 @@
 import { Config, Env, type ConfigInvalid, type EnvReading } from "@btravstack/config";
-import { HealthCheckFailed, HealthChecks } from "@btravstack/core";
+import {
+  HealthCheckFailed,
+  HealthChecks,
+  Observers,
+  noObserverMember,
+  observe,
+} from "@btravstack/core";
 import type { Scope } from "@btravstack/di";
 import { Module, Port, Provider } from "@btravstack/di";
 import { createTransport, type Transporter } from "nodemailer";
@@ -127,9 +133,10 @@ export const smtpMailer = (): Module<
         inject: { transport: SmtpTransport },
         sync: ({ transport }) => smtpMailerBackend(transport),
       }),
+      noObserverMember,
       Provider.member(HealthChecks)({
-        inject: { transport: SmtpTransport },
-        sync: ({ transport }) => ({
+        inject: { transport: SmtpTransport, observers: Observers },
+        sync: ({ transport, observers }) => ({
           name: "mailer",
           timeoutMs: HEALTH_TIMEOUT_MS,
           // `verify()` answers a bare promise, and its rejection is the
@@ -137,10 +144,17 @@ export const smtpMailer = (): Module<
           check: () =>
             fromPromise(
               transport.verify().then((): void => undefined),
-              (cause: unknown) =>
-                new HealthCheckFailed({
-                  reason: cause instanceof Error ? cause.message : "the relay did not answer",
-                }),
+              (cause: unknown) => {
+                // The transport's words name the relay's address, and `/healthz`
+                // is served off the loopback interface: the observers get them.
+                observe(observers, {
+                  component: "mail",
+                  name: "health",
+                  attributes: {},
+                  traced: false,
+                })({ outcome: "error", cause });
+                return new HealthCheckFailed({ reason: "the relay did not answer" });
+              },
             ),
         }),
       }),

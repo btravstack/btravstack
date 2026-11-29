@@ -634,17 +634,20 @@ export const poll = (
     if (worker.getState() === "RUNNING") worker.shutdown();
   };
 
-  // The kernel's deadline, kept from `drain` so `stop` is released by the same
-  // abort. Without it a `stop` that waits on `running` all over again puts
+  // `asked` once the KERNEL asked: `run()` settling after it did is the ordinary
+  // shutdown; settling before is the worker having given up on its own. The
+  // deadline is the kernel's, kept from `drain` so `stop` is released by the
+  // same abort. Without it a `stop` that waits on `running` all over again puts
   // Temporal's `shutdownForceTime` back in charge of when the process exits.
-  let deadline: AbortSignal | undefined;
+  let shutdown:
+    | { readonly tag: "polling" }
+    | { readonly tag: "asked"; readonly deadline: AbortSignal | undefined } = { tag: "polling" };
 
-  const awaitRun = (): AsyncResult<void, never> =>
-    deadline === undefined ? running : releasedBy(deadline, running);
-
-  // Whether the KERNEL asked. `run()` settling after it did is the ordinary
-  // shutdown; settling before is the worker having given up on its own.
-  let asked = false;
+  const ask = (deadline: AbortSignal | undefined): AsyncResult<void, never> => {
+    shutdown = { tag: "asked", deadline };
+    stopPolling();
+    return deadline === undefined ? running : releasedBy(deadline, running);
+  };
 
   // Never settles, which is how a channel says "not this route": the kernel
   // races this against its own shutdown deferred, so resolving it on the
@@ -660,20 +663,13 @@ export const poll = (
     // answering 200. The DEFECT is recovered here and only here: `awaitRun`
     // still holds it for the shutdown path, which is what reports it.
     stopped: () =>
-      running.recoverDefect(() => Ok(undefined)).flatMap(() => (asked ? withdrawn() : OkAsync())),
+      running
+        .recoverDefect(() => Ok(undefined))
+        .flatMap(() => (shutdown.tag === "asked" ? withdrawn() : OkAsync())),
     // `@temporalio/worker` exposes no public forced shutdown, so the only
     // escalation is to stop waiting: the kernel gets its thread back at its own
     // deadline and the worker winds down on Temporal's clock.
-    drain: (signal) => {
-      asked = true;
-      deadline = signal;
-      stopPolling();
-      return awaitRun();
-    },
-    stop: () => {
-      asked = true;
-      stopPolling();
-      return awaitRun();
-    },
+    drain: ask,
+    stop: () => ask(shutdown.tag === "asked" ? shutdown.deadline : undefined),
   };
 };

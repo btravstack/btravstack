@@ -161,7 +161,11 @@ describe("the client's health check", () => {
     });
   });
 
-  it("is unhealthy while the service says it is not serving", async ({ scripted, open }) => {
+  it("is unhealthy in its own words, and tells Observers which address", async ({
+    scripted,
+    observations,
+    open,
+  }) => {
     // GIVEN a client of a service that has stopped serving
     const opened = (await open(scripted.env)).getOrThrow();
     scripted.answer(NOT_SERVING);
@@ -169,14 +173,28 @@ describe("the client's health check", () => {
     // WHEN the health checks run
     const report = await opened.health();
 
-    // THEN the check says so
-    expect(report).toBeOkWith({
-      status: "unhealthy",
-      components: [
+    // THEN the report names no address, and the observer is told which one
+    expect({ report: report.get(), observations }).toEqual({
+      report: {
+        status: "unhealthy",
+        components: [
+          {
+            name: "temporal-client:SecuredClient",
+            status: "unhealthy",
+            reason: "the Temporal service is not serving",
+          },
+        ],
+      },
+      observations: [
         {
-          name: "temporal-client:SecuredClient",
-          status: "unhealthy",
-          reason: `the Temporal service at ${scripted.env.TEMPORAL_ADDRESS} is not serving`,
+          operation: {
+            component: "temporal-client",
+            name: "health",
+            attributes: {},
+            details: { "btravstack.temporal.address": scripted.env.TEMPORAL_ADDRESS },
+            traced: false,
+          },
+          settled: { outcome: "error", cause: undefined },
         },
       ],
     });

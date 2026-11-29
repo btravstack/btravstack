@@ -40,6 +40,12 @@ kernel's `GET /healthz` reports on the relay without the application wiring
 anything. The probe is nodemailer's `verify()` — a connection and an
 authentication.
 
+**Its reason is a fixed sentence, `the relay did not answer`.** nodemailer's
+message carries the relay's address and `/healthz` is served off the loopback
+interface, so the rejection goes to `Observers` (`mail` / `health`) as the
+cause. That is why `smtpMailer()` reads `Observers` and contributes
+`noObserverMember`: its needs stay `SMTP_URL` and nothing else.
+
 **What it proves is half a send, and that is the honest half.** `verify()`
 reaches the relay and authenticates; whether a message is _delivered_ is the
 provider's answer, days later, through webhooks the port deliberately does not

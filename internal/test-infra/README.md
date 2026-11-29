@@ -19,7 +19,7 @@ rather than one per workspace.
 | `oryd/hydra:v2.3.0`                | the OpenID provider the backend-for-frontend authorises against, and `packages/oauth-client`'s token issuer |
 | `oryd/kratos:v1.3.1`               | the identity provider Hydra delegates login to                                                              |
 | `quay.io/keycloak/keycloak:26.8.0` | `packages/oauth-client` native RFC 8693 delegation, isolated per realm                                      |
-| `node:24-alpine`                   | `src/ory-consent.mjs`, the consent and logout endpoint                                                      |
+| `node:26-alpine`                   | `src/ory-consent.mjs`, the consent and logout endpoint                                                      |
 
 One container per backing service — the table above is the list, and the
 workspaces reading each are in it. Before this existed, the broker and the
@@ -265,7 +265,7 @@ wired in; the shape below is what worked.
   `config/identity.schema.json` copied to `/etc/config/`. The identity schema is
   what puts `tenant` on an identity, beside the `email` that is its login
   identifier.
-- **`node:24-alpine` running `src/ory-consent.mjs`**, and it is not optional.
+- **`node:26-alpine` running `src/ory-consent.mjs`**, and it is not optional.
   `skip_consent` and `skip_logout_consent` are advice **to a consent
   application** — Hydra echoes them back and still redirects the user agent to
   `URLS_CONSENT` and `URLS_LOGOUT`. There is no mode in which either endpoint is

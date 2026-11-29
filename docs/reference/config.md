@@ -86,10 +86,10 @@ Semantics shared by every field, in one place:
 | --------------------------- | ------------------------------------------------------------------------ |
 | unset (`undefined`)         | the `default`, or `ConfigFieldInvalid("is required")` when there is none |
 | `""` or whitespace only     | `is set but empty` — an error, **never** the default                     |
-| `abc` (integer/port)        | `is not a whole number: "abc"`                                           |
-| `3.5` (integer/port)        | `is not a whole number: "3.5"` — named, not truncated                    |
-| `0x1F90` (integer/port)     | `is not a whole number: "0x1F90"` — decimal only, not read as `8080`     |
-| out of range (integer/port) | `must be between <min> and <max>, got <n>` — both bounds inclusive       |
+| `abc` (integer/port)        | `is not a decimal whole number` — the value is never quoted              |
+| `3.5` (integer/port)        | `is not a decimal whole number` — named, not truncated                   |
+| `0x1F90` (integer/port)     | `is not a decimal whole number` — decimal only, not read as `8080`       |
+| out of range (integer/port) | `must be between <min> and <max>` — both bounds inclusive                |
 | `0` (port)                  | valid — a port's floor is `0` so an ephemeral bind stays expressible     |
 | `issuer.test/jwks` (url)    | `is not a URL` — a URL needs its scheme                                  |
 | `pg://u:p@h:bad/d` (url)    | `is not a URL` — malformed values are omitted to protect credentials     |
@@ -116,6 +116,10 @@ is a field guessing, where naming it is a field an operator can argue with.
 A leading sign is the one spelling kept: `+5` and `-5` are decimal, unambiguous
 and mean what they look like, so a bound is what refuses `-5` for a port rather
 than the grammar.
+
+**No issue quotes what the variable held.** A secret pasted into the wrong
+variable would otherwise be printed at boot, so an issue names the variable
+and the rule it broke — the same reason a malformed URL is omitted.
 
 A flag is `true`/`false`, `1`/`0`, `yes`/`no` or `on`/`off`, in either case.
 Anything else is an **error rather than a falsy reading**: a deployment that

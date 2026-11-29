@@ -15,7 +15,13 @@ import {
   type TracerService,
 } from "@btravstack/core";
 import { Module, Port, Provider, type Scope } from "@btravstack/di";
-import { context, metrics, trace, type Span as OtelSpan } from "@opentelemetry/api";
+import {
+  context,
+  metrics,
+  trace,
+  type Meter as OtelMeter,
+  type Span as OtelSpan,
+} from "@opentelemetry/api";
 import { NodeSDK, type NodeSDKConfiguration } from "@opentelemetry/sdk-node";
 import { fromSafePromise } from "unthrown";
 
@@ -122,7 +128,7 @@ export const otel = (options?: OtelOptions): Module<Tracer | Meter | Observers, 
       Provider.member(Instrumentations)({ inject: {}, value: () => Promise.resolve(undefined) }),
       // The span, the count and the timing of every observed operation — the
       // three a component would otherwise hold a `Tracer` and a `Meter` to do
-      // itself. Instruments are minted PER COMPONENT and cached, so a starter
+      // itself. Instruments are minted PER COMPONENT and cached per meter, so a starter
       // still gets `btravstack.cache.operations` rather than one metric with a
       // component label: the observer derives the name from the operation, so
       // nothing had to become uniform to be shared.
@@ -137,9 +143,20 @@ export const otel = (options?: OtelOptions): Module<Tracer | Meter | Observers, 
         inject: {},
         sync: () => {
           const tracer = trace.getTracer("@btravstack/observability");
-          const counters = new Map<string, Counter>();
-          const durations = new Map<string, Histogram>();
-          const instrument = <T>(cache: Map<string, T>, key: string, make: () => T): T => {
+          // Keyed by the meter: an instrument minted from the no-op meter,
+          // before `sdk.start()`, must not outlive it and stay silent.
+          const instruments = new WeakMap<
+            OtelMeter,
+            {
+              readonly operations: Map<string, Counter>;
+              readonly durations: Map<string, Histogram>;
+            }
+          >();
+          const instrument = <K, T>(
+            cache: { get: (key: K) => T | undefined; set: (key: K, value: T) => unknown },
+            key: K,
+            make: () => T,
+          ): T => {
             const existing = cache.get(key);
             if (existing !== undefined) return existing;
             const minted = make();
@@ -154,6 +171,10 @@ export const otel = (options?: OtelOptions): Module<Tracer | Meter | Observers, 
             // returns the no-op meter and keeps it forever. The instruments it
             // mints are still cached, which is the part worth doing once.
             const meter = metrics.getMeter("@btravstack/observability");
+            const { operations: counters, durations } = instrument(instruments, meter, () => ({
+              operations: new Map<string, Counter>(),
+              durations: new Map<string, Histogram>(),
+            }));
             // The ambient record is read per operation too, since one observer
             // serves every unit.
             const unit = currentUnit();

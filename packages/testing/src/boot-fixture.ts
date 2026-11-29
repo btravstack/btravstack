@@ -84,12 +84,16 @@ export const bootFixture =
 
     await use(boot);
 
+    // Every app is stopped before the first defect is thrown: one left
+    // running keeps its listeners into the tests that follow.
+    const defects: unknown[] = [];
     for (const app of started) {
       app.stop();
       const exit = await app.exited;
-      if (exit.isDefect()) {
-        // oxlint-disable-next-line unthrown/no-throw -- a defect is an unmodeled kernel failure and this is a test harness: the only way it reaches the test runner is as a throw
-        throw exit.cause;
-      }
+      if (exit.isDefect()) defects.push(exit.cause);
+    }
+    if (defects.length > 0) {
+      // oxlint-disable-next-line unthrown/no-throw -- a defect is an unmodeled kernel failure and this is a test harness: the only way it reaches the test runner is as a throw
+      throw defects[0];
     }
   };

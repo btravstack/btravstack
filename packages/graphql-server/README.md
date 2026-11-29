@@ -6,6 +6,13 @@ A GraphQL Yoga answerer for the protocol-neutral
 server dependency. `graphql(defineAuth(), { schema })` contributes a
 `HttpHandler` member. A request-scoped unit and the Node incoming request are
 available to resolvers.
+
+```sh
+pnpm add @btravstack/graphql-server @btravstack/http-server \
+  @btravstack/contract @btravstack/core @btravstack/config @btravstack/di \
+  graphql graphql-yoga unthrown
+```
+
 Use `GraphqlModule` for a deployment root:
 
 ```ts

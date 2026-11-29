@@ -243,13 +243,13 @@ export const createOidcTokens = (
                 const requestedAt = clock.now();
                 return operation("refresh", () =>
                   fromPromise(refreshTokenGrant(configuration, refreshToken), (cause, defect) =>
-                    cause instanceof ClientError ||
-                    cause instanceof ResponseBodyError ||
-                    cause instanceof WWWAuthenticateChallengeError ||
-                    cause instanceof TypeError ||
-                    cause instanceof DOMException
-                      ? new RefreshFailed()
-                      : defect(cause),
+                    undecided(cause)
+                      ? new RefreshUndecided()
+                      : cause instanceof ClientError ||
+                          cause instanceof ResponseBodyError ||
+                          cause instanceof WWWAuthenticateChallengeError
+                        ? new RefreshFailed()
+                        : defect(cause),
                   ).flatMap((response) => {
                     const subject = response.claims()?.sub;
                     const next = stored(response, requestedAt, record);
@@ -263,10 +263,13 @@ export const createOidcTokens = (
                     return OkAsync({ record: next, value: next.accessToken });
                   }),
                 ).recoverErrCases((matcher) =>
-                  matcher.with({ _tag: "OidcRefreshFailed" }, () => ({
-                    record: undefined,
-                    value: undefined,
-                  })),
+                  matcher
+                    .with({ _tag: "OidcRefreshFailed" }, () => ({
+                      record: undefined,
+                      value: undefined,
+                    }))
+                    // The login survives an outage: this call gets no token and the next one retries.
+                    .with({ _tag: "OidcRefreshUndecided" }, () => ({ record, value: undefined })),
                 );
               },
             )
@@ -285,6 +288,13 @@ const SECOND_MS = 1000;
 const REFERENCE_BYTES = 32;
 const REFRESH_SKEW_MS = 30_000;
 class RefreshFailed extends TaggedError("OidcRefreshFailed") {}
+
+class RefreshUndecided extends TaggedError("OidcRefreshUndecided") {}
+
+// Nothing answered. openid-client rethrows fetch's `TypeError` as it is and
+// wraps its own request timeout in a `ClientError` carrying this code.
+const undecided = (cause: unknown): boolean =>
+  cause instanceof TypeError || (cause instanceof ClientError && cause.code === "OAUTH_TIMEOUT");
 
 function stored(
   response: OidcTokenResponse,

@@ -1,4 +1,10 @@
-import { HealthCheckFailed, HealthChecks, Observers, noObserverMember } from "@btravstack/core";
+import {
+  HealthCheckFailed,
+  HealthChecks,
+  Observers,
+  noObserverMember,
+  observe,
+} from "@btravstack/core";
 import { Module, Provider } from "@btravstack/di";
 import { Err, Ok, P } from "unthrown";
 
@@ -34,8 +40,8 @@ export const storage = <E, N>({
   adapter,
 }: StorageOptions<E, N>): Module<Storage | HealthChecks, E, N> => {
   const healthCheck = Provider.member(HealthChecks)({
-    inject: { backend: StorageBackend },
-    sync: ({ backend }) => ({
+    inject: { backend: StorageBackend, observers: Observers },
+    sync: ({ backend, observers }) => ({
       name: "storage",
       // The probe key is never written, so `ObjectNotFound` is the
       // store ANSWERING and therefore healthy; only the adapter
@@ -47,9 +53,17 @@ export const storage = <E, N>({
           .flatMapErrCases((matcher) =>
             matcher
               .with(P.tag("ObjectNotFound"), () => Ok<void>(undefined))
-              .with(P.tag("StorageUnavailable"), ({ reason }) =>
-                Err(new HealthCheckFailed({ reason: `storage unavailable (${reason})` })),
-              ),
+              // The adapter's reason is its client's words, and `/healthz` is
+              // served off the loopback interface: the observers get them.
+              .with(P.tag("StorageUnavailable"), (cause) => {
+                observe(observers, {
+                  component: "storage",
+                  name: "health",
+                  attributes: {},
+                  traced: false,
+                })({ outcome: "error", cause });
+                return Err(new HealthCheckFailed({ reason: "the store did not answer" }));
+              }),
           ),
     }),
   });

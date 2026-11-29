@@ -65,6 +65,11 @@ the service's gRPC health endpoint for the workflow service, as Temporal's Go
 SDK `CheckHealth` does, through the provided connection, so after a rotation it
 asks the current one. It fails with `HealthCheckFailed` when the service
 answers anything but `SERVING`, does not answer, or the connection is closed.
+The reason is one of two fixed sentences — `the Temporal service is not
+serving`, `the Temporal service did not answer` — and names no address: that
+goes to `Observers` (`component: "temporal-client"`, `name: "health"`) as the
+detail `btravstack.temporal.address`, with the transport's rejection as the
+cause.
 It does not gate `/readyz`.
 
 ## Securing the connection

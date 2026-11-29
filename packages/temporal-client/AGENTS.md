@@ -35,6 +35,9 @@ both, and composes `noObserverMember`. The caller binds its contract through
   for the calls in flight on it — scope release, a rotation closing the
   replaced connection, and a failed key source closing the current one — since a retry fired on a closed channel throws uncaught from the
   interceptor's timer. `TemporalClientUnreachable` models a failed connection.
+  The check's reason is a fixed sentence: the address and the transport's
+  rejection go to `Observers` (`temporal-client` / `health`), since `/healthz`
+  is served off the loopback interface.
 
 This package has no worker dependency and owns no schedule policy. The worked
 consumer is `examples/order-temporal-worker/src/schedules.ts`, exercised by

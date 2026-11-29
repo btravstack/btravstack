@@ -327,9 +327,15 @@ namespace orders {
     payload     String?
     occurredAt  TimestamptzString  @default(now())
     publishedAt TimestamptzString?
+
+    @@index([tenantId, id], where: sql`"publishedAt" IS NULL`, name: "outboxMessage_pending")
   }
 }
 ```
+
+The index is what the relay reads on every poll — one tenant's pending rows,
+in `id` order. It is partial, so it stays the size of the backlog rather than
+of the table; without it a poll scans every row the table ever kept.
 
 `occurredAt` is read through `to_json`, so `Timestamptz` works as well as
 `TimestamptzString`, including a Prisma Temporal timestamptz codec. Both return
@@ -393,7 +399,7 @@ await tx.orm.orders.OutboxMessage.create({
 ```
 
 The store's queries filter on `tenantId` and `publishedAt IS NULL` and order by
-`id`; an index for that is your migration's.
+`id`; the index for that is your migration's, as [the table](#the-table) shows.
 
 ### Retention
 
@@ -439,8 +445,12 @@ over one instance behave as two replicas over one table do.
 every tenant's oldest pending time in **one** `oldestPending` call, on one
 connection — never a connection per tenant, which would queue the pool behind
 the probe — and
-reports **unhealthy, naming every tenant that is behind**, once that time is
-older than `maxLagMs`. It
+reports **unhealthy** once that time is older than `maxLagMs`. The reason is
+a fixed sentence, `the oldest pending message is older than the allowed lag`:
+`/healthz` names no tenant. Which tenants are behind, and by how much, goes to
+`Observers` — one `component: "outbox"`, `name: "health"` error per tenant,
+carrying `btravstack.tenant_id` and the lag as the detail
+`btravstack.outbox.lag_ms`. It
 reports lag rather than reachability because the failure an operator needs to
 see is a publisher refusing one message forever — the store answers, the
 table is fine, and one tenant's outbox has stopped moving. Like every health

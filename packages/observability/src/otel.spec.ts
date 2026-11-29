@@ -760,6 +760,61 @@ describe("otel", () => {
     expect(histogram).toBeOkWith({ unit: "s", firstBoundary: 0.005, underASecond: true });
   });
 
+  it("counts an operation observed after the SDK started, though one ran before it", async ({
+    spans,
+  }) => {
+    // GIVEN a contribution that observes an operation while the SDK is still
+    // loading its instrumentations — before any meter provider is registered
+    const reader = new (class extends sdkMetrics.MetricReader {
+      protected onShutdown = (): Promise<void> => Promise.resolve();
+      protected onForceFlush = (): Promise<void> => Promise.resolve();
+    })();
+    const operation = { component: "early", name: "get", attributes: {} };
+    const early = Module("Early")({
+      provides: [
+        Provider.member(Instrumentations)({
+          inject: { observers: Observers },
+          sync:
+            ({ observers }) =>
+            () => {
+              observe(observers, operation)({ outcome: "ok" });
+              return Promise.resolve(undefined);
+            },
+        }),
+      ],
+      exports: [Instrumentations],
+    });
+
+    // WHEN the same component is observed again once the scope is open
+    const collected = await Module.scoped(
+      Module("Root")({
+        imports: [
+          early,
+          otel({
+            spanProcessors: [new BatchSpanProcessor({ exporter: spans.exporter })],
+            metricReaders: [reader],
+          }),
+        ],
+        exports: [Observers],
+      }),
+      (ctx) => {
+        observe(ctx.get(Observers), operation)({ outcome: "ok" });
+        return fromSafePromise(reader.collect());
+      },
+    );
+
+    // THEN that second operation is a point: the instrument minted from the
+    // no-op meter was not kept
+    expect(
+      collected.map(({ resourceMetrics }) =>
+        resourceMetrics.scopeMetrics
+          .flatMap((scope) => scope.metrics)
+          .filter((metric) => metric.descriptor.name === "btravstack.early.operations")
+          .flatMap((metric) => metric.dataPoints.map((point) => point.value)),
+      ),
+    ).toBeOkWith([1]);
+  });
+
   it("registers an instrumentation a starter contributed", async ({ spans }) => {
     // GIVEN a package offering an instrumentation, the shape a starter
     // contributes — the SDK wires a provider into whatever it registers

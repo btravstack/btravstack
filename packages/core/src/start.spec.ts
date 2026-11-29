@@ -252,6 +252,41 @@ describe("start", () => {
     expect(events).toEqual(["building", "serving", "stopping", "exited"]);
   });
 
+  it("stops a runtime whose drain defects, and names no startup failure", async () => {
+    // GIVEN a runtime that serves, then defects in `drain()`
+    const events: string[] = [];
+    const runtime = testRuntime();
+    const broken = {
+      ...runtime,
+      start: (host: RuntimeHost<never>) =>
+        runtime.start(host).map((serving) => ({
+          ...serving,
+          drain: () => fromSafePromise(Promise.reject(new Error("drain blew up"))),
+          stop: () => {
+            events.push("stop()");
+            return serving.stop();
+          },
+        })),
+    };
+    const app = start(runtimeModule(broken), {
+      probes: false,
+      preDrainDelayMs: 0,
+      onEvent: (event) => events.push(event.type),
+    });
+    await runtime.untilStarted();
+    const open = runtime.submit();
+
+    // WHEN a signal drains it
+    process.emit("SIGTERM");
+    await app.exited;
+
+    // THEN the unit is aborted and the runtime stopped before the defect rides `exited`
+    expect({ events, aborted: open.signal.aborted }).toEqual({
+      events: ["building", "serving", "draining", "stopping", "stop()", "exited"],
+      aborted: true,
+    });
+  });
+
   it("surfaces a failing release in the exit report's teardown errors", async () => {
     // GIVEN
     const boom = new Error("release failed");
@@ -762,6 +797,40 @@ describe("start", () => {
 
     // THEN the report says so, which is what `runMain` reads exit 70 off
     expect(await app.exited).toBeOkWith(expect.objectContaining({ reason: "uncaught" }));
+  });
+
+  it("gives a build the stop deadline once stop() was asked for mid-build", async () => {
+    // GIVEN a graph whose construction never completes, with no signal handlers
+    const clock = createFakeClock();
+    const runtime = testRuntime();
+    const events: KernelEvent["type"][] = [];
+    const NeverBuilds = Module("NeverBuildsStopped")({
+      imports: [runtime.module],
+      provides: [
+        Provider(Greeting)({ inject: {}, make: () => fromSafePromise(new Promise(() => {})) }),
+      ],
+      exports: [Greeting, TestRuntimePort],
+    });
+    const app = start(NeverBuilds, {
+      clock,
+      signals: false,
+      probes: false,
+      stopTimeoutMs: 5_000,
+      onEvent: (event) => events.push(event.type),
+    });
+
+    // WHEN it is stopped, and the stop deadline passes
+    app.stop();
+    await clock.advance(5_000);
+
+    // THEN the build is abandoned and reported, instead of never settling
+    expect({ report: await app.exited, events }).toEqual({
+      report: expect.objectContaining({
+        tag: "Ok",
+        value: expect.objectContaining({ reason: "runtimeStopped", abandonedAt: "build" }),
+      }),
+      events: ["building", "stoppedWaiting", "stopping", "exited"],
+    });
   });
 
   it("gives up on a refused start's cleanup when something crashes during it", async () => {

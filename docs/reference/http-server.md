@@ -1095,12 +1095,16 @@ uses parameterless provider logout. A successful re-login invalidates the
 previous session.
 Logout clears the cookie and deletes the record. A deletion failure answers
 `503` instead of reporting a successful logout; a shared-store outage cannot
-silently fall back to trusting the cookie alone.
+silently fall back to trusting the cookie alone. The token-aware session scheme
+answers the same outage as `AuthenticatorUnavailable`, so a protected route is
+`503` rather than a redirect to log in.
 
 Access tokens are refreshed before expiry, with skew capped at half their
 lifetime. Refresh rotation is committed under the shared lock, and an omitted
 refresh token keeps the previous one. A refused refresh or an invalid replacement
-invalidates the retained session. A returned ID token replaces the stored hint
+invalidates the retained session; a refresh the issuer never answered — an
+unreachable or timed-out token endpoint — leaves it in place, answers that
+call `Unauthenticated` and is retried by the next one. A returned ID token replaces the stored hint
 only after signature validation and the same-subject check; an omitted ID token
 keeps the previous hint.
 Refresh never extends the absolute browser-session lifetime. An access token
@@ -1656,6 +1660,12 @@ bearer token or an API key, reach for
 [the two that ship](#the-authenticators-that-ship) — this one is what a scheme
 against a user directory, a session store or an ingress's mTLS headers looks
 like.
+
+A hand-written scheme that reads a **cookie** says so with `cookie: true`,
+beside `inject`. That is what turns the [`csrf`](#csrf) default on — the same
+flag `sessionAuthenticator` sets — and a scheme that omits it is served
+cross-site state changes carrying its cookie unless `csrf: true` is pinned on
+`HttpModule`.
 
 `Unauthenticated` is a `TaggedError` with an **empty payload**: the starter
 surfaces no reason, so a field would be write-only. Forwarding a reason would

@@ -24,7 +24,7 @@ import {
   type Result,
 } from "unthrown";
 
-import { systemClock, type Clock } from "./clock.js";
+import { heldOpen, systemClock, type Clock } from "./clock.js";
 import { drainApp, type DrainReport } from "./drain.js";
 import { safeSink, stderrSink, type EventSink } from "./events.js";
 import { healthMonitor } from "./health-monitor.js";
@@ -478,8 +478,8 @@ export const start = <X, E, N>(
     disposeAll();
   };
   const leaveFailed = (failure: FailureView<unknown, unknown>): void => {
-    // Reaching here past `stopping` is a shutdown defect, not a startup one.
-    if (tracker.current() !== "stopping") {
+    // Reaching here once serving is a shutdown defect, not a startup one.
+    if (tracker.current() === "building" || tracker.current() === "starting") {
       emit({ type: "startFailed", cause: failure.tag === "Err" ? failure.error : failure.cause });
     }
     runtimePublished.resolve(undefined);
@@ -505,7 +505,7 @@ export const start = <X, E, N>(
   // than as part of the race that consumes it.
   const stopAbandoned = (): AsyncResult<ExitReport, E | RuntimeStartFailed> =>
     fromSafePromise(stopping.promise).flatMap((abandoned) =>
-      clock.sleep(stopTimeoutMs, stopSettled.signal).flatMap(() =>
+      heldOpen(clock.sleep(stopTimeoutMs, stopSettled.signal)).flatMap(() =>
         // `clock.sleep` RESOLVES when its signal aborts — that is how the
         // drain's two sleeps are cut short — and a settled lifecycle aborts
         // this one. So reaching here says nothing on its own:
@@ -554,6 +554,19 @@ export const start = <X, E, N>(
       abandonedBuildReason = reason;
       abandoningBuild.resolve(reason);
     }
+  };
+
+  // A stop asked for mid-build has no second signal to end a build that never
+  // completes, so the build gets the stop's own deadline to reach `serving`.
+  // A signal stays buffered: it has that second signal, and a slow boot that
+  // drains cleanly must not be cut short by it.
+  const stop = (): void => {
+    requestShutdown("runtimeStopped");
+    const phase = tracker.current();
+    if (phase !== "building" && phase !== "starting") return;
+    void heldOpen(clock.sleep(stopTimeoutMs, stopSettled.signal)).tap(() => {
+      if (!stopSettled.signal.aborted) abandonBuild("runtimeStopped");
+    });
   };
 
   emit({ type: "building" });
@@ -642,7 +655,14 @@ export const start = <X, E, N>(
     const drained: AsyncResult<DrainReport | undefined, never> =
       reason === "signal" ? runDrain(serving) : OkAsync<DrainReport | undefined>(undefined);
 
-    return drained.flatMap((report) => {
+    // A defecting `drain` is still a shutdown: its units are aborted and the
+    // runtime stopped, and the defect rides `exited` afterwards.
+    const settled = drained.recoverDefect(() => {
+      registry.abortAll();
+      return Ok(undefined);
+    });
+
+    return settled.flatMap((report) => {
       tracker.advanceTo("stopping");
       // Arms `stopAbandoned`, the other arm of the race that settles `exited`.
       // Synchronous with the phase change, so the deadline covers the whole of
@@ -653,7 +673,10 @@ export const start = <X, E, N>(
       // No report, no `onLifecycleSettled` and no `disposeAll` here,
       // deliberately: di closes the scope after this callback returns, so the
       // stop is only half over — and its uptime with it.
-      return serving.stop().map(() => ({ reason, drain: report }));
+      return serving
+        .stop()
+        .flatMap(() => drained)
+        .map(() => ({ reason, drain: report }));
     });
   };
 
@@ -861,7 +884,7 @@ export const start = <X, E, N>(
 
   return {
     exited,
-    stop: () => requestShutdown("runtimeStopped"),
+    stop,
     requestDrain: () => requestShutdown("signal"),
     phase: tracker.current,
     ready,

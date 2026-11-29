@@ -192,6 +192,11 @@ It is on the **adapter** rather than on `mailer({ adapter })` — unlike
 recording adapter sends nowhere, so a check there would report healthy for
 free, and a probe that proves nothing reads as coverage.
 
+A relay that will not answer is reported as the fixed sentence
+`the relay did not answer`. The transport's own words name the relay's
+address, so they go to `Observers` instead (`component: "mail"`,
+`name: "health"`, the rejection as the cause).
+
 What it proves is the half of a send that is provable without sending. Whether
 a message is delivered is the provider's answer, later, through webhooks this
 port does not model — `send` means accepted.

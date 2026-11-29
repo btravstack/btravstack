@@ -223,8 +223,11 @@ describe("oidc token retention over the real login flow", () => {
     tokens.failStore();
     // WHEN a protected fragment is requested
     const page = await browser.go("/orders/1/row");
-    // THEN the encrypted cookie alone is insufficient
-    expect(page.status).toEqual(303);
+    // THEN the cookie alone is insufficient, and the caller is not sent to log in again
+    expect({ status: page.status, location: page.location }).toEqual({
+      status: 503,
+      location: null,
+    });
   }, 180_000);
   it("refuses a referenced cookie on an authenticator without token retention", async ({
     bff,

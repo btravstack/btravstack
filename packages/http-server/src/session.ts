@@ -11,7 +11,13 @@ import { Port, Provider, type AnyPort, type PortClassOf } from "@btravstack/di";
 import { CompactEncrypt, compactDecrypt } from "jose";
 import { ErrAsync, OkAsync, fromSafePromise, type AsyncResult } from "unthrown";
 
-import { HttpAuthenticator, Unauthenticated, grantOf, type Authenticator } from "./auth.js";
+import {
+  AuthenticatorUnavailable,
+  HttpAuthenticator,
+  Unauthenticated,
+  grantOf,
+  type Authenticator,
+} from "./auth.js";
 import { cookieValue } from "./cookie.js";
 import type { OidcTokensService } from "./oidc-token-store.js";
 import type { PrefixOf, ScopesOf } from "./options.js";
@@ -440,42 +446,44 @@ export const sessionAuthenticator =
       clientId: Config.pinned(options.clientId, Config.string(`${variables}_CLIENT_ID`)),
     });
 
-    return {
-      ...HttpAuthenticator<P, Scopes[number]>()({
-        inject: {
-          codec: SessionCodec,
-          env: Env,
-          ...(options.tokens === undefined ? {} : { tokens: options.tokens }),
-        },
-        make: ({ codec, env, tokens: injectedTokens }) => {
-          const tokens = injectedTokens as OidcTokensService | undefined;
-          return Config.parse(
-            "HttpSessionScheme",
-            schema,
-          )(env).map(({ issuer, clientId }) => (headers) => {
-            const cookie = cookieValue(headers.cookie, SESSION_COOKIE);
-            const current =
-              tokens === undefined
-                ? codec
-                    .unseal(cookie)
-                    .map((session) => (session?.tokenRef === undefined ? session : undefined))
-                : tokens
-                    .session(cookie)
-                    .recoverErrCases((matcher) =>
-                      matcher.with({ _tag: "OidcTokenStoreUnavailable" }, () => undefined),
-                    );
-            return current.flatMap((session) => {
-              if (session?.iss !== issuer || session.clientId !== clientId)
-                return ErrAsync(new Unauthenticated());
-              const principal = principalOf(session);
-              if (principal === undefined) return ErrAsync(new Unauthenticated());
-              return OkAsync(grantOf(principal, vocabulary, session.scopes) as never);
-            });
+    // Cast for the needs alone: over a generic prefix the schema's own needs
+    // type cannot resolve, so the annotation states the two variables.
+    return HttpAuthenticator<P, Scopes[number]>()({
+      cookie: true,
+      inject: {
+        codec: SessionCodec,
+        env: Env,
+        ...(options.tokens === undefined ? {} : { tokens: options.tokens }),
+      },
+      make: ({ codec, env, tokens: injectedTokens }) => {
+        const tokens = injectedTokens as OidcTokensService | undefined;
+        return Config.parse(
+          "HttpSessionScheme",
+          schema,
+        )(env).map(({ issuer, clientId }) => (headers) => {
+          const cookie = cookieValue(headers.cookie, SESSION_COOKIE);
+          const current =
+            tokens === undefined
+              ? codec
+                  .unseal(cookie)
+                  .map((session) => (session?.tokenRef === undefined ? session : undefined))
+              : // A store that cannot answer is not a caller with no session.
+                tokens
+                  .session(cookie)
+                  .mapErrCases((matcher) =>
+                    matcher.with(
+                      { _tag: "OidcTokenStoreUnavailable" },
+                      () => new AuthenticatorUnavailable(),
+                    ),
+                  );
+          return current.flatMap((session) => {
+            if (session?.iss !== issuer || session.clientId !== clientId)
+              return ErrAsync(new Unauthenticated());
+            const principal = principalOf(session);
+            if (principal === undefined) return ErrAsync(new Unauthenticated());
+            return OkAsync(grantOf(principal, vocabulary, session.scopes) as never);
           });
-        },
-      }),
-      cookie: true as const,
-      // Cast for the needs alone: over a generic prefix the schema's own needs
-      // type cannot resolve, so the annotation states the two variables.
-    } as never;
+        });
+      },
+    }) as never;
   };

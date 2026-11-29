@@ -5,6 +5,15 @@ the application declares, over a native Temporal connection opened and closed
 with the module scope. Import `temporalClient(port)` where the client is used;
 the application names the port, so a process can hold several clients.
 
+```sh
+pnpm add @btravstack/temporal-client @btravstack/core @btravstack/config \
+  @btravstack/di @temporal-contract/client @temporal-contract/contract \
+  @temporalio/client @temporalio/common unthrown
+```
+
+All of them are peer dependencies. Node `>=22.22`. This package is ESM-only,
+as its `@temporal-contract/client` peer is.
+
 <!-- doctest: isolate
 import { Port } from "@btravstack/di";
 import type { TypedClient } from "@temporal-contract/client";
