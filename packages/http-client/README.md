@@ -4,8 +4,12 @@ Policy-bound outbound HTTPS: application-approved exact origins, connection-time
 DNS destination checks, verified TLS, refused redirects, bounded complete bodies,
 a whole-operation deadline and caller cancellation, all through `Result`.
 
-Install with `@btravstack/core`, `@btravstack/di` and `unthrown` as peers. Requires
-Node >=22 and `moduleResolution: node16` or `nodenext`.
+```sh
+pnpm add @btravstack/http-client @btravstack/core @btravstack/di unthrown
+```
+
+Every dependency is a peer. Requires Node >=22 and `moduleResolution: node16`
+or `nodenext`.
 
 The application provides a policy port to `httpClient(policyPort)`, and injects
 `HttpClient`. `createHttpClient(policy)` builds the same capability without DI;
