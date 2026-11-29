@@ -84,6 +84,17 @@ describe("pageRequestOf", () => {
     expect(parsed).toMatchObject({ success: true, data: { limit: 5 } });
   });
 
+  it("serves the ceiling when it sits under the stock default", () => {
+    // GIVEN a listing whose ceiling is lower than the default nobody chose
+    const schema = pageRequestOf({}, { maxLimit: 10 });
+
+    // WHEN a caller names no limit
+    const parsed = schema.safeParse({});
+
+    // THEN it gets the ceiling, not a refusal over a limit it never sent
+    expect(parsed).toMatchObject({ success: true, data: { limit: 10 } });
+  });
+
   it("holds the ceiling a listing asked for", () => {
     // GIVEN the same listing
     const schema = pageRequestOf({}, { defaultLimit: 5, maxLimit: 10 });
