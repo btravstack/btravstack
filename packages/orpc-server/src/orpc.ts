@@ -478,10 +478,16 @@ export const routerFor =
                       ),
                     ],
                   ];
+                // On the PARENT, then down to the leaf: oRPC runs a router-level
+                // middleware before the contract's input schemas and a leaf-level
+                // one after them, and a refused caller is owed its 401 before
+                // anything reads the body it sent.
                 const guarded =
                   effective === undefined
                     ? target
-                    : target.use(principalMiddleware(effective, authenticated));
+                    : ((implementer as ChainableImplementer).use(
+                        principalMiddleware(effective, authenticated),
+                      )[key] as ChainableImplementer);
                 return [
                   [
                     key,

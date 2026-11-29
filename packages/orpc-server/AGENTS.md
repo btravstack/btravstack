@@ -21,6 +21,15 @@ back to `500` without a local status and is still a refusal. The operation
 has the same shape as `graphql-server`'s masked defect. `Observers` comes from
 `httpServer()`'s `noObserverMember`, so no root gains wiring.
 
+**Authentication runs before the contract's input schemas.** oRPC validates
+ahead of a middleware attached to a procedure and after one attached to a
+router, so the principal middleware is attached to the leaf's PARENT implementer
+and the leaf read off it. Attached to the leaf, a refused caller sending a
+malformed body was answered `400` with the schema's issues, and every
+refinement ran for callers nobody had identified (`auth.spec.ts` → _"refuses a
+rejected caller before it validates what they sent"_). The unit scope stays on
+the leaf: it forks after the input is known to be valid.
+
 **The Result bridge supports both `@unthrown/orpc` 0.2 and 0.4.2.** The peer
 range retains the older line for existing consumers, while the catalog checks
 the released 0.4.2 fixes with unthrown 5.12.1 and oRPC beta.44. The strict

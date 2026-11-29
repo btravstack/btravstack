@@ -13,6 +13,7 @@ import { principalMiddleware } from "@btravstack/orpc-server/internal";
 import { oc, type as ocType } from "@orpc/contract";
 import { ErrAsync, OkAsync } from "unthrown";
 import { describe, expect } from "vitest";
+import { z } from "zod";
 
 describe("an authenticated procedure", () => {
   it("challenges a Bearer scope refusal through the oRPC answerer", async ({
@@ -190,6 +191,39 @@ describe("an authenticated procedure", () => {
       message: expect.not.stringContaining("not the good token"),
       ran: 0,
     });
+  });
+
+  it("refuses a rejected caller before it validates what they sent", async ({
+    boot,
+    resourceCall,
+  }) => {
+    // GIVEN a protected procedure whose contract requires an `id`
+    const api = defineHttp({
+      authenticators: {
+        user: HttpAuthenticator<{}>()({
+          bearer: true,
+          inject: {},
+          sync: () => () => ErrAsync(new Unauthenticated()),
+        }),
+      },
+    });
+    const router = api.OrpcRouter({
+      whoami: authenticated({ user: [] })(
+        oc.input(z.object({ id: z.string() })).output(ocType<string>()),
+      ),
+    })({ inject: {}, sync: () => ({ whoami: () => OkAsync("never") }) });
+    const app = boot(HttpModule("AuthBeforeInput")({ router, port: 0, hostname: "127.0.0.1" }));
+    const info = (await app.runtimeInfo()).get();
+
+    // WHEN an unknown caller sends a body the contract refuses too
+    const response = await resourceCall(info!.port)("/rpc/whoami", undefined, undefined, {
+      method: "POST",
+      body: '{"json":{}}',
+      headers: { "content-type": "application/json", authorization: "Bearer nobody" },
+    });
+
+    // THEN the answer is about the credential, not about the input's shape
+    expect(response.status).toBe(401);
   });
 
   it("collapses an authenticator's own defect to a 500, not a 401", async ({ rpcAuthed }) => {
