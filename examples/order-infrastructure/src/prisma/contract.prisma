@@ -111,6 +111,10 @@ namespace orders {
     occurredAt  TimestamptzString  @default(now())
     publishedAt TimestamptzString?
 
+    // What the relay reads on every poll: one tenant's pending rows, in id
+    // order. Partial, so it stays the size of the backlog rather than of the
+    // table.
+    @@index([tenantId, id], where: sql`"publishedAt" IS NULL`, name: "outboxMessage_pending")
     @@rls
     @@map("outboxMessage")
   }

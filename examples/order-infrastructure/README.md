@@ -59,6 +59,12 @@ pnpm turbo run db:migrate
 suites take, so the app cannot start against an unmigrated one. The application never migrates itself at boot —
 that belongs to the deploy step, not the process.
 
+The outbox table carries a partial index on `("tenantId", id) WHERE
+"publishedAt" IS NULL` — what the relay reads on every poll, sized by the
+backlog rather than by the table. Published rows are kept here, because the
+specs read them back; a deployment sets `OUTBOX_RETAIN_MS` so the relay
+deletes them, or the table only grows.
+
 ### Authoring one: plan, review, apply, and move the ref
 
 ```bash
