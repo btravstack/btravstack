@@ -61,6 +61,15 @@ froze objects the caller still owned, so their next write threw. Only the
 declaration knows which values were passed through, so that is where the
 decision is made.
 
+A `z.unknown()` or `z.any()` field hands back the caller's reference too, but
+it holds plain data, and the entity still owes that data frozen. So it is
+**copied**: the entity stores a canonical copy, frozen at every depth, and the
+object you passed in is never frozen or changed — its `undefined` keys included.
+The field is therefore not the object you passed (`entity.meta !== payload`),
+where a `z.custom` field is. An `update` that leaves the field alone keeps the
+same stored copy. A `Map`, a `Set` or a class instance nested inside an opaque
+value is still shared by reference and left alone, as it is everywhere else.
+
 `Object.freeze(this)` is **not** used and cannot be: a class body's field
 initialisers run after `super()` returns, so the instance itself must stay
 extensible.
