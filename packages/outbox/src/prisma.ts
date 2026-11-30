@@ -1,6 +1,7 @@
-import { fromSafePromise } from "unthrown";
+import { OkAsync, fromSafePromise, type AsyncResult } from "unthrown";
 
 import type { OutboxMessage, OutboxStoreService } from "./outbox.js";
+import type { OutboxTenantsService, OutboxTenantsUnavailable } from "./tenants.js";
 
 /**
  * The little of a Prisma 8 client this store needs: the raw lane to build its
@@ -250,4 +251,49 @@ export const prismaOutboxStore = <Tx>(
         if (published.length > 0) await tx.query(mark(published));
       }),
   };
+};
+
+/**
+ * One page of tenant ids after `after`, in the listing's own order, empty
+ * once there are no more — `@btravstack/prisma/rls`'s `tenantListing(…).list`,
+ * named structurally so this entry point needs no peer on that package.
+ */
+export type TenantPage<Db> = (
+  db: Db,
+  after?: string,
+) => AsyncResult<readonly string[], OutboxTenantsUnavailable>;
+
+/**
+ * The relay's tenants, read from the database through a tenant-id-only
+ * listing: every page of `list`, resumed after each page's last id until one
+ * comes back empty.
+ *
+ * ```ts
+ * Provider(OutboxTenants)({
+ *   inject: { db: Database },
+ *   sync: ({ db }) => prismaOutboxTenants(db, listing.list),
+ * });
+ * ```
+ *
+ * **The role the relay connects as needs nothing beyond what the listing's
+ * migration grants** — `EXECUTE` on its function — on top of what relaying the
+ * table already takes: no `BYPASSRLS`, and no read of another tenant's rows.
+ *
+ * **Which table the listing reads decides what can be stranded.** Over the
+ * outbox table, a tenant is listed for as long as it has a row there, so none
+ * with a pending fact is ever missing. Over the application's own tenant
+ * table, the listing is one row per tenant and cheaper, and a tenant removed
+ * from it while a fact is pending is served only by the relays that already
+ * knew it.
+ */
+export const prismaOutboxTenants = <Db>(db: Db, list: TenantPage<Db>): OutboxTenantsService => {
+  const from = (
+    after: string | undefined,
+    found: readonly string[],
+  ): AsyncResult<readonly string[], OutboxTenantsUnavailable> =>
+    list(db, after).flatMap((page) => {
+      const last = page.at(-1);
+      return last === undefined ? OkAsync(found) : from(last, [...found, ...page]);
+    });
+  return { list: () => from(undefined, []) };
 };

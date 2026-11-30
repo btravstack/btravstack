@@ -29,6 +29,7 @@ import {
   OutboxRuntime,
   OutboxStore,
   memoryOutboxStore,
+  configuredOutboxTenants,
   outbox,
   outboxRuntime,
 } from "@btravstack/outbox";
@@ -119,8 +120,11 @@ export class ConsumerAccount extends Entity("ConsumerAccount")({
 //    as a slice: the shape whose type reaches `outbox()`'s unexported config
 //    and relay ports.
 export const RelaySlice = Module("RelaySlice")({
-  imports: [outbox({ tenants: ["acme"] })],
-  provides: [Provider(OutboxPublisher)({ inject: {}, value: { publish: () => OkAsync() } })],
+  imports: [outbox()],
+  provides: [
+    Provider(OutboxPublisher)({ inject: {}, value: { publish: () => OkAsync() } }),
+    configuredOutboxTenants({ tenants: ["acme"] }),
+  ],
   exports: [OutboxPublisher],
 });
 
@@ -136,10 +140,11 @@ export const consumerMcp = mcp(defineAuth(), {
 });
 
 export const StandaloneRelay = Module("StandaloneRelay")({
-  imports: [outboxRuntime({ tenants: ["acme"] })],
+  imports: [outboxRuntime()],
   provides: [
     Provider(OutboxStore)({ inject: {}, value: memoryOutboxStore() }),
     Provider(OutboxPublisher)({ inject: {}, value: { publish: () => OkAsync() } }),
+    configuredOutboxTenants({ tenants: ["acme"] }),
   ],
   exports: [OutboxRuntime, HealthChecks],
 });

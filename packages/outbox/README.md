@@ -2,8 +2,8 @@
 
 > The transactional outbox relay for [`@btravstack/core`](../core): a poll loop
 > that publishes committed facts in outbox order, a per-tenant
-> claim so replicas take turns rather than race for the same rows, and a Prisma
-> 8 store.
+> claim so replicas take turns rather than race for the same rows, a tenant
+> source it asks again as tenants come and go, and a Prisma 8 store.
 
 📖 **[Documentation](https://btravstack.github.io/btravstack/reference/outbox)** ·
 [API Reference](https://btravstack.github.io/btravstack/api/outbox/)
@@ -41,10 +41,15 @@ declare const OrderPersistenceModule: Module<OrderDatabase, never, never>;
 
 The application writes its outbox row in the same transaction as the row it
 describes — that stays its own. What it provides the relay is where the table
-is, and what publishing a row means:
+is, what publishing a row means, and whose facts to relay:
 
 ```ts
-import { OutboxPublisher, OutboxStore, outbox } from "@btravstack/outbox";
+import {
+  OutboxPublisher,
+  OutboxStore,
+  configuredOutboxTenants,
+  outbox,
+} from "@btravstack/outbox";
 import { prismaOutboxStore } from "@btravstack/outbox/prisma";
 
 const store = Provider(OutboxStore)({
@@ -67,10 +72,25 @@ const publisher = Provider(OutboxPublisher)({
 
 export const Relay = Module("Relay")({
   imports: [OrderPersistenceModule, BrokerModule, outbox()],
-  provides: [store, publisher],
+  // The tenants `OUTBOX_TENANTS` names; a root that provides no
+  // `OutboxTenants` does not compile.
+  provides: [store, publisher, configuredOutboxTenants()],
   exports: [],
 });
 ```
+
+## Tenants created at run time
+
+`configuredOutboxTenants()` fixes the set at boot. An application whose tenants
+are created while it runs answers the same `OutboxTenants` port from the
+database, with `@btravstack/outbox/prisma`'s `prismaOutboxTenants` over a
+[`tenantListing`](https://btravstack.github.io/btravstack/reference/prisma#list-tenants-without-cross-tenant-row-access)
+— a tenant-id-only query whose `EXECUTE` grant is the one privilege the relay's
+role gains. The relay asks again every `OUTBOX_TENANTS_REFRESH_MS`: a new
+tenant is served without a rollout, one that has gone is served until its
+outbox has drained, and a source that fails stops nothing already known.
+[Serve tenants created at run time](https://btravstack.github.io/btravstack/how-to/publish-a-message#serve-tenants-created-at-run-time)
+is the walk-through.
 
 ## A standalone relay process
 
@@ -87,16 +107,17 @@ worker process.
 
 ## Options
 
-| Option               | Where                         | What it is                                                                   |
-| -------------------- | ----------------------------- | ---------------------------------------------------------------------------- |
-| `OUTBOX_TENANTS`     | environment, or `tenants`     | the tenants this relay serves, comma-separated — required                    |
-| `OUTBOX_POLL_MS`     | environment, or `pollMs`      | the idle sleep between sweeps (default `200`)                                |
-| `OUTBOX_MAX_LAG_MS`  | environment, or `maxLagMs`    | the oldest pending age the `outbox` health check tolerates (default 60 s)    |
-| `OUTBOX_RETAIN_MS`   | environment, or `retainMs`    | how long a published row is kept before the relay deletes it (default: kept) |
-| `OUTBOX_CONCURRENCY` | environment, or `concurrency` | how many tenants claim or prune, each on a pooled connection, at once (`4`)  |
-| `schema`, `table`    | `prismaOutboxStore(db, {…})`  | where the model lives (default `public`, `outboxMessage`)                    |
-| `columns`            | `prismaOutboxStore(db, {…})`  | the physical column names, for a model mapped with `@map`                    |
-| `tenantSetting`      | `prismaOutboxStore(db, {…})`  | the setting each tenant's reads are pinned to, for `@@rls` (`app.tenant_id`) |
+| Option                      | Where                                                 | What it is                                                                   |
+| --------------------------- | ----------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `OUTBOX_TENANTS`            | environment, or `configuredOutboxTenants`'s `tenants` | the tenants the relay serves, comma-separated — required                     |
+| `OUTBOX_TENANTS_REFRESH_MS` | environment, or `tenantsRefreshMs`                    | how long before the relay asks its tenant source again (default 10 s)        |
+| `OUTBOX_POLL_MS`            | environment, or `pollMs`                              | the idle sleep between sweeps (default `200`)                                |
+| `OUTBOX_MAX_LAG_MS`         | environment, or `maxLagMs`                            | the oldest pending age the `outbox` health check tolerates (default 60 s)    |
+| `OUTBOX_RETAIN_MS`          | environment, or `retainMs`                            | how long a published row is kept before the relay deletes it (default: kept) |
+| `OUTBOX_CONCURRENCY`        | environment, or `concurrency`                         | how many tenants claim or prune, each on a pooled connection, at once (`4`)  |
+| `schema`, `table`           | `prismaOutboxStore(db, {…})`                          | where the model lives (default `public`, `outboxMessage`)                    |
+| `columns`                   | `prismaOutboxStore(db, {…})`                          | the physical column names, for a model mapped with `@map`                    |
+| `tenantSetting`             | `prismaOutboxStore(db, {…})`                          | the setting each tenant's reads are pinned to, for `@@rls` (`app.tenant_id`) |
 
 The full table — defaults, semantics, the table's PSL and the reasoning — lives
 on [the reference page](https://btravstack.github.io/btravstack/reference/outbox),
