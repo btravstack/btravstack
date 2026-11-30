@@ -326,7 +326,11 @@ commit is decided, or the helper is a trap.
   `RUNTIME.TRANSACTION_ROLLBACK_FAILED`, the starter's rejection as its
   `cause`, having given the connection up. The identity test does not match,
   so the caller gets that defect rather than a refusal Prisma could not undo
-  cleanly.
+  cleanly. That holds on both trains when `ROLLBACK` itself fails. When
+  `rollback()` rejects after the driver's `ROLLBACK` succeeded, the trains
+  differ: the floor train wraps it the same way, while the default train logs
+  that error and rethrows the callback's rejection. The caller then gets the
+  refusal, which is right: the database did roll back.
 - **The work's defect is not qualified a second time.** It comes back as this
   call's defect with the work's own cause. A cause carrying `23505` that the
   work already declared a defect stays one; passing it through `qualify` would

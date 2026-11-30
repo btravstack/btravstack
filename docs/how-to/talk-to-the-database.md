@@ -206,7 +206,8 @@ and `remove` still address `(tenantId, orderId)`.
 
 **The same transaction is the write's commit boundary.** A work that answers
 an `Err` or a defect is rolled back, so a use case that refuses after its
-first write leaves nothing behind and throws nothing; only `Ok` commits.
+first write leaves nothing behind and throws nothing; an `Ok` or a plain
+value commits.
 [The reference page](/reference/prisma#a-failure-the-work-answers-rolls-back)
 has the table of what each answer does.
 

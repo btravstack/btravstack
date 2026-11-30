@@ -739,7 +739,7 @@ ordinary migration operations. What the starter still owns is the pin —
 characteristics are established before that first query on the boot-probed
 client, so related reads can share a consistent snapshot. A work that answers
 an `Err` or a defect rolls that transaction back and gets its own `Result`
-back untouched; only `Ok` commits, with no option otherwise. Two halves stay the deployment's and both
+back untouched; an `Ok` or a plain value commits, and no option changes that. Two halves stay the deployment's and both
 fail quietly: Prisma 8 authors no `GRANT`s, and it cannot express `FORCE ROW
 LEVEL SECURITY`, so a deployment must connect as a role that is neither the
 table's owner nor a superuser. `packages/prisma/AGENTS.md` carries both.
