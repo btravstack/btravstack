@@ -278,9 +278,9 @@ export const prismaOrderRepository = (
      * It emits a **tombstone** — an event with no payload — in the same
      * transaction, because "the row went but the news did not" is the failure
      * the outbox exists to make impossible. Nothing is written when there was
-     * nothing to delete: the `Err` is returned before the insert, which rolls
-     * the transaction back, so a re-run of `cancelPlacement` cannot append a
-     * second tombstone.
+     * nothing to delete: the work answers the `Err` itself, and a pinned
+     * transaction whose work answers one is rolled back, so a re-run of
+     * `cancelPlacement` cannot append a second tombstone.
      *
      * `operation` and `placedBefore` ride the SAME delete statement,
      * so a compensation matches only its own operation's placement, and
@@ -299,16 +299,14 @@ export const prismaOrderRepository = (
             ? named
             : named.where((row) => row.placedAt.lt(placedBefore.toISOString()))
         ).delete();
-        if (deleted === null) return false;
+        if (deleted === null) return Err(new OrderNotFound({ id: id as OrderId }));
         await tx.orm.orders.OutboxMessage.create({
           tenantId,
           kind: "order",
           subjectId: id,
           payload: orderPayload(deleted, null),
         });
-        return true;
-      }).flatMap((removed) =>
-        removed ? Ok(undefined) : Err(new OrderNotFound({ id: id as OrderId })),
-      ),
+        return Ok(undefined);
+      }).flatMap((removed) => removed),
   };
 };

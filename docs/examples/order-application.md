@@ -348,9 +348,9 @@ the duplicate.
 **tombstone** — an outbox row with a `null` payload — in one transaction, so a
 subscriber that learned an order exists also learns it is gone. Prisma 8
 answers `null` for a delete that matched nothing rather than throwing, so
-"there was nothing to remove" is a branch that returns the domain's
-`OrderNotFound` before the tombstone is written, which rolls the transaction
-back. The read side is not this application's at all: `OrderPersistenceModule`
+"there was nothing to remove" is a branch that answers the domain's
+`OrderNotFound` from inside the pinned work, before the tombstone is written:
+`tenantPinned` rolls back a transaction whose work answers an `Err`. The read side is not this application's at all: `OrderPersistenceModule`
 provides [`@btravstack/outbox`](/reference/outbox)'s `OutboxStore` over the
 table, `prismaOutboxStore(db, { schema: "orders" })`, which claims a tenant's
 rows in `id` order under a per-tenant lock, so replicas take turns on a tenant
