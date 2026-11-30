@@ -11,6 +11,7 @@
     "./localstack": "./src/localstack.ts",
     "./lock": "./src/lock.ts",
     "./mailpit": "./src/mailpit.ts",
+    "./openbao": "./src/openbao.ts",
     "./ory": "./src/ory.ts",
     "./ory-login": "./src/ory-login.ts",
     "./rabbitmq": "./src/rabbitmq.ts",

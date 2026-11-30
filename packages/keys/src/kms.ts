@@ -1,5 +1,3 @@
-import { webcrypto } from "node:crypto";
-
 import {
   DecryptCommand,
   DescribeKeyCommand,
@@ -15,38 +13,15 @@ import {
   type ConfigInvalid,
   type EnvReading,
 } from "@btravstack/config";
-import {
-  Observers,
-  noObserverMember,
-  observed,
-  Clock,
-  type ClockService,
-  type Operation,
-  type Settle,
-  type Settled,
-} from "@btravstack/core";
+import { Observers, noObserverMember, Clock } from "@btravstack/core";
 import { Module, Port, Provider, type Scope, type ServiceOf } from "@btravstack/di";
-import {
-  Err,
-  Ok,
-  OkAsync,
-  P,
-  fromPromise,
-  fromSafePromise,
-  type AsyncResult,
-  type FailureView,
-} from "unthrown";
+import { Err, Ok, P, fromPromise, type AsyncResult } from "unthrown";
 
-import {
-  EnvelopeKeys,
-  KeyErased,
-  KeysUnavailable,
-  type EnvelopeKeysService,
-  type KeyGeneration,
-} from "./keys.js";
+import { cacheTtl, envelopeKeys, type KeyService } from "./envelope.js";
+import { EnvelopeKeys, KeyErased, KeysUnavailable } from "./keys.js";
 
 /** What the graph bound from the environment for the KMS adapter. */
-class KeysConfig extends Port("KeysConfig")<{
+class KmsKeysConfig extends Port("KmsKeysConfig")<{
   readonly region: string;
   readonly aliasPrefix: string;
   readonly endpoint: string | undefined;
@@ -132,15 +107,12 @@ export const kmsKeys = (
     needs: [Env, Clock],
     provides: [
       noObserverMember,
-      Config.provider(KeysConfig)(
+      Config.provider(KmsKeysConfig)(
         Config.object({
           region: Config.string("KEYS_KMS_REGION"),
           aliasPrefix: Config.string("KEYS_KMS_ALIAS_PREFIX"),
           endpoint: Config.pinned(options.endpoint, optionalUrl("KEYS_KMS_ENDPOINT")),
-          cacheTtlMs: Config.pinned(
-            options.cacheTtlMs,
-            Config.integer("KEYS_CACHE_TTL_MS", { default: 300_000, min: 0 }),
-          ),
+          cacheTtlMs: cacheTtl(options.cacheTtlMs),
           pendingWindowDays: Config.pinned(
             options.pendingWindowDays,
             Config.integer("KEYS_KMS_PENDING_WINDOW_DAYS", { default: 30, min: 7, max: 30 }),
@@ -148,7 +120,7 @@ export const kmsKeys = (
         }),
       ),
       Provider(KmsConnection)({
-        inject: { config: KeysConfig },
+        inject: { config: KmsKeysConfig },
         acquire: ({ config }) =>
           Ok(
             new KMSClient({
@@ -159,16 +131,18 @@ export const kmsKeys = (
         release: (client) => client.destroy(),
       }),
       Provider(EnvelopeKeys)({
-        inject: { config: KeysConfig, client: KmsConnection, observers: Observers, clock: Clock },
+        inject: {
+          config: KmsKeysConfig,
+          client: KmsConnection,
+          observers: Observers,
+          clock: Clock,
+        },
         sync: ({ config, client, observers, clock }) =>
-          kmsEnvelopeKeys(client, config, observers, clock),
+          envelopeKeys(kmsKeyService(client, config), config.cacheTtlMs, observers, clock),
       }),
     ],
     exports: [EnvelopeKeys],
   });
-
-type Observer = (operation: Operation) => Settle;
-type Unwrapping = AsyncResult<webcrypto.CryptoKey, KeyErased | KeysUnavailable>;
 
 /** The KMS errors that mean the generation will never be unwrapped again, and the reason each one gives. */
 const ERASED = new Map<unknown, KeyErased["reason"]>([
@@ -183,46 +157,8 @@ const GONE = new Set<unknown>(["NotFoundException", "KMSInvalidStateException"])
 
 const nameOf = (cause: unknown): unknown => (Object(cause) as { readonly name?: unknown }).name;
 
-const kmsEnvelopeKeys = (
-  client: KMSClient,
-  config: ServiceOf<KeysConfig>,
-  observers: readonly Observer[],
-  clock: ClockService,
-): EnvelopeKeysService => {
-  const cached = new Map<
-    string,
-    {
-      readonly owner: string;
-      readonly root: webcrypto.CryptoKey;
-      readonly keptAt: Temporal.Instant;
-    }
-  >();
-  const fresh = (keptAt: Temporal.Instant): boolean =>
-    clock.now().since(keptAt).total("milliseconds") < config.cacheTtlMs;
-  const inFlight = new Map<string, Unwrapping>();
-
+const kmsKeyService = (client: KMSClient, config: ServiceOf<KmsKeysConfig>): KeyService => {
   const aliasOf = (owner: string): string => `${config.aliasPrefix}${owner}`;
-
-  const through = <T, E extends KeyErased | KeysUnavailable>(
-    name: KeysUnavailable["operation"],
-    owner: string,
-    keyId: string | undefined,
-    call: () => AsyncResult<T, E>,
-  ): AsyncResult<T, E> =>
-    observed(
-      observers,
-      {
-        component: "keys",
-        name,
-        attributes: { operation: name },
-        details: {
-          "btravstack.keys.owner": owner,
-          ...(keyId === undefined ? {} : { "btravstack.keys.key_id": keyId }),
-        },
-      },
-      call,
-      { ok: () => ({ outcome: "ok", attributes: { result: "ok" } }), failure: settled },
-    );
 
   const request = <T>(
     operation: KeysUnavailable["operation"],
@@ -236,63 +172,32 @@ const kmsEnvelopeKeys = (
         : new KeyErased({ owner: generation.owner, keyId: generation.keyId, reason });
     });
 
-  const unwrap = (entry: string, generation: KeyGeneration): Unwrapping => {
-    const { owner, keyId } = generation;
-    const unwrapping = through("unwrap", owner, keyId, () =>
-      request("unwrap", generation, () =>
+  return {
+    unwrap: (generation) =>
+      request(
+        "unwrap",
+        generation,
+        () =>
+          client.send(
+            new DecryptCommand({
+              CiphertextBlob: generation.wrapped,
+              KeyId: aliasOf(generation.owner),
+              EncryptionContext: { owner: generation.owner, keyId: generation.keyId },
+            }),
+          ),
+        // Always set by `Decrypt`; were it missing, `importKey` would reject, a defect.
+      ).map(({ Plaintext }) => Plaintext as Uint8Array<ArrayBuffer>),
+
+    wrap: (owner, keyId) =>
+      request("provision", { owner, keyId }, () =>
         client.send(
-          new DecryptCommand({
-            CiphertextBlob: generation.wrapped,
+          new GenerateDataKeyWithoutPlaintextCommand({
             KeyId: aliasOf(owner),
+            KeySpec: "AES_256",
             EncryptionContext: { owner, keyId },
           }),
         ),
-      ).flatMap(({ Plaintext }) => {
-        // Always set by `Decrypt`; were it missing, `importKey` would reject, a defect.
-        const plaintext = Plaintext as Uint8Array<ArrayBuffer>;
-        return fromSafePromise(
-          webcrypto.subtle
-            .importKey("raw", plaintext, "HKDF", false, ["deriveKey", "deriveBits"])
-            .finally(() => plaintext.fill(0)),
-        );
-      }),
-    )
-      .tap((root) => {
-        inFlight.delete(entry);
-        for (const [key, kept] of cached) if (!fresh(kept.keptAt)) cached.delete(key);
-        cached.set(entry, { owner, root, keptAt: clock.now() });
-      })
-      .tapFailure(() => inFlight.delete(entry));
-    inFlight.set(entry, unwrapping);
-    return unwrapping;
-  };
-
-  return {
-    rootKey: (generation) => {
-      // The blob too: provisioning one key id twice makes two generations, never one.
-      const entry = JSON.stringify([
-        generation.owner,
-        generation.keyId,
-        Buffer.from(generation.wrapped).toString("base64"),
-      ]);
-      const hit = cached.get(entry);
-      if (hit !== undefined && fresh(hit.keptAt)) return OkAsync(hit.root);
-      cached.delete(entry);
-      return inFlight.get(entry) ?? unwrap(entry, generation);
-    },
-
-    provision: (owner, keyId) =>
-      through("provision", owner, keyId, () =>
-        request("provision", { owner, keyId }, () =>
-          client.send(
-            new GenerateDataKeyWithoutPlaintextCommand({
-              KeyId: aliasOf(owner),
-              KeySpec: "AES_256",
-              EncryptionContext: { owner, keyId },
-            }),
-          ),
-        ).map(({ CiphertextBlob }) => ({ owner, keyId, wrapped: CiphertextBlob as Uint8Array })),
-      ),
+      ).map(({ CiphertextBlob }) => CiphertextBlob as Uint8Array),
 
     erase: (owner) => {
       // A missing alias, or a key already pending deletion: nothing is left to erase.
@@ -300,44 +205,25 @@ const kmsEnvelopeKeys = (
         GONE.has(nameOf(cause))
           ? ("gone" as const)
           : new KeysUnavailable({ operation: "erase", owner, cause });
-      return through("erase", owner, undefined, () =>
-        // `ScheduleKeyDeletion` takes a key id, never an alias.
-        fromPromise(client.send(new DescribeKeyCommand({ KeyId: aliasOf(owner) })), erasing)
-          .flatMap(({ KeyMetadata }) =>
-            fromPromise(
-              client.send(
-                new ScheduleKeyDeletionCommand({
-                  KeyId: (KeyMetadata as KeyMetadata).KeyId,
-                  PendingWindowInDays: config.pendingWindowDays,
-                }),
-              ),
-              erasing,
+      // `ScheduleKeyDeletion` takes a key id, never an alias.
+      return fromPromise(client.send(new DescribeKeyCommand({ KeyId: aliasOf(owner) })), erasing)
+        .flatMap(({ KeyMetadata }) =>
+          fromPromise(
+            client.send(
+              new ScheduleKeyDeletionCommand({
+                KeyId: (KeyMetadata as KeyMetadata).KeyId,
+                PendingWindowInDays: config.pendingWindowDays,
+              }),
             ),
-          )
-          .map((): void => undefined)
-          .flatMapErrCases((matcher) =>
-            matcher
-              .with("gone", () => Ok<void>(undefined))
-              .with(P.tag("KeysUnavailable"), (unavailable) => Err(unavailable)),
+            erasing,
           ),
-      ).tap(() => {
-        for (const [key, kept] of cached) if (kept.owner === owner) cached.delete(key);
-      });
+        )
+        .map((): void => undefined)
+        .flatMapErrCases((matcher) =>
+          matcher
+            .with("gone", () => Ok<void>(undefined))
+            .with(P.tag("KeysUnavailable"), (unavailable) => Err(unavailable)),
+        );
     },
   };
 };
-
-/**
- * **An erased generation settles `ok` with `result: "erased"`, not `error`.**
- * Asking for a key that was erased is the answer erasure exists to give, so
- * it is counted rather than written as a fault line; `KeysUnavailable` is
- * what pages somebody.
- */
-const settled = <T>(failure: FailureView<KeyErased | KeysUnavailable, T>): Settled =>
-  failure.tag === "Err" && failure.error._tag === "KeyErased"
-    ? { outcome: "ok", attributes: { result: "erased", reason: failure.error.reason } }
-    : {
-        outcome: "error",
-        attributes: { result: "error" },
-        cause: failure.tag === "Err" ? failure.error : failure.cause,
-      };
