@@ -347,19 +347,18 @@ at all. A statement timeout cancels with SQLSTATE `57014` and a lock timeout
 with `55P03`, neither of which `tryQuery` models, so both reach the defect
 channel; an idle-in-transaction timeout ends the session itself.
 
-**The pool's size is a pool you build.** Prisma 8 forwards only
-`poolOptions.connectionTimeoutMillis` and `idleTimeoutMillis`; for `max`, or
-anything else `pg.Pool` takes, construct one in the `client` arrow from the URL
-the starter bound and pass it as `pg` — `Pool` from the `pg` package, which you
-install beside `@prisma/orm-postgres`:
+**The pool's size is `poolOptions.max`, from Prisma `8.0.0-rc.25`.** Prisma
+builds the pool from the URL with the driver's default of ten connections.
+`poolOptions` in the `client` arrow changes that, beside the two timeouts
+every train takes:
 
 <!-- doctest: isolate
 import { prismaDatabase, type PrismaBinding } from "@btravstack/prisma";
 
-declare class Pool {
-  constructor(config: { readonly connectionString: string; readonly max: number; readonly connectionTimeoutMillis: number });
-}
-declare const postgres: (options: Pick<PrismaBinding, "middleware"> & { readonly contract: Contract; readonly pg: Pool }) => {
+declare const postgres: (options: PrismaBinding & {
+  readonly contract: Contract;
+  readonly poolOptions: { readonly max: number; readonly connectionTimeoutMillis: number };
+}) => {
   readonly raw: { readonly sql: unknown };
   readonly runtime: unknown;
 };
@@ -375,17 +374,53 @@ const database = prismaDatabase("OrderDatabase")({
   client: ({ url, middleware }) =>
     postgres({
       contract,
+      url,
       middleware,
-      pg: new Pool({ connectionString: url, max: 20, connectionTimeoutMillis: 5_000 }),
+      poolOptions: { max: 5, connectionTimeoutMillis: 5_000 },
     }),
 });
 ```
 
-**The starter still ends that pool.** Prisma's own `db.close()` leaves a pool
-it did not construct alone, but the starter's `release` is
-`runtime().close()`, which closes the driver, and the driver's `close()` is
-`pool.end()` for a pool it was handed as much as for one it built. So the
-pool's lifetime stays the scope's either way; do not end it yourself.
+The pool is still the one Prisma built, so the starter's release ends it with
+the scope.
+
+**Size it against the server, not the process.** Every replica of every
+deployment holds a pool of its own, and a process that builds a second client
+holds a second pool. Summed over everything that connects to one server,
+`replicas × pools per process × max` has to stay under its `max_connections`,
+less `superuser_reserved_connections` and whatever migrations and operators
+need. Count the replicas a rollout adds before it removes the old ones. A
+[relay](/reference/outbox) whose store is built over the application's client
+holds up to `OUTBOX_CONCURRENCY` of that pool's connections for the length of
+a batch, so `max` has to leave room above that bound. The arrow receives the
+URL and the middleware and nothing else, so the size it writes is a constant
+of the image: the starter reads no pool variable from the environment.
+
+**An exhausted pool refuses rather than queues forever.** A statement that
+finds every connection busy waits `connectionTimeoutMillis` (Prisma's default
+is twenty seconds) and is then rejected with a connection error, which
+`tryQuery` leaves on the defect channel. The health member's probe waits in
+the same queue, so `/healthz` reports the database unhealthy while the pool
+is exhausted: with `the database did not answer` once the pool gives up, or
+with the kernel's own health timeout when that is the shorter of the two.
+
+**Before `rc.25`, the size is a pool you build.** Those trains forward only
+the two timeouts, so construct a `Pool` from the `pg` package in the `client`
+arrow, from the URL the starter bound, and pass it as `pg` in place of `url`.
+Give it a `connectionTimeoutMillis`: `pg`'s own default is to wait for a
+connection forever. Who ends that pool depends on the train:
+
+| Prisma `8.0.0-`    | `poolOptions.max` | A pool passed as `pg`                                |
+| ------------------ | ----------------- | ---------------------------------------------------- |
+| `rc.11` to `rc.20` | ignored           | ended by the starter's release, with the scope       |
+| `rc.21` to `rc.24` | ignored           | left open: the driver ends only a pool it created    |
+| from `rc.25`       | sizes the pool    | left open, so let Prisma build the pool from the URL |
+
+The starter's release is `runtime().close()`, and it cannot end a pool it
+never sees: an application on `rc.21` to `rc.24` that needs another size moves
+to `rc.25`. Both ends of that table are held against a real server, by
+`internal/prisma-floor` and by `examples/order-infrastructure`'s
+`database.spec.ts`.
 
 ## `Result`s, on the `@btravstack/prisma/result` subpath
 
@@ -446,6 +481,18 @@ exhaustive match written without the option compiles unchanged — and each
 listed code is an arm of its own, so a match that forgets one does not compile.
 An unlisted code is still a defect, and a listed code the three arms already
 model keeps its own arm. `tenantPinned` takes the same option.
+
+**Contention is a defect too, and its SQLSTATE survives.** A lock timeout
+(`55P03`), a cancelled statement (`57014`, which a statement timeout
+produces), a deadlock (`40P01`) and a serialization failure (`40001`) are not
+bugs, and they are not modeled either. The cause keeps its `sqlState`, one of
+the fields the log sinks keep when a starter reports the defect, and each
+transport does what it does with any defect: an oRPC procedure answers `500`, a Temporal
+activity fails and the platform retries it, and an AMQP delivery is nacked
+once without spending its retry budget. A caller that can act on one — a
+`tenantPinned` snapshot under `repeatable read` or `serializable`, which
+PostgreSQL expects to be run again — lists the code in `raises` and matches
+the `RaisedException`, as for a code of its own.
 
 **Raise in a class of your own, not in `XX`.** PostgreSQL reserves `XX` for
 its internal errors (`XX000`, `XX001` data corruption), and `P0001` is what a

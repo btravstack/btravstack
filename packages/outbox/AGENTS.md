@@ -116,10 +116,10 @@ the pool has connections pinned all of them, and a publisher that opens its
 own transactions on the same database waited out its connection timeout behind
 the claims it was serving — every batch failed, and every tenant retried in
 lockstep. Prisma 8 builds its pool from a URL with `pg`'s default `max` of 10
-and exposes no option to change it, so the default is `4`: enough to keep
-tenants moving past one slow publisher, and six connections left for the
-publisher, the requests and the health check. A relay that wants none of the
-application's pool is handed a store over a client of its own —
+unless the application's `client` arrow sizes it, so the default is `4`: enough
+to keep tenants moving past one slow publisher, and six connections left for
+the publisher, the requests and the health check. A relay that wants none of
+the application's pool is handed a store over a client of its own —
 `prismaOutboxStore` takes any client.
 
 The bound is a FIFO semaphore around each round of a tenant's loop — the
