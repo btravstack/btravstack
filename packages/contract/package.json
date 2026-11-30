@@ -74,7 +74,6 @@
     "@orpc/contract": "catalog:",
     "@types/node": "catalog:",
     "@vitest/coverage-v8": "catalog:",
-    "temporal-polyfill": "catalog:",
     "tsdown": "catalog:",
     "typescript": "catalog:",
     "typescript-consumer": "catalog:",
@@ -94,6 +93,6 @@
     }
   },
   "engines": {
-    "node": ">=22"
+    "node": ">=26.1"
   }
 }

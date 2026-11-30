@@ -12,10 +12,10 @@ import {
   type Unpinned,
 } from "@btravstack/config";
 import {
+  Clock,
   Observers,
   observed,
-  systemClock,
-  type Clock,
+  type ClockService,
   type Operation,
   type Settle,
 } from "@btravstack/core";
@@ -63,7 +63,6 @@ export type OidcTokensOptions = {
   readonly variablePrefix?: string;
   readonly port?: PortClassOf<string, OidcTokensService>;
   readonly allowInsecureIssuer?: boolean;
-  readonly clock?: Clock;
 };
 
 type TokensPort<O> = O extends {
@@ -92,7 +91,7 @@ export const oidcTokens = <const O extends OidcTokensOptions = Record<never, nev
 ): Provider<
   InstanceType<TokensPort<O>>,
   ConfigInvalid | OidcUnreachable,
-  TokenEnvironment<O> | OidcTokenStore | SessionCodec | Observers
+  TokenEnvironment<O> | OidcTokenStore | SessionCodec | Observers | Clock
 > & { readonly port: TokensPort<O> } => {
   const variables = options.variablePrefix ?? "HTTP_OIDC";
   const schema = Config.object({
@@ -101,8 +100,14 @@ export const oidcTokens = <const O extends OidcTokensOptions = Record<never, nev
     clientSecret: Config.pinned(options.clientSecret, Config.string(`${variables}_CLIENT_SECRET`)),
   });
   return Provider(options.port ?? OidcTokens)({
-    inject: { env: Env, codec: SessionCodec, store: OidcTokenStore, observers: Observers },
-    make: ({ env, codec, store, observers }) =>
+    inject: {
+      env: Env,
+      codec: SessionCodec,
+      store: OidcTokenStore,
+      observers: Observers,
+      clock: Clock,
+    },
+    make: ({ env, codec, store, observers, clock }) =>
       Config.parse(
         "HttpOidcTokens",
         schema,
@@ -125,14 +130,7 @@ export const oidcTokens = <const O extends OidcTokensOptions = Record<never, nev
             settings.clientSecret,
             insecure,
           ).map((configuration) =>
-            createOidcTokens(
-              configuration,
-              codec,
-              store,
-              observers,
-              options.clock ?? systemClock,
-              settings,
-            ),
+            createOidcTokens(configuration, codec, store, observers, clock, settings),
           );
         },
       ),
@@ -148,9 +146,12 @@ export const createOidcTokens = (
   codec: SessionCodecService,
   store: OidcTokenStoreService,
   observers: readonly ((operation: Operation) => Settle)[],
-  clock: Clock,
+  clock: ClockService,
   binding: { readonly issuer: string; readonly clientId: string },
 ): OidcTokensService => {
+  // The stored record keeps epoch milliseconds: it is the application's storage
+  // shape, and its adapters expire a row at `sessionExpiresAt`.
+  const nowMs = (): number => clock.now().epochMilliseconds;
   const operation = <T, E>(name: string, call: () => AsyncResult<T, E>): AsyncResult<T, E> =>
     observed(observers, { component: "oidc-tokens", name, attributes: {} }, call, {
       failure: (failure) => ({ outcome: "error", attributes: { reason: failure.tag } }),
@@ -160,7 +161,7 @@ export const createOidcTokens = (
     record.issuer === binding.issuer &&
     record.clientId === binding.clientId;
   const live = (record: StoredOidcTokens | undefined): record is StoredOidcTokens =>
-    owns(record) && record.sessionExpiresAt > clock.now();
+    owns(record) && record.sessionExpiresAt > nowMs();
   const opened = (cookie: string | undefined) =>
     codec
       .unseal(cookie)
@@ -196,10 +197,10 @@ export const createOidcTokens = (
     ...binding,
     create: (session, subject, tokens, postLogoutRedirectUri) =>
       operation<string, Unauthenticated | OidcTokenStoreUnavailable>("create", () => {
-        const record = stored(tokens, clock.now(), {
+        const record = stored(tokens, nowMs(), {
           ...binding,
           subject,
-          sessionExpiresAt: clock.now() + codec.ttlSec * SECOND_MS,
+          sessionExpiresAt: nowMs() + codec.ttlSec * SECOND_MS,
           ...(postLogoutRedirectUri === undefined ? {} : { postLogoutRedirectUri }),
         });
         if (
@@ -219,7 +220,7 @@ export const createOidcTokens = (
           return store.transact(session.tokenRef, (record) =>
             OkAsync({
               record:
-                record !== undefined && record.sessionExpiresAt > clock.now() ? record : undefined,
+                record !== undefined && record.sessionExpiresAt > nowMs() ? record : undefined,
               value: live(record) ? session : undefined,
             }),
           );
@@ -235,12 +236,12 @@ export const createOidcTokens = (
               (record): AsyncResult<OidcTokenUpdate<string | undefined>, never> => {
                 if (!owns(record)) return OkAsync({ record, value: undefined });
                 if (!live(record)) return OkAsync({ record: undefined, value: undefined });
-                if (record.refreshAfter > clock.now())
+                if (record.refreshAfter > nowMs())
                   return OkAsync({ record, value: record.accessToken });
                 const refreshToken = record.refreshToken;
                 if (refreshToken === undefined)
                   return OkAsync({ record: undefined, value: undefined });
-                const requestedAt = clock.now();
+                const requestedAt = nowMs();
                 return operation("refresh", () =>
                   fromPromise(refreshTokenGrant(configuration, refreshToken), (cause, defect) =>
                     undecided(cause)
@@ -255,8 +256,8 @@ export const createOidcTokens = (
                     const next = stored(response, requestedAt, record);
                     if (
                       next === undefined ||
-                      next.accessExpiresAt <= clock.now() ||
-                      next.sessionExpiresAt <= clock.now() ||
+                      next.accessExpiresAt <= nowMs() ||
+                      next.sessionExpiresAt <= nowMs() ||
                       (subject !== undefined && subject !== record.subject)
                     )
                       return ErrAsync(new RefreshFailed());

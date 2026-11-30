@@ -1,5 +1,5 @@
-import { HealthChecks, runHealthChecks } from "@btravstack/core";
-import { Module } from "@btravstack/di";
+import { Clock, HealthChecks, runHealthChecks, systemClock } from "@btravstack/core";
+import { Module, Provider } from "@btravstack/di";
 import { describe, expect } from "vitest";
 
 import { failingCache, it } from "./__tests__/test-fixtures.js";
@@ -14,6 +14,7 @@ describe("cache", () => {
     // contributes its own no-op member to
     const root = Module("Root")({
       imports: [cache({ adapter: memoryCache() })],
+      provides: [Provider(Clock)({ inject: {}, value: systemClock })],
       exports: [Cache],
     });
 
@@ -31,6 +32,7 @@ describe("cache", () => {
     // GIVEN a graph over the memory adapter
     const root = Module("Root")({
       imports: [cache({ adapter: memoryCache() })],
+      provides: [Provider(Clock)({ inject: {}, value: systemClock })],
       exports: [Cache, HealthChecks],
     });
 

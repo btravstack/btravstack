@@ -47,12 +47,12 @@ unmet. This is the same mechanism as declaration-time
 [`start`](/reference/core/start) gate, one shape everywhere a composing
 application is refused.
 
-| Entry point        | Excludes from `Needs` before checking |
-| ------------------ | ------------------------------------- |
-| `Module.build`     | nothing                               |
-| `Module.scoped`    | `Scope`                               |
-| `Module.forkScope` | `Scope` and the parent's channel      |
-| `start`            | `Scope` and `Env`                     |
+| Entry point        | Excludes from `Needs` before checking  |
+| ------------------ | -------------------------------------- |
+| `Module.build`     | nothing                                |
+| `Module.scoped`    | `Scope`                                |
+| `Module.forkScope` | `Scope` and the parent's channel       |
+| `start`            | `Scope`, `Env`, `Clock`, `IdGenerator` |
 
 ## `Module.build(module)`
 
@@ -177,8 +177,9 @@ same instance.
 
 ## `start(module, options?)` — the process entry point
 
-`@btravstack/core`'s [`start`](/reference/core/start) accepts a
-`Module<X, E, Scope | Env>`, provides `Env` to it, and hands it to
+`@btravstack/core`'s [`start`](/reference/core/start) accepts a module needing
+at most `Scope`, `Env`, `Clock` and `IdGenerator`, provides `Env` to it, seeds
+`Clock` and `IdGenerator`, and hands it to
 `Module.scoped` — so the application scope is opened as the process boots and
 closed on every exit path, with what its finalisers report surfacing as
 `ExitReport.teardownErrors`. It adds a gate of its own on top of di's

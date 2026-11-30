@@ -9,8 +9,8 @@ describe("systemClock", () => {
     // WHEN its now is read
     const before = systemClock.now();
     // THEN
-    expect(typeof before).toBe("number");
-    expect(before).toBeGreaterThan(0);
+    expect(before).toBeInstanceOf(Temporal.Instant);
+    expect(before.epochMilliseconds).toBeGreaterThan(0);
   });
 
   it("sleeps for the requested duration", async () => {
@@ -19,7 +19,7 @@ describe("systemClock", () => {
     // WHEN
     await systemClock.sleep(20);
     // THEN
-    expect(systemClock.now() - before).toBeGreaterThanOrEqual(15);
+    expect(systemClock.now().since(before).total("milliseconds")).toBeGreaterThanOrEqual(15);
   });
 
   it("resolves early when the signal aborts, without rejecting", async () => {
@@ -32,7 +32,7 @@ describe("systemClock", () => {
 
     // THEN
     await expect(sleeping).toBeOkWith(undefined);
-    expect(systemClock.now() - before).toBeLessThan(1_000);
+    expect(systemClock.now().since(before).total("milliseconds")).toBeLessThan(1_000);
   });
 
   it("resolves immediately when the signal is already aborted", async () => {

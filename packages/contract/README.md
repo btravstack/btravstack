@@ -23,7 +23,7 @@ original Zod schemas with their exact types. **A package that
 ships a marked contract takes this one as a `peerDependency`** rather than an
 ordinary one — the marker is identity-based, so one copy per application is
 the point; see [Why a peer](#the-marker-is-a-weakmap-not-a-property) below.
-Node `>=22`.
+Node `>=26.1`.
 
 ## Usage
 

@@ -10,8 +10,9 @@ export {
 } from "./health.js";
 export { Observers, noObserver, observe, observed } from "./observation.js";
 export type { Operation, Settle, Settled } from "./observation.js";
-export { systemClock } from "./clock.js";
-export type { Clock } from "./clock.js";
+export { Clock, systemClock } from "./clock.js";
+export type { ClockService } from "./clock.js";
+export { IdGenerator, systemIds } from "./id-generator.js";
 export type { DrainReport } from "./drain.js";
 export { stderrSink } from "./events.js";
 export type { EventSink, KernelEvent } from "./events.js";

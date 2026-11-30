@@ -16,7 +16,7 @@ pnpm add @btravstack/temporal-worker @btravstack/core @btravstack/config @btravs
   @temporal-contract/worker@^8.0.0-beta.15 @temporal-contract/contract@^8.0.0-beta.15
 ```
 
-All nine are peer dependencies — install them. Node `>=22.22`. This package is ESM-only.
+All nine are peer dependencies — install them. Node `>=26.1`. This package is ESM-only.
 
 ## A worked example
 

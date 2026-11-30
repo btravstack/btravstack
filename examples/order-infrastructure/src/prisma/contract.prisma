@@ -97,11 +97,10 @@ namespace orders {
   // relay pins each tenant it claims, transaction-locally, before it reads or
   // marks — so one tenant's relay can neither see nor mark another's facts.
   // `TimestamptzString`, not `Timestamptz`: the latter reads and writes
-  // `Temporal.Instant` and throws `RUNTIME.TEMPORAL_UNAVAILABLE` on a runtime
-  // with no `globalThis.Temporal`, which is every Node before 26.8.2 —
-  // including every version this repository supports. The `String` variants
-  // carry PostgreSQL's own text and need no polyfill; the adapter is where that
-  // text becomes the `Temporal.Instant` the port speaks.
+  // `Temporal.Instant` through Prisma's own codec, which needs a global
+  // `Temporal` at query time (every supported Node ships one). The `String`
+  // variants carry PostgreSQL's own text, so the adapter alone decides how that
+  // text becomes the value the port speaks.
   model OutboxMessage {
     id          BigInt             @id @default(autoincrement())
     tenantId    String

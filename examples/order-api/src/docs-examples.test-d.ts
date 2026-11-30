@@ -13,7 +13,7 @@
 // the htmx route below needs no contract at all, so it is pinned directly.
 
 import { Env } from "@btravstack/config";
-import { Logger } from "@btravstack/core";
+import { Clock, Logger } from "@btravstack/core";
 import { Module } from "@btravstack/di";
 import {
   contract,
@@ -194,7 +194,7 @@ const DocsCustomersSlice = Module("DocsCustomersSlice")({
 const docsRouter = api.OrpcRouter(contract)([ordersController, customersController]);
 
 const _DocsOrderApi = HttpModule("DocsOrderApi")({
-  needs: [Env],
+  needs: [Env, Clock],
   router: docsRouter,
   unit: docsUnits,
   provides: [sessionCodec()],
@@ -217,7 +217,7 @@ const liftedOrdersRouter = api.OrpcRouter(contract.orders)({
 });
 
 const _DocsOrdersApi = HttpModule("DocsOrdersApi")({
-  needs: [Env],
+  needs: [Env, Clock],
   router: liftedOrdersRouter,
   unit: docsUnits,
   provides: [sessionCodec()],
@@ -302,7 +302,7 @@ const depsOrdersRouter = api.OrpcRouter(contract.orders)({
 });
 
 const _DocsDepsApi = HttpModule("DocsDepsApi")({
-  needs: [Env],
+  needs: [Env, Clock],
   router: depsOrdersRouter,
   unit: docsUnits,
   provides: [sessionCodec()],
@@ -356,7 +356,7 @@ const _docsOrderRowFragment = api.HtmxGet("/orders/:id/row", { requires: [{ user
 const _docsOrderFragments = api.HtmxFragments([_docsOrderRowFragment]);
 
 const _DocsFragmentsApi = HttpModule("DocsFragmentsApi")({
-  needs: [Env],
+  needs: [Env, Clock],
   fragments: _docsOrderFragments,
   unit: docsUnits,
   provides: [_docsOrderRowFragment, sessionCodec()],

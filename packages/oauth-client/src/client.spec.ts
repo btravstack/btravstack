@@ -1063,7 +1063,7 @@ describe("oauthClient", () => {
     });
 
     it("takes its three values pinned, reading none of them", async ({ tokens, client }) => {
-      // GIVEN every value pinned at the call, an empty environment, and no clock but the kernel's
+      // GIVEN every value pinned at the call and an empty environment
       // WHEN a token is asked for
       const answer = await tokens(
         {
@@ -1071,7 +1071,6 @@ describe("oauthClient", () => {
           issuer: ORY_ISSUER,
           clientId: client.clientId,
           clientSecret: client.clientSecret,
-          clock: undefined,
         },
         (ctx) => ctx.get(TokenSource).token({ audience: AUDIENCE }),
       );

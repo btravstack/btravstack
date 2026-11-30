@@ -7,6 +7,7 @@ import {
   type OptionsAs,
   type Unpinned,
 } from "@btravstack/config";
+import { Clock, type ClockService } from "@btravstack/core";
 import { Port, Provider, type AnyPort, type PortClassOf } from "@btravstack/di";
 import { CompactEncrypt, compactDecrypt } from "jose";
 import { ErrAsync, OkAsync, fromSafePromise, type AsyncResult } from "unthrown";
@@ -199,10 +200,14 @@ const transientOf = (
     : undefined;
 };
 
+// JWT `NumericDate`: whole seconds since the epoch, floored.
+const secondsOf = (clock: ClockService): number => Math.floor(clock.now().epochMilliseconds / 1000);
+
 // One decrypt loop for both purposes: every key is tried, the guard says what a
 // plaintext IS and whether it is still live, and every failure is `undefined`.
 const open = <T>(
   keys: readonly Uint8Array[],
+  clock: ClockService,
   cookie: string | undefined,
   live: (decoded: unknown, now: number) => T | undefined,
 ): AsyncResult<T | undefined, never> =>
@@ -210,7 +215,7 @@ const open = <T>(
     ? OkAsync(undefined)
     : fromSafePromise(
         (async () => {
-          const now = Math.floor(Date.now() / 1000);
+          const now = secondsOf(clock);
           for (const key of keys) {
             const value = await compactDecrypt(cookie, key, ALGORITHMS)
               .then(({ plaintext }) => live(JSON.parse(new TextDecoder().decode(plaintext)), now))
@@ -226,12 +231,13 @@ const open = <T>(
 // site whose type says it cannot.
 const sealed = (
   key: Uint8Array,
+  clock: ClockService,
   ttlSec: number,
   body: (iat: number, exp: number) => object,
 ): AsyncResult<string, never> =>
   fromSafePromise(
     (async () => {
-      const iat = Math.floor(Date.now() / 1000);
+      const iat = secondsOf(clock);
       const payload = JSON.stringify(body(iat, iat + ttlSec));
       return await new CompactEncrypt(new TextEncoder().encode(payload))
         .setProtectedHeader(HEADER)
@@ -242,13 +248,14 @@ const sealed = (
 const codec = (
   keys: readonly [Uint8Array, ...(readonly Uint8Array[])],
   ttlSec: number,
+  clock: ClockService,
 ): SessionCodecService => {
   const [sealing] = keys;
   return {
     ttlSec,
     seal: ({ principal, sid, scopes, iss, clientId, tokenRef }) =>
       // `JSON.stringify` drops an absent field, so nothing spreads them in.
-      sealed(sealing, ttlSec, (iat, exp) => ({
+      sealed(sealing, clock, ttlSec, (iat, exp) => ({
         typ: TYP,
         principal,
         tokenRef,
@@ -259,17 +266,17 @@ const codec = (
         iat,
         exp,
       })),
-    unseal: (cookie) => open(keys, cookie, sessionOf),
+    unseal: (cookie) => open(keys, clock, cookie, sessionOf),
     transient: {
       // The markers last, so state a caller spelled `typ` cannot become one.
       seal: (state) =>
-        sealed(sealing, TRANSIENT_TTL_SEC, (iat, exp) => ({
+        sealed(sealing, clock, TRANSIENT_TTL_SEC, (iat, exp) => ({
           ...state,
           typ: TRANSIENT_TYP,
           iat,
           exp,
         })),
-      unseal: (cookie) => open(keys, cookie, transientOf),
+      unseal: (cookie) => open(keys, clock, cookie, transientOf),
     },
   };
 };
@@ -297,7 +304,11 @@ export const sessionCodec = <const O extends SessionCodecPins = Record<never, ne
 ): Provider<
   SessionCodec,
   ConfigInvalid,
-  EnvReading<Unpinned<O, "keys", "HTTP_SESSION_KEYS">, MaybePinned<O, "keys", "HTTP_SESSION_KEYS">>
+  | EnvReading<
+      Unpinned<O, "keys", "HTTP_SESSION_KEYS">,
+      MaybePinned<O, "keys", "HTTP_SESSION_KEYS">
+    >
+  | Clock
 > & {
   readonly port: typeof SessionCodec;
 } => {
@@ -307,8 +318,8 @@ export const sessionCodec = <const O extends SessionCodecPins = Record<never, ne
   // Cast for the needs alone: over generic pins the schema's own needs type
   // cannot resolve, so the annotation states the variable — required unless pinned.
   return Provider(SessionCodec)({
-    inject: { env: Env },
-    make: ({ env }): AsyncResult<SessionCodecService, ConfigInvalid> =>
+    inject: { env: Env, clock: Clock },
+    make: ({ env, clock }): AsyncResult<SessionCodecService, ConfigInvalid> =>
       Config.parse(
         "HttpSession",
         schema,
@@ -333,7 +344,7 @@ export const sessionCodec = <const O extends SessionCodecPins = Record<never, ne
                 ],
               }),
             )
-          : OkAsync(codec([sealing, ...rotated], pins.ttlSec ?? DEFAULT_TTL_SEC));
+          : OkAsync(codec([sealing, ...rotated], pins.ttlSec ?? DEFAULT_TTL_SEC, clock));
       }),
   }) as never;
 };

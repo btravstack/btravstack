@@ -24,7 +24,7 @@ released migration and re-signs every database, which is Prisma's path rather
 than this package's; see
 [Supported Prisma trains](https://btravstack.github.io/btravstack/reference/prisma#supported-prisma-trains). The `prisma` CLI is yours, as a dev dependency: the client is
 built from _your_ emitted contract, so there is none for this package to ship.
-Node `>=22.12`.
+Node `>=26.1`.
 
 **Production packaging:** the pinned Postgres facade requires
 `@prisma/orm-toolchain`, including its CLI-engine peer and build-tool

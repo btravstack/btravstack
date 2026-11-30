@@ -158,4 +158,4 @@ is pending.
 
 Raise it when KMS's request quota or bill is the constraint, lower it when an
 erasure must take effect faster; `0` asks KMS on every call. A spec pins it
-with `kmsKeys({ cacheTtlMs })` and a fake `clock`.
+with `kmsKeys({ cacheTtlMs })` and passes a fake clock as `start`'s `clock`.

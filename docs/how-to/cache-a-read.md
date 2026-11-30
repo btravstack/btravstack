@@ -6,7 +6,6 @@ description: "Compose the cache starter, read through it with getOrSet, compose 
 <!-- doctest: group=order-api -->
 <!-- doctest: prelude
 import { Cache, cache, memoryCache } from "@btravstack/cache";
-import { createFakeClock } from "@btravstack/testing";
 import { redisCache } from "@btravstack/cache/redis";
 import { Logger } from "@btravstack/core";
 import { Module, Port, Provider } from "@btravstack/di";
@@ -161,17 +160,9 @@ export const TestCachedCustomers = Module("TestCachedCustomers")({
 ```
 
 The memory adapter measures its TTL against the kernel's `Clock`, so a fake one
-lets a test advance past an expiry without waiting for it:
-
-```ts
-const clock = createFakeClock();
-
-export const ExpiringCache = Module("ExpiringCache")({
-  imports: [cache({ adapter: memoryCache({ clock }) })],
-  exports: [Cache],
-});
-// … then `await clock.advance(60_000)` in the test, and the next `get` misses.
-```
+lets a test advance past an expiry without waiting for it. Boot the root on
+`createFakeClock()` with `boot(App, { clock })`, then `await clock.advance(60_000)`,
+and the next `get` misses.
 
 ## Where to go next
 

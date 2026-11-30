@@ -1,5 +1,4 @@
 import { Port } from "@btravstack/di";
-import type { Temporal } from "temporal-polyfill";
 import type { AsyncResult } from "unthrown";
 
 /**

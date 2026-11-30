@@ -16,7 +16,7 @@ compose the Redis adapter. Instrumentation needs no peer of its own: the
 `Logger`, `Tracer` and `Meter` it depends on are
 [the kernel's ports](https://btravstack.github.io/btravstack/reference/core/observability),
 and `@btravstack/observability` is what an application composes to satisfy
-them. Node `>=22`.
+them. Node `>=26.1`.
 
 ## A worked example
 
@@ -99,7 +99,7 @@ export const CustomersApp = Module("CustomersApp")({
 | Option      | Where                               | What it is                                                                                                                                                                                                                                                                 |
 | ----------- | ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `adapter`   | `cache({ adapter })`                | the adapter module providing `CacheBackend` — required                                                                                                                                                                                                                     |
-| `clock`     | `memoryCache`                       | what a ttl is measured against (default: the kernel's `systemClock`)                                                                                                                                                                                                       |
+| `clock`     | `memoryCacheBackend`                | what a ttl is measured against (default: the kernel's `systemClock`); in a graph, the injected `Clock`                                                                                                                                                                     |
 | `REDIS_URL` | environment, read by `redisCache()` | the connection URL — required, validated at graph build                                                                                                                                                                                                                    |
 | `ttlMs`     | `cache.set` / `cache.getOrSet`      | per-entry expiry, rounded to whole milliseconds (default: none — the entry stays until it is deleted or evicted; a value that does not round to a whole millisecond of at least 1 means the entry is not stored, so `0.6` is stored as `1` and `0.4` is not stored at all) |
 

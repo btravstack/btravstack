@@ -25,10 +25,10 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@types/node": "22.19.7",
-    "typescript": "5.9.3"
+    "@types/node": "26.6.6",
+    "typescript": "6.0.3"
   },
   "engines": {
-    "node": ">=22.12.0"
+    "node": ">=26.1"
   }
 }

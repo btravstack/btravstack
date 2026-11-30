@@ -263,8 +263,8 @@ writing it per application is how CVEs happen. Each is an ordinary
   root composing it without `sessionCodec()` is an unmet dependency naming the
   port.
 
-The CommonJS build needs Node ≥22.12: oRPC and `jose` are ESM-only, so its
-`require` depends on `require(esm)`.
+The CommonJS build relies on `require(esm)`: oRPC and `jose` are ESM-only, so its
+`require` depends on it.
 
 Password hashing and credential issuing are out of scope — all three above
 are on the verifying side. Details:

@@ -453,7 +453,7 @@ export const it = test.extend<{
           env,
           signals: false,
           clock: {
-            now: () => 0,
+            now: () => Temporal.Instant.fromEpochMilliseconds(0),
             sleep: (ms) => {
               slept.push(ms);
               return OkAsync();

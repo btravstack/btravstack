@@ -101,11 +101,9 @@ recipe.
 - **`openid-client` is a REQUIRED peer at the root entry**, not an optional
   one behind a subpath: the package is that adapter plus a port, and a
   consumer who wants only the port and the static source is not a case worth
-  a second entry point. It is also why the floor is Node `>=22.12`:
-  `openid-client` is ESM-only, so the CommonJS build's `require` of it needs
-  `require(esm)` — the consumer check's floor run refused `>=22` with
-  `ERR_REQUIRE_ESM`. `@btravstack/http-server` pays the same floor for the same
-  reason.
+  a second entry point. It also relies on `require(esm)`:
+  `openid-client` is ESM-only, so the CommonJS build's `require` of it needs it,
+  which every supported Node (26.1 and later) enables.
 - **A variable prefix isolates client identities.** `variablePrefix` defaults
   to `OAUTH` and selects all three issuer/client credential variables together.
   A service with distinct outbound identities passes a separate `port` for each

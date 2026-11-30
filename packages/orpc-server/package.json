@@ -85,7 +85,6 @@
     "@unthrown/vitest": "catalog:",
     "@vitest/coverage-v8": "catalog:",
     "openid-client": "catalog:",
-    "temporal-polyfill": "1.0.8",
     "tsdown": "catalog:",
     "typescript": "catalog:",
     "typescript-consumer": "catalog:",
@@ -108,6 +107,6 @@
     "unthrown": "^5.7.0"
   },
   "engines": {
-    "node": ">=22.12"
+    "node": ">=26.1"
   }
 }

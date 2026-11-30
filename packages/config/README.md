@@ -16,7 +16,7 @@ pnpm add @btravstack/config @btravstack/di unthrown
 ```
 
 `@btravstack/di` and `unthrown` are peer dependencies; the package depends on
-nothing else — `Config.object` is a hand-rolled Standard Schema. Node `>=22`.
+nothing else — `Config.object` is a hand-rolled Standard Schema. Node `>=26.1`.
 
 ## A slice of the environment, as a port
 

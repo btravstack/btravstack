@@ -1,6 +1,6 @@
 import { fromSafePromise, type AsyncResult } from "unthrown";
 
-import { heldOpen, type Clock } from "./clock.js";
+import { heldOpen, type ClockService } from "./clock.js";
 import type { Serving } from "./runtime.js";
 import type { UnitRegistry } from "./units.js";
 
@@ -43,7 +43,7 @@ export type DrainArgs = {
   // `info` is covariant, so this accepts a runtime publishing anything at all.
   readonly serving: Serving<unknown>;
   readonly registry: UnitRegistry;
-  readonly clock: Clock;
+  readonly clock: ClockService;
   readonly preDrainDelayMs: number;
   readonly drainTimeoutMs: number;
   readonly skip: AbortSignal;

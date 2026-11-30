@@ -24,7 +24,7 @@ import type {
 } from "@btravstack/testing";
 import { TestRuntimePort } from "@btravstack/testing";
 import type { LocalIssuer, LocalIssuerOptions, SignOptions } from "@btravstack/testing/jwt";
-import type { Clock, Runtime, RuntimeHost, Serving } from "@btravstack/core";
+import type { ClockService, Runtime, RuntimeHost, Serving } from "@btravstack/core";
 import type { AsyncResult } from "unthrown";
 -->
 
@@ -394,16 +394,20 @@ abort tests tests of the kernel, not of the fake.
 <!-- doctest: signature=@btravstack/testing -->
 
 ```ts
-const createFakeClock: (start?: number) => FakeClock; // start defaults to 0
+const createFakeClock: (start?: Temporal.Instant) => FakeClock; // start defaults to the epoch
 
-type FakeClock = Clock & {
+type FakeClock = ClockService & {
   readonly advance: (ms: number) => AsyncResult<void, never>;
 };
 ```
 
-A `Clock` whose time moves only on `advance(ms)`. Pass it as
+A clock whose time moves only on `advance(ms)`. Pass it as
 `StartOptions.clock` to drive the pre-drain delay and the drain deadline
-explicitly instead of waiting out the real `5_000`/`20_000` ms.
+explicitly instead of waiting out the real `5_000`/`20_000` ms. `start` seeds
+it into the graph as the `Clock` port, so every provider and unit fork that
+injects `Clock` reads the same fake time. A graph built without `start`
+(`Module.scoped` in a spec) provides it itself:
+`Provider(Clock)({ inject: {}, value: clock })`.
 
 | Member               | Semantics                                                                                                                                                                                                                                                                                                                       |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -468,10 +472,9 @@ the shape [Protect a procedure](/how-to/protect-a-procedure#testing-it) shows,
 and `examples/order-api/src/__tests__/test-fixtures.ts` writes. A test that
 closes the issuer itself mints its own.
 
-**The subpath needs Node ≥22.12 under CommonJS.** `jose` is ESM-only, so the
-CJS build's `require("jose")` depends on `require(esm)`, which Node enables by
-default from 22.12. ESM consumers are unaffected on any Node 22, and so is
-anyone who never imports the subpath.
+**The CommonJS build loads `jose` through `require(esm)`.** `jose` is ESM-only,
+so the CJS build's `require("jose")` depends on `require(esm)`, which Node enables by
+default; every supported Node (26.1 and later) does.
 
 ## Together
 

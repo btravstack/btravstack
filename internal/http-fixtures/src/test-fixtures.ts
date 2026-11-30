@@ -8,14 +8,12 @@ import { vi } from "vitest";
  * through the shipped `Serving` type just for a test.
  */
 export const capturedServers: Server[] = [];
-let legacyKeepAliveBuffer = false;
 vi.mock("node:http", async (importOriginal) => {
   const actual = await importOriginal<typeof import("node:http")>();
   return {
     ...actual,
     createServer: (...args: Parameters<typeof actual.createServer>) => {
       const server = actual.createServer(...args);
-      if (legacyKeepAliveBuffer) Reflect.deleteProperty(server, "keepAliveTimeoutBuffer");
       capturedServers.push(server);
       return server;
     },
@@ -32,8 +30,11 @@ import { runInNewContext } from "node:vm";
 import { Config, Env, type ConfigInvalid, type Environment } from "@btravstack/config";
 import { authenticated } from "@btravstack/contract";
 import {
+  Clock,
   Observers,
   currentUnit,
+  systemClock,
+  type ClockService,
   noObserver,
   noObserverMember,
   type Attributes,
@@ -370,10 +371,15 @@ export const sessionKeys = {
 /** The codec out of a real graph, which is the only way `SessionCodec` is built. */
 const sessionCodecOf = (
   pins: Parameters<typeof sessionCodec>[0],
+  clock: ClockService = systemClock,
 ): AsyncResult<SessionCodecService, ConfigInvalid> =>
   Module.scoped(
     Module("SessionFixture")({
-      provides: [Provider(Env)({ inject: {}, value: {} }), sessionCodec(pins)],
+      provides: [
+        Provider(Env)({ inject: {}, value: {} }),
+        Provider(Clock)({ inject: {}, value: clock }),
+        sessionCodec(pins),
+      ],
       exports: [SessionCodec],
     }),
     (ctx) => OkAsync(ctx.get(SessionCodec)),
@@ -2417,7 +2423,6 @@ export type HttpFixtures = {
   }>;
   /** The `http.Server` the runtime just created. Asserted here so a test body cannot pass on an empty capture. */
   readonly boundServer: () => Server;
-  readonly legacyHttp: undefined;
   /** A handler held open until `release()`, so a test can observe a unit in flight. */
   readonly gate: {
     readonly handler: Handler;
@@ -2666,9 +2671,10 @@ export type HttpFixtures = {
     payload: unknown,
   ) => AsyncResult<string, never>;
 
-  /** The session codec built through a graph, from whatever keys a test pins. */
+  /** The session codec built through a graph, from whatever keys and clock a test pins. */
   readonly sessionCodecOf: (
     pins: Parameters<typeof sessionCodec>[0],
+    clock?: ClockService,
   ) => AsyncResult<SessionCodecService, ConfigInvalid>;
 
   /** One codec on a fixed key, and the three session schemes resolved over it. */
@@ -2752,12 +2758,6 @@ export type HttpFixtures = {
 };
 
 export const it = test.extend<HttpFixtures>({
-  // oxlint-disable-next-line no-empty-pattern -- Vitest requires a destructuring pattern for fixtures
-  legacyHttp: async ({}, use) => {
-    legacyKeepAliveBuffer = true;
-    await use(undefined);
-    legacyKeepAliveBuffer = false;
-  },
   // oxlint-disable-next-line no-empty-pattern -- vitest's fixture signature: one that names no other fixture still takes the destructured first parameter
   streamed: async ({}, use) => {
     const chunk = new Uint8Array(65_536);

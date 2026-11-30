@@ -978,7 +978,7 @@ fine, which is worse than the advice.
 imports `ensureSchedule` installs nothing for it (see
 [Run something on a schedule](/how-to/run-something-on-a-schedule)).
 Node
-`>=22.22`; the package exports ESM only because its required contract peer has
+`>=26.1`; the package exports ESM only because its required contract peer has
 import-only subpaths.
 
 ## Testing a worker

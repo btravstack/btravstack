@@ -35,7 +35,7 @@ PORT=3000 npm start
 
 The copied directory has its own manifest and TypeScript configuration and
 uses published packages, with no workspace links or Turborepo. Node
-`>=22.12.0` is the floor. The consumer gate repeats the copy and registry
+`>=26.1` is the floor. The consumer gate repeats the copy and registry
 install outside this repository, compiles and builds on that floor, calls
 `POST /rpc/hello`, then sends SIGTERM and asserts exit `0`.
 
@@ -74,7 +74,7 @@ Continue below to assemble and understand the same framework concepts by hand.
 
 ## Step 1 — Create the project
 
-You need Node `>=22.12`. Make an empty directory; by the end of the lesson it will
+You need Node `>=26.1` and TypeScript `>=6.0`. Make an empty directory; by the end of the lesson it will
 hold this:
 
 ```text
@@ -116,6 +116,7 @@ top-level `await`.
 {
   "compilerOptions": {
     "target": "es2023",
+    "lib": ["esnext"],
     "module": "nodenext",
     "moduleResolution": "nodenext",
     "strict": true,
@@ -127,6 +128,8 @@ top-level `await`.
 }
 ```
 
+`lib: ["esnext"]` declares `Temporal`, which the framework's clock speaks;
+without it `skipLibCheck` hides the gap rather than reporting it.
 `moduleResolution: "nodenext"` is why every relative import below carries a
 `.js` suffix. `noEmit` makes `tsc` a check and nothing else — `tsx` runs the
 code — so `typecheck` is the command that tells you whether the wiring holds.
@@ -357,7 +360,7 @@ PORT=3000 npm start
 it runs code `npm run typecheck` would refuse — keep the check as the step
 before.
 
-**`tsx` rather than `node`, and the reason is the `.js` suffixes.** Node `>=22.18`
+**`tsx` rather than `node`, and the reason is the `.js` suffixes.** Node 26
 does run a `.ts` entry point by stripping the types, but stripping is all it
 does: it never remaps `./contract.js` to `./contract.ts`, and `.js` is what
 `moduleResolution: "nodenext"` makes you write. `node src/main.ts` therefore ends

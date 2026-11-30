@@ -1,6 +1,6 @@
 # packages/amqp-worker
 
-The Node floor is `>=22.22`, matching the required `@amqp-contract` peers.
+The Node floor is `>=26.1`, like every package (native `Temporal`, `crypto.randomUUIDv7`); it already exceeds the required `@amqp-contract` peers.
 
 The AMQP starter's decisions, gotchas and exclusions. Its surface — every
 export, option and default — is `docs/reference/amqp-worker.md`, and the root

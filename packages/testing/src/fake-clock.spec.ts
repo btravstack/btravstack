@@ -6,13 +6,15 @@ describe("createFakeClock", () => {
   it("starts at 0 and only moves when advanced", async () => {
     const clock = createFakeClock();
 
-    expect(clock.now()).toBe(0);
+    expect(clock.now().epochMilliseconds).toBe(0);
     await clock.advance(1_500);
-    expect(clock.now()).toBe(1_500);
+    expect(clock.now().epochMilliseconds).toBe(1_500);
   });
 
   it("starts at the supplied instant", () => {
-    expect(createFakeClock(1_000).now()).toBe(1_000);
+    const start = Temporal.Instant.fromEpochMilliseconds(1_000);
+
+    expect(Temporal.Instant.compare(createFakeClock(start).now(), start)).toBe(0);
   });
 
   it("leaves a sleep pending until its deadline passes", async () => {
@@ -27,6 +29,21 @@ describe("createFakeClock", () => {
 
     await clock.advance(1);
     expect(woke).toBe(true);
+  });
+
+  it("moves by a fractional millisecond instead of throwing", async () => {
+    // GIVEN a sleep due half a millisecond from now
+    const clock = createFakeClock();
+    let woke = false;
+    void clock.sleep(0.5).then(() => {
+      woke = true;
+    });
+
+    // WHEN the clock advances by that half millisecond
+    await clock.advance(0.5);
+
+    // THEN the sleep resolved and the clock stands at 500 microseconds
+    expect({ woke, at: clock.now().epochNanoseconds }).toEqual({ woke: true, at: 500_000n });
   });
 
   it("resolves a non-positive sleep without waiting", async () => {
@@ -51,6 +68,6 @@ describe("createFakeClock", () => {
     // The aborted sleeper is gone rather than merely resolved: advancing past
     // its original deadline must not try to resolve it a second time.
     await clock.advance(60_000);
-    expect(clock.now()).toBe(60_000);
+    expect(clock.now().epochMilliseconds).toBe(60_000);
   });
 });

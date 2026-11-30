@@ -1,4 +1,3 @@
-import { Temporal } from "temporal-polyfill";
 import { fromSafePromise } from "unthrown";
 
 import type { OutboxMessage, OutboxStoreService } from "./outbox.js";

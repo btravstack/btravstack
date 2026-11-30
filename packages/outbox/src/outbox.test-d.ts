@@ -1,4 +1,3 @@
-import { Temporal } from "temporal-polyfill";
 import { describe, expectTypeOf, test } from "vitest";
 
 import type { OutboxAppend } from "./memory.js";

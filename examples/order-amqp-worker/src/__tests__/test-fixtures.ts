@@ -10,7 +10,13 @@ import {
 } from "@aws-sdk/client-s3";
 import type { AmqpInfo, AmqpRuntime } from "@btravstack/amqp-worker";
 import type { Env } from "@btravstack/config";
-import { currentUnit, Logger, type RunningApp, type StartOptions } from "@btravstack/core";
+import {
+  currentUnit,
+  Logger,
+  type Clock,
+  type RunningApp,
+  type StartOptions,
+} from "@btravstack/core";
 import { Module, Provider, type Context, type Scope } from "@btravstack/di";
 import { orderContract } from "@btravstack/example-order-amqp-contract";
 import {
@@ -46,7 +52,7 @@ type Serve = <E>(
   module: Module<
     AmqpRuntime | OutboxStore | Logger | InstanceType<typeof OrderDatabase>,
     E,
-    Scope | Env
+    Scope | Env | Clock
   >,
   options?: ServeOptions,
 ) => Promise<App<E>>;

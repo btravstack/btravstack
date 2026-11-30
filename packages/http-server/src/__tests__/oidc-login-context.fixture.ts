@@ -6,10 +6,10 @@ import type { AddressInfo } from "node:net";
 import { text } from "node:stream/consumers";
 
 import { Module, Port, Provider } from "@btravstack/di";
-import { bootFixture, type Boot } from "@btravstack/testing";
+import { bootFixture, createFakeClock, type Boot } from "@btravstack/testing";
 import { exportJWK, generateKeyPair, SignJWT } from "jose";
 import { Err, Ok, OkAsync } from "unthrown";
-import { test, vi } from "vitest";
+import { test } from "vitest";
 import { z } from "zod";
 
 import { HttpHandler } from "../handler.js";
@@ -35,7 +35,6 @@ export const it = test.extend<{
   ],
   contextLogin: async ({ boot, provider }, use) => {
     await use((options = {}) => contextLogin(boot, provider, options));
-    vi.useRealTimers();
   },
 });
 
@@ -67,6 +66,7 @@ async function contextLogin(
   const admitted: LoginContext[] = [];
   const resolved: string[] = [];
   let codec: SessionCodecService | undefined;
+  const clock = createFakeClock(Temporal.Now.instant());
   const store: OidcTokenStoreService = {
     create: (reference, record) => {
       changes.push("create");
@@ -162,6 +162,7 @@ async function contextLogin(
       ],
       exports: [HttpRuntime, HttpHandler],
     }),
+    { clock },
   );
   const info = await app.runtimeInfo().get();
   assert.ok(info !== undefined && codec !== undefined);
@@ -240,6 +241,7 @@ async function contextLogin(
         .filter((exchange) => exchange.client === clientId)
         .map(({ authorize, token }) => ({ authorize, token })),
     logout: () => go("/auth/logout", "POST"),
+    advance: (ms: number) => clock.advance(ms),
     replaceTransient: async (state: Readonly<Record<string, string>>) => {
       cookies.set("__Host-oidc", await boundCodec.transient.seal(state).get());
     },

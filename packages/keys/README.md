@@ -78,7 +78,6 @@ the cache are
 | `KEYS_KMS_ENDPOINT`            | environment, pinned by `endpoint`          | an emulator or a VPC endpoint (default: AWS's own)        |
 | `KEYS_CACHE_TTL_MS`            | environment, pinned by `cacheTtlMs`        | how long an unwrapped root is kept (default five minutes) |
 | `KEYS_KMS_PENDING_WINDOW_DAYS` | environment, pinned by `pendingWindowDays` | the days an erasure can be cancelled (default `30`)       |
-| `clock`                        | `kmsKeys({ … })`                           | what the cache's TTL is measured against                  |
 
 The full table — defaults, semantics and the reasoning — lives on
 [the reference page](https://btravstack.github.io/btravstack/reference/keys),

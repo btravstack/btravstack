@@ -445,8 +445,8 @@ const unitOutcome: () => UnitOutcome | undefined;
 <!-- doctest: signature=@btravstack/core -->
 
 ```ts
-type Clock = {
-  readonly now: () => number;
+type ClockService = {
+  readonly now: () => Temporal.Instant;
   readonly sleep: (
     ms: number,
     signal?: AbortSignal,
@@ -454,13 +454,31 @@ type Clock = {
 };
 ```
 
-`systemClock` is `Date.now` plus a `setTimeout` that resolves early when
+`Clock` is the port over `ClockService`; `start` seeds it into the graph from
+`StartOptions.clock`, and refuses a module that provides it itself (see
+[Seeded ports](/reference/core/start#seeded-ports-clock-and-idgenerator)). A
+provider that reads the time injects `Clock` rather than calling
+`Temporal.Now`, so a test's fake clock reaches it. `systemClock` is `Temporal.Now.instant` plus a `setTimeout` that resolves early when
 `signal` aborts (a second SIGTERM cuts the pre-drain delay short) and is
 `unref`'d, so a sleep never keeps the event loop alive by itself. The kernel
 holds the loop open on its own while a drain or a stop deadline is armed, so
 the deadline fires and the exit report exists even when nothing else is left
 running.
 `createFakeClock()` from `@btravstack/testing` is the other implementation.
+
+## `IdGenerator` and `systemIds`
+
+<!-- doctest: signature=@btravstack/core -->
+
+```ts
+const systemIds: () => string;
+```
+
+`IdGenerator` is the port over `() => string`; `start` seeds it into the graph
+from `StartOptions.ids`, and refuses a module that provides it itself, as for
+`Clock`. `systemIds` mints a time-ordered version 7 UUID per call with Node's
+`crypto.randomUUIDv7`, which is why every package's Node floor is `>=26.1`. A
+provider that mints identifiers injects `IdGenerator`, so a test can pin them.
 
 ## The contracts a runtime owes
 

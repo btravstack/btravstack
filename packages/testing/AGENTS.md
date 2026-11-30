@@ -21,13 +21,10 @@ commit.
   or a readonly audience list, copied before signing, so negative recipient-policy
   tests exercise genuine signatures rather than rewriting an unverified payload.
 
-  **The subpath needs Node ≥22.12 under CommonJS.** `jose` is ESM-only, so
-  the CJS build's `require("jose")` depends on `require(esm)`, which Node
-  enables by default from 22.12. ESM consumers are unaffected on any Node 22,
-  and so is every consumer that never imports `@btravstack/testing/jwt` —
-  which is why this is stated here rather than paid for by raising the
-  package's own `engines` floor, a breaking change for the many to serve the
-  few.
+  **The CommonJS build loads `jose` through `require(esm)`.** `jose` is
+  ESM-only, so the CJS build's `require("jose")` depends on `require(esm)`,
+  which every supported Node (26.1 and later) enables by default. Stated here
+  because the subpath is optional.
 
 - **`overridden`'s `unit` option is applied by the KERNEL, not here** (issue
   #268). A unit module is forked per unit, after the root is built, so wrapping

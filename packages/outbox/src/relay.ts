@@ -20,13 +20,12 @@ import {
   noObserverMember,
   observe,
   observed,
-  systemClock,
-  type Clock,
+  Clock,
+  type ClockService,
   type Operation,
   type Settle,
 } from "@btravstack/core";
 import { Module, Port, Provider, type Scope } from "@btravstack/di";
-import { Temporal } from "temporal-polyfill";
 import { ErrAsync, OkAsync, fromSafePromise, type AsyncResult } from "unthrown";
 
 import {
@@ -68,8 +67,6 @@ export type OutboxOptions = {
   readonly retainMs?: number | false;
   /** How many tenants hold a claim at once — `OUTBOX_CONCURRENCY` (default `4`). */
   readonly concurrency?: number;
-  /** What the poll sleeps on and the lag is measured against (default: the kernel's `systemClock`). */
-  readonly clock?: Clock;
 };
 
 class OutboxConfig extends Port("OutboxConfig")<{
@@ -121,7 +118,7 @@ const startRelay = (
   store: OutboxStoreService,
   publisher: OutboxPublisherService,
   observers: readonly Observer[],
-  clock: Clock,
+  clock: ClockService,
   {
     tenants,
     pollMs,
@@ -205,15 +202,22 @@ const startRelay = (
   const backoff = (failures: number): number =>
     Math.min(pollMs * 2 ** failures, Math.max(pollMs, MAX_BACKOFF_MS));
 
+  // A deadline is an instant and a delay, never `instant.add(…)`: `add` throws
+  // on a fractional or an infinite delay, and a prune that is off is due never.
+  type Deadline = { readonly from: Temporal.Instant; readonly afterMs: number };
+  const dueIn = (afterMs: number): Deadline => ({ from: clock.now(), afterMs });
+  const remaining = ({ from, afterMs }: Deadline): number =>
+    afterMs - clock.now().since(from).total("milliseconds");
+
   // One loop per tenant keeps claims serial within a tenant; the slots bound
   // how many claims and prunes, and so pooled connections, are held at once.
   const loops = tenants.map(async (tenantId) => {
-    let due = clock.now();
-    let pruneDue = retainMs > 0 ? clock.now() : Number.POSITIVE_INFINITY;
+    let due = dueIn(0);
+    let pruneDue = dueIn(retainMs > 0 ? 0 : Number.POSITIVE_INFINITY);
     let swept: Swept = "idle";
     let failures = 0;
     while (!signal.aborted) {
-      const wait = Math.min(due, pruneDue) - clock.now();
+      const wait = Math.min(remaining(due), remaining(pruneDue));
       if (wait > 0) await clock.sleep(wait, signal);
       if (signal.aborted || !(await take())) break;
       // One slot covers the sweep and the prune: each holds the tenant's
@@ -223,16 +227,16 @@ const startRelay = (
         if (signal.aborted) break;
         // Two deadlines: waking to prune must not retry a publish its backoff
         // still holds back.
-        if (clock.now() >= due) {
+        if (remaining(due) <= 0) {
           swept = await sweep(tenantId);
           failures = swept === "failed" ? failures + 1 : 0;
-          due = clock.now() + (swept === "full" ? 0 : backoff(failures));
+          due = dueIn(swept === "full" ? 0 : backoff(failures));
         }
         // Not after a full batch, so a backlog publishes first; after a failed
         // one too, since a refused head message must not hold retention back.
-        if (!signal.aborted && swept !== "full" && clock.now() >= pruneDue) {
+        if (!signal.aborted && swept !== "full" && remaining(pruneDue) <= 0) {
           const backlog = await prune(tenantId);
-          pruneDue = clock.now() + (backlog ? PRUNE_BACKLOG_MS : PRUNE_EVERY_MS);
+          pruneDue = dueIn(backlog ? PRUNE_BACKLOG_MS : PRUNE_EVERY_MS);
         }
       } finally {
         give();
@@ -273,9 +277,9 @@ const relayModule = <const O extends OutboxOptions, const Standalone extends boo
     >
   | OutboxStore
   | OutboxPublisher
+  | Clock
   | Scope
 > => {
-  const clock = options.clock ?? systemClock;
   const config = Config.provider(OutboxConfig)(
     Config.object({
       tenants: Config.pinned(options.tenants, Config.list("OUTBOX_TENANTS")),
@@ -305,8 +309,9 @@ const relayModule = <const O extends OutboxOptions, const Standalone extends boo
       publisher: OutboxPublisher,
       observers: Observers,
       config: OutboxConfig,
+      clock: Clock,
     },
-    acquire: ({ store, publisher, observers, config: bound }) => {
+    acquire: ({ store, publisher, observers, config: bound, clock }) => {
       let started:
         | {
             readonly relay: ReturnType<typeof startRelay>;
@@ -345,24 +350,23 @@ const relayModule = <const O extends OutboxOptions, const Standalone extends boo
       publisher: OutboxPublisher,
       observers: Observers,
       config: OutboxConfig,
+      clock: Clock,
     },
-    acquire: ({ store, publisher, observers, config: bound }) =>
+    acquire: ({ store, publisher, observers, config: bound, clock }) =>
       OkAsync(startRelay(store, publisher, observers, clock, bound)),
     release: (running) => running.stop().get(),
   });
 
   const healthCheck = Provider.member(HealthChecks)({
-    inject: { store: OutboxStore, config: OutboxConfig, observers: Observers },
-    sync: ({ store, observers, config: { tenants, maxLagMs } }) => ({
+    inject: { store: OutboxStore, config: OutboxConfig, observers: Observers, clock: Clock },
+    sync: ({ store, observers, clock, config: { tenants, maxLagMs } }) => ({
       name: "outbox",
       check: () =>
         store.oldestPending(tenants).flatMap((oldest) => {
           const behind = oldest
             .map(({ tenantId, occurredAt }) => ({
               tenantId,
-              lagMs: Temporal.Instant.fromEpochMilliseconds(clock.now())
-                .since(occurredAt)
-                .total("milliseconds"),
+              lagMs: clock.now().since(occurredAt).total("milliseconds"),
             }))
             .filter(({ lagMs }) => lagMs > maxLagMs);
           // Which tenant is behind is the observers' to know: `/healthz` is
@@ -391,7 +395,7 @@ const relayModule = <const O extends OutboxOptions, const Standalone extends boo
   // type cannot resolve, so the annotation states the variables — `OUTBOX_TENANTS`
   // required unless pinned.
   return Module("Outbox")({
-    needs: [Env, OutboxStore, OutboxPublisher],
+    needs: [Env, OutboxStore, OutboxPublisher, Clock],
     provides: [config, noObserverMember, ...(standalone ? [runtime] : [relay]), healthCheck],
     exports: [HealthChecks, ...(standalone ? [OutboxRuntime] : [])],
   }) as never;

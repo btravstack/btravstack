@@ -11,7 +11,7 @@ import { redisCache } from "@btravstack/cache/redis";
 import { Logger } from "@btravstack/core";
 import { observability } from "@btravstack/observability";
 import { otel } from "@btravstack/observability/otel";
-import { createFakeClock, overridden } from "@btravstack/testing";
+import { overridden } from "@btravstack/testing";
 import { OkAsync, P, type AsyncResult } from "unthrown";
 
 // The stand-ins the fences below read: a graph an application already
@@ -185,16 +185,14 @@ export const withMemory = overridden(RealApp, [memoryCacheProvider()]);
 
 ## Adapters
 
-### `memoryCache({ clock? })`
+### `memoryCache()`
 
 A `Map` in the process, expiring **lazily on read** — a sweeping timer would
 keep the event loop alive, which a kernel built around a process that can end
-has no business doing. `clock` defaults to the kernel's `systemClock`; a spec
-passes a fake one and asserts an expiry without waiting:
-
-```ts
-export const fixtureCache = memoryCache({ clock: createFakeClock() });
-```
+has no business doing. The TTL is measured against the injected `Clock`, which
+`start` seeds from its `clock` option, so a spec boots on a fake one and
+asserts an expiry without waiting. `memoryCacheBackend({ clock })` takes the
+clock directly, for a spec with no graph.
 
 It ships in three shapes: `memoryCache()` (a module, for `cache({ adapter })`),
 `memoryCacheProvider()` (a provider, for `overridden`) and

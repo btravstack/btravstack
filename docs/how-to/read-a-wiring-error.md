@@ -27,8 +27,9 @@ error TS2769: No overload matches this call.
 The first two lines are boilerplate. The third line's **tail** is the whole
 message.
 
-That is the TypeScript 7 compiler's output. **TypeScript 5.9 — what most
-applications still build with — lists every overload instead**, in
+That is the TypeScript 7 compiler's output. **TypeScript 6.0 — the JavaScript
+compiler line, and btravstack's consumer floor (with `lib` including
+`esnext`) — lists every overload instead**, in
 declaration order, so a call that also has another authoring form prints
 that form's refusal _first_: `Overload 1 of 2 … is missing the following
 properties …: inject, sync`. That arm is not your mistake, and following it
@@ -123,7 +124,7 @@ const ordersController = api.OrpcController(
 export const router = api.OrpcRouter(contract)([ordersController]);
 ```
 
-TypeScript 5.9 prints both of `OrpcRouter`'s overloads. The first is the
+TypeScript 6.0 prints both of `OrpcRouter`'s overloads. The first is the
 `{ inject, sync }` form, which an array was never going to be — skip it:
 
 ```text

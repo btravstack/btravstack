@@ -490,7 +490,7 @@ passes.
 `@amqp-contract/worker`, `@opentelemetry/api`. `@opentelemetry/api` is a peer
 because `@amqp-contract/worker` itself peers on it; `@amqp-contract/contract`
 is **not** in the list — it is a devDependency of the package, used only to
-type its own tests. Node `>=22.22`.
+type its own tests. Node `>=26.1`.
 
 ## Deliberately not included
 

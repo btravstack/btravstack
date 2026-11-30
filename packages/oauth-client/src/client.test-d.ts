@@ -1,12 +1,13 @@
 /**
  * The variables `oauthClient()` reads are in its type: unpinned, all three are
- * required at the boot site; pinned, none is read. A misspelt option is refused
+ * required at the boot site; pinned, none is read. `Clock` rides beside them,
+ * which `start` seeds. A misspelt option is refused
  * at its own key rather than silently ignored.
  *
  * Type-checked by this package's `typecheck` script, never executed.
  */
 import type { ConfigInvalid, EnvReading } from "@btravstack/config";
-import type { HealthChecks } from "@btravstack/core";
+import type { Clock, HealthChecks } from "@btravstack/core";
 import { Port, type Module } from "@btravstack/di";
 import { expectTypeOf } from "vitest";
 
@@ -17,7 +18,7 @@ expectTypeOf(oauthClient()).toEqualTypeOf<
   Module<
     TokenSource | HealthChecks,
     ConfigInvalid,
-    EnvReading<"OAUTH_ISSUER" | "OAUTH_CLIENT_ID" | "OAUTH_CLIENT_SECRET", never>
+    EnvReading<"OAUTH_ISSUER" | "OAUTH_CLIENT_ID" | "OAUTH_CLIENT_SECRET", never> | Clock
   >
 >();
 
@@ -27,14 +28,16 @@ expectTypeOf(
     clientId: "gateway",
     clientSecret: "from-a-secret-store",
   }),
-).toEqualTypeOf<Module<TokenSource | HealthChecks, ConfigInvalid, EnvReading<never, never>>>();
+).toEqualTypeOf<
+  Module<TokenSource | HealthChecks, ConfigInvalid, EnvReading<never, never> | Clock>
+>();
 
 declare const maybe: string | undefined;
 expectTypeOf(oauthClient({ issuer: maybe })).toEqualTypeOf<
   Module<
     TokenSource | HealthChecks,
     ConfigInvalid,
-    EnvReading<"OAUTH_CLIENT_ID" | "OAUTH_CLIENT_SECRET", "OAUTH_ISSUER">
+    EnvReading<"OAUTH_CLIENT_ID" | "OAUTH_CLIENT_SECRET", "OAUTH_ISSUER"> | Clock
   >
 >();
 
@@ -71,10 +74,11 @@ expectTypeOf(oauthClient({ variablePrefix: "BACKGROUND_OAUTH" })).toEqualTypeOf<
   Module<
     TokenSource | HealthChecks,
     ConfigInvalid,
-    EnvReading<
-      "BACKGROUND_OAUTH_ISSUER" | "BACKGROUND_OAUTH_CLIENT_ID" | "BACKGROUND_OAUTH_CLIENT_SECRET",
-      never
-    >
+    | EnvReading<
+        "BACKGROUND_OAUTH_ISSUER" | "BACKGROUND_OAUTH_CLIENT_ID" | "BACKGROUND_OAUTH_CLIENT_SECRET",
+        never
+      >
+    | Clock
   >
 >();
 
@@ -88,7 +92,7 @@ expectTypeOf(
   Module<
     TokenSource | HealthChecks,
     ConfigInvalid,
-    EnvReading<"BACKGROUND_OAUTH_CLIENT_SECRET", "BACKGROUND_OAUTH_CLIENT_ID">
+    EnvReading<"BACKGROUND_OAUTH_CLIENT_SECRET", "BACKGROUND_OAUTH_CLIENT_ID"> | Clock
   >
 >();
 
@@ -99,7 +103,7 @@ expectTypeOf(
   Module<
     TokenSource | HealthChecks,
     ConfigInvalid,
-    EnvReading<"BACKGROUND_OAUTH_ISSUER" | "OAUTH_ISSUER", never>
+    EnvReading<"BACKGROUND_OAUTH_ISSUER" | "OAUTH_ISSUER", never> | Clock
   >
 >();
 
@@ -110,9 +114,10 @@ expectTypeOf(
   Module<
     BackgroundTokens | HealthChecks,
     ConfigInvalid,
-    EnvReading<
-      "BACKGROUND_OAUTH_ISSUER" | "BACKGROUND_OAUTH_CLIENT_ID" | "BACKGROUND_OAUTH_CLIENT_SECRET",
-      never
-    >
+    | EnvReading<
+        "BACKGROUND_OAUTH_ISSUER" | "BACKGROUND_OAUTH_CLIENT_ID" | "BACKGROUND_OAUTH_CLIENT_SECRET",
+        never
+      >
+    | Clock
   >
 >();

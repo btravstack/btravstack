@@ -16,25 +16,17 @@ jobs:
   ci:
     uses: btravstack/tools/.github/workflows/ci-reusable.yml@workflows-v1
     with:
-      # "" uses .node-version (the dev version). 22.22 is the ROOT package's
-      # engines floor — raised from 22.19 with `testcontainers@12.1.0`, which
-      # declares `>= 22.22`; under `engineStrict: true` the floor is whatever
-      # the dev toolchain's highest demand is, so this row and the root
-      # `engines` move together or the install fails here. 24 and 26 cover the
-      # maintenance LTS and the active one; 26 overlaps "" while .node-version
-      # stays on 26.x and is listed explicitly so bumping that file does not
-      # silently drop 26 coverage.
-      #
-      # The PUBLISHED package's floor (`engines: ">=22"`) is on the same major
-      # as the `22.22` row, so the promise is exercised rather than merely
-      # declared — which it was not while the floor read `>=20`: these jobs run
-      # the dev toolchain, and pnpm 11 needs `node:sqlite`, which Node 20 does
-      # not have, so that line could never run here. The row is still 22.22
-      # rather than 22.0 because `engineStrict` pins it to the toolchain's
-      # highest demand. 22.0 itself is the Type Check job's: the consumer
-      # check fetches it and loads every packed package on it, which needs
-      # no dev toolchain on that Node.
-      node-versions: '["", "22.22", "24", "26"]'
+      # "" uses .node-version (the dev version). 26.1 is the floor of the root
+      # and of every published package: btravstack relies on the native
+      # `Temporal` global, which Node 26 ships, with no polyfill, and on
+      # `crypto.randomUUIDv7`, which Node 26.1 adds. It overlaps
+      # "" while .node-version stays on 26.x and is listed explicitly so
+      # bumping that file does not silently drop the floor row. Under
+      # `engineStrict: true` the floor is the dev toolchain's highest demand,
+      # so this row and the root `engines` move together or the install fails
+      # here. The Type Check job's consumer check fetches each package's own
+      # floor, which is 26.1 as well, and loads every packed package on it.
+      node-versions: '["", "26.1"]'
       # The reusable default appends `--coverage`; packages/core already runs
       # `vitest run --coverage` (with 100% thresholds), and the root script is
       # `turbo run test`, which would take the extra flags as its own.

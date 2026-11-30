@@ -36,7 +36,7 @@ describe("template registry selection", () => {
       writeFileSync(
         join(work, "templates", "http-app", "package.json"),
         JSON.stringify({
-          engines: { node: ">=22.12.0" },
+          engines: { node: ">=26" },
           dependencies: {
             "@btravstack/core": "1.0.0",
             "@btravstack/orpc-server": "1.0.0",

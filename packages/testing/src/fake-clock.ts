@@ -1,14 +1,14 @@
 import { setTimeout as delay } from "node:timers/promises";
 
-import type { Clock } from "@btravstack/core";
+import type { ClockService } from "@btravstack/core";
 import { fromSafePromise, type AsyncResult } from "unthrown";
 
 type Sleeper = {
-  readonly due: number;
+  readonly due: Temporal.Instant;
   readonly resolve: () => void;
 };
 
-export type FakeClock = Clock & {
+export type FakeClock = ClockService & {
   /**
    * Move the clock forward, resolving every sleep whose deadline has passed.
    *
@@ -25,8 +25,13 @@ export type FakeClock = Clock & {
 // sleep.
 const flush = (): Promise<void> => delay(0);
 
+// Nanoseconds, not `{ milliseconds }`: Temporal refuses a fractional field,
+// and a fractional `ms` must move the clock rather than throw.
+const after = (instant: Temporal.Instant, ms: number): Temporal.Instant =>
+  instant.add({ nanoseconds: Math.round(ms * 1e6) });
+
 /**
- * A {@link Clock} whose time only moves when a test says so.
+ * A clock whose time only moves when a test says so.
  *
  * Pass it as `StartOptions.clock` to drive the drain's pre-drain delay and
  * deadline explicitly, instead of waiting out the real 5s/20s defaults.
@@ -41,7 +46,9 @@ const flush = (): Promise<void> => delay(0);
  * await clock.advance(20_000); // the drain deadline
  * ```
  */
-export const createFakeClock = (start = 0): FakeClock => {
+export const createFakeClock = (
+  start: Temporal.Instant = Temporal.Instant.fromEpochMilliseconds(0),
+): FakeClock => {
   let now = start;
   let sleepers: readonly Sleeper[] = [];
 
@@ -55,7 +62,7 @@ export const createFakeClock = (start = 0): FakeClock => {
             return;
           }
 
-          const sleeper: Sleeper = { due: now + ms, resolve };
+          const sleeper: Sleeper = { due: after(now, ms), resolve };
           sleepers = [...sleepers, sleeper];
 
           // The kernel's `skip` signal (a second SIGTERM) cuts the current wait
@@ -75,9 +82,9 @@ export const createFakeClock = (start = 0): FakeClock => {
         (async () => {
           await flush();
 
-          now += ms;
-          const due = sleepers.filter((sleeper) => sleeper.due <= now);
-          sleepers = sleepers.filter((sleeper) => sleeper.due > now);
+          now = after(now, ms);
+          const due = sleepers.filter((sleeper) => Temporal.Instant.compare(sleeper.due, now) <= 0);
+          sleepers = sleepers.filter((sleeper) => Temporal.Instant.compare(sleeper.due, now) > 0);
           for (const sleeper of due) sleeper.resolve();
 
           await flush();

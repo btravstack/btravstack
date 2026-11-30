@@ -2,7 +2,7 @@ import { createFakeClock } from "@btravstack/testing";
 import { Ok, OkAsync, fromSafePromise, type AsyncResult, type Result } from "unthrown";
 import { describe, expect, it, vi } from "vitest";
 
-import type { Clock } from "./clock.js";
+import type { ClockService } from "./clock.js";
 import { drainApp } from "./drain.js";
 import type { Serving } from "./runtime.js";
 import { createUnitRegistry, type UnitRegistry } from "./units.js";
@@ -25,12 +25,15 @@ const servingStub = (): { readonly serving: Serving } => ({
 // unreliable.
 const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
 
-const controlledClock = (): { readonly clock: Clock; readonly sleeps: Array<() => void> } => {
+const controlledClock = (): {
+  readonly clock: ClockService;
+  readonly sleeps: Array<() => void>;
+} => {
   const sleeps: Array<() => void> = [];
   return {
     sleeps,
     clock: {
-      now: () => 0,
+      now: () => Temporal.Instant.fromEpochMilliseconds(0),
       sleep: () =>
         fromSafePromise(
           new Promise<void>((resolve) => {
@@ -63,10 +66,10 @@ const immediate = (): AsyncResult<void, never> => OkAsync();
 const scriptedClock = (
   preDrain: () => AsyncResult<void, never>,
   timeout: () => AsyncResult<void, never>,
-): Clock => {
+): ClockService => {
   let armed = 0;
   return {
-    now: () => 0,
+    now: () => Temporal.Instant.fromEpochMilliseconds(0),
     sleep: () => {
       armed += 1;
       return armed === 1 ? preDrain() : timeout();
@@ -98,7 +101,7 @@ describe("drainApp", () => {
       },
       registry: createUnitRegistry(),
       clock: {
-        now: () => 0,
+        now: () => Temporal.Instant.fromEpochMilliseconds(0),
         sleep: (ms) => {
           order.push(`sleep:${ms}`);
           return OkAsync();
@@ -128,7 +131,7 @@ describe("drainApp", () => {
     await drainApp({
       serving,
       registry: createUnitRegistry(),
-      clock: { now: () => 0, sleep },
+      clock: { now: () => Temporal.Instant.fromEpochMilliseconds(0), sleep },
       preDrainDelayMs: 5_000,
       drainTimeoutMs: 20_000,
       skip: new AbortController().signal,
@@ -157,7 +160,7 @@ describe("drainApp", () => {
     const report = await drainApp({
       serving,
       registry,
-      clock: { now: () => 0, sleep: () => OkAsync() },
+      clock: { now: () => Temporal.Instant.fromEpochMilliseconds(0), sleep: () => OkAsync() },
       preDrainDelayMs: 0,
       drainTimeoutMs: 0,
       skip: new AbortController().signal,

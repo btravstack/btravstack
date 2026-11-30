@@ -1,15 +1,16 @@
 /**
  * The compile-time half of the observation seam, and what replaced a flag.
  *
- * `cache()` owes NOTHING beyond its adapter's own needs: it reads `Observers`
- * and contributes a no-op member of its own, so a root composing no
- * observability compiles and starts. Composing `observability()` and `otel()`
+ * `cache()` owes NOTHING beyond its adapter's own needs — the memory adapter's
+ * `Clock`, which `start` seeds: it reads `Observers` and contributes a no-op
+ * member of its own, so a root composing no observability compiles and starts. Composing `observability()` and `otel()`
  * beside it is what makes the calls observed — with no second call site to
  * change, which is the whole of the argument against the flag.
  *
  * Type-checked by this package's `typecheck` script, never executed.
  */
 import { Env } from "@btravstack/config";
+import { Clock, systemClock } from "@btravstack/core";
 import { Module, Provider } from "@btravstack/di";
 import { observability } from "@btravstack/observability";
 import { otel } from "@btravstack/observability/otel";
@@ -24,6 +25,7 @@ import { cache } from "./module.js";
 // ports, and the only repair was an option nobody should have had to find.
 const Unobserved = Module("Unobserved")({
   imports: [cache({ adapter: memoryCache() })],
+  provides: [Provider(Clock)({ inject: {}, value: systemClock })],
   exports: [Cache],
 });
 const _unobserved = Module.scoped(Unobserved, (ctx) => OkAsync(ctx.get(Cache)));
@@ -34,7 +36,10 @@ const Observed = Module("Observed")({
   imports: [cache({ adapter: memoryCache() }), observability(), otel()],
   // `observability()` reads `LOG_LEVEL`, which `start` supplies at the root
   // of a real application; here the root is this file.
-  provides: [Provider(Env)({ inject: {}, value: {} })],
+  provides: [
+    Provider(Env)({ inject: {}, value: {} }),
+    Provider(Clock)({ inject: {}, value: systemClock }),
+  ],
   exports: [Cache],
 });
 const _observed = Module.scoped(Observed, (ctx) => OkAsync(ctx.get(Cache)));

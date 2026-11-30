@@ -29,7 +29,7 @@ pnpm add @btravstack/oauth-client @btravstack/core @btravstack/config \
 ```
 
 Every dependency is a peer; `openid-client` is required, since the package is
-that adapter. Node `>=22.12`, because `openid-client` is ESM-only and the
+that adapter. Node `>=26.1`, because `openid-client` is ESM-only and the
 CommonJS build relies on `require(esm)`.
 
 ## The port
@@ -178,8 +178,6 @@ not variables:
   rather than a variable because its silent change is a security regression.
   The rule is `@btravstack/config`'s `cleartext`, the one `oidc()` and
   `jwtAuthenticator` apply.
-- **`clock`** (default: the kernel's `systemClock`) — what a token's lifetime
-  is measured against; a spec passes `@btravstack/testing`'s fake clock.
 
 **Discovery is lazy.** The first token asks for the issuer's metadata, and a
 discovery that failed is asked again by the next call. An authorization server
@@ -191,7 +189,8 @@ routes work. Configuration is still checked at boot.
 
 **A token is kept per audience, scope and subject/actor credentials until a minute before it expires**,
 or half its lifetime if that is shorter, so it outlives the request it rides.
-A response without `expires_in` is not kept. At most 1024 tokens are retained:
+The lifetime is measured against the injected `Clock`, which `start` seeds from
+its `clock` option. A response without `expires_in` is not kept. At most 1024 tokens are retained:
 FIFO eviction removes the oldest insertion at capacity, and stale entries are
 removed on access. Keys hash every credential and
 its token type; changing any of them cannot reuse another subject's token.

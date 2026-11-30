@@ -1,6 +1,6 @@
 # One HTTP application
 
-Node `>=22.12.0`. This directory is a standalone project, not a monorepo
+Node `>=26.1`. This directory is a standalone project, not a monorepo
 workspace. It uses published packages, one validated HTTP contract, one
 composition root and one entry point.
 

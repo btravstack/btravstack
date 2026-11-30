@@ -61,6 +61,23 @@ it. If the module already provides `Env` itself (directly or through an
 import), it is booted **without** the kernel's copy and its own wins; di refuses
 two providers for one port.
 
+### Seeded ports: `Clock` and `IdGenerator`
+
+`start` seeds two more ports into the graph, from its options rather than from
+a module: `Clock` from `clock` (default `systemClock`) and `IdGenerator` from
+`ids` (default `systemIds`). A seed is in the context before any provider runs,
+so the clock the drain times itself with is the very one every provider and
+every unit fork injects, and `StartGate` counts both as supplied — a root whose
+providers inject them provides neither. A module that writes an explicit
+`needs` list names them there like any other port (`needs: [Env, Clock]` for a
+root composing `sessionCodec()`); one with no `needs` line infers them.
+
+Unlike `Env`, a module may **not** bring its own: a provider would silently
+replace the seed, and the drain would read one clock while the application read
+another. A module that provides `Clock` or `IdGenerator` — itself or through an
+import — is refused before any provider is constructed: `exited` answers a
+defect naming the option to use instead (`start()`'s `clock` or `ids`).
+
 ### The error channel
 
 `E` is the module's own error type, **unwrapped**: a construction failure (a
@@ -73,7 +90,8 @@ refused to start, or the probe server could not bind.
 | Option            | Type                                       | Default                            | Semantics                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | ----------------- | ------------------------------------------ | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `env`             | `EnvironmentFor<N> & KernelEnvironment`    | `process.env`                      | The environment the graph is configured from, provided as the `Env` port; also where the kernel reads its own `PROBE_PORT`, `PROBE_HOST`, `PRE_DRAIN_DELAY_MS`, `DRAIN_TIMEOUT_MS` and `STOP_TIMEOUT_MS`. A test hands in a record, **typed by what the module reads**: the variables its configuration names and the kernel's own, the ones nothing defaults or pins required, any other a compile error — or any record, when some reader names none. See [Configure from the environment](/how-to/configure-from-the-environment). |
-| `clock`           | `Clock`                                    | `systemClock`                      | What the drain sleeps against. A test passes `createFakeClock()`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `clock`           | `ClockService`                             | `systemClock`                      | Seeded into the graph as the [`Clock`](/reference/core/runtime#clock-and-systemclock) port: what the drain sleeps against, and what every provider and unit fork injecting `Clock` reads. A test passes `createFakeClock()`. A module that provides `Clock` itself is refused.                                                                                                                                                                                                                                                        |
+| `ids`             | `() => string`                             | `systemIds`                        | Seeded into the graph as the [`IdGenerator`](/reference/core/runtime#idgenerator-and-systemids) port; the default mints a UUIDv7 per call. A test passes a generator answering fixed ids. A module that provides `IdGenerator` itself is refused.                                                                                                                                                                                                                                                                                     |
 | `signals`         | `boolean`                                  | `true`                             | Installs the SIGTERM/SIGINT handlers **and** the `uncaughtException`/`unhandledRejection` ones. `false` disables both together.                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `probes`          | `{ port: number, host?: string } \| false` | unset                              | Unset, the probe server is bound from `PROBE_PORT` (default `9000`) and `PROBE_HOST` (default `0.0.0.0`) in `env`; `false` disables it and reads neither; `{ port: 0 }` lets the OS choose the port. `0.0.0.0` is what makes a kubelet `httpGet` probe reach it. See [Probes](/reference/core/probes).                                                                                                                                                                                                                                |
 | `preDrainDelayMs` | `number`                                   | `PRE_DRAIN_DELAY_MS`, else `5_000` | Beat 2 of the drain: how long the kernel waits after readiness flips false before telling the runtime to stop accepting. Measured from the first signal, so a signal that lands mid-build is not paid twice.                                                                                                                                                                                                                                                                                                                          |
@@ -99,20 +117,22 @@ match the parameter type at the call site.
 <!-- doctest: skip — a signature display, not a program: the surface it quotes is compiled as the package itself -->
 
 ```ts
-type StartGate<X, N = never> = [Exclude<N, Scope | Env>] extends [never]
+type KernelSupplied = Scope | Env | Clock | IdGenerator;
+
+type StartGate<X, N = never> = [Exclude<N, KernelSupplied>] extends [never]
   ? [Extract<X, RuntimeInstance>] extends [never]
     ? "NO RUNTIME — the module exports no port declared over RuntimePort"
     : [InstanceType<RuntimeResolvesOf<X>>] extends [X]
       ? unknown
       : "UNSATISFIED RUNTIME PORTS — the runtime resolves a port the module does not export"
-  : { readonly "UNSATISFIED DEPENDENCIES — nothing provides": PortIdOf<Exclude<N, Scope | Env>> };
+  : { readonly "UNSATISFIED DEPENDENCIES — nothing provides": PortIdOf<Exclude<N, KernelSupplied>> };
 ```
 
-| Arm                         | Fires when                                                                                                                                                                                                      |
-| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `UNSATISFIED DEPENDENCIES`  | Something in the graph needs a port nothing provides — checked **first**, and answered in di's own words, ending on the port's id (`"OrpcRouter"`). `Scope` and `Env` are the two the kernel itself discharges. |
-| `NO RUNTIME`                | `X` contains no port declared over `RuntimePort`. Every starter's module sugar exports one; a hand-rolled root must export its runtime port.                                                                    |
-| `UNSATISFIED RUNTIME PORTS` | The runtime's declared `resolves` are not all among the module's exports — the **module's alone**, never a `fork`'s, because `RuntimeHost.ctx` is the application context.                                      |
+| Arm                         | Fires when                                                                                                                                                                                                                                                          |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `UNSATISFIED DEPENDENCIES`  | Something in the graph needs a port nothing provides — checked **first**, and answered in di's own words, ending on the port's id (`"OrpcRouter"`). `KernelSupplied` is what the kernel itself discharges: `Scope`, `Env` and the seeded `Clock` and `IdGenerator`. |
+| `NO RUNTIME`                | `X` contains no port declared over `RuntimePort`. Every starter's module sugar exports one; a hand-rolled root must export its runtime port.                                                                                                                        |
+| `UNSATISFIED RUNTIME PORTS` | The runtime's declared `resolves` are not all among the module's exports — the **module's alone**, never a `fork`'s, because `RuntimeHost.ctx` is the application context.                                                                                          |
 
 `runMain`, and `@btravstack/testing`'s `Boot`, carry the same marker. There is
 no arm for a `UnitHost.fork` module's own needs: a `fork` module is forked

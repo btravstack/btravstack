@@ -10,7 +10,7 @@ import {
   type KeyMetadata,
 } from "@aws-sdk/client-kms";
 import { Env, type ConfigInvalid, type Environment } from "@btravstack/config";
-import { Observers, type Operation, type Settle, type Settled } from "@btravstack/core";
+import { Clock, Observers, type Operation, type Settle, type Settled } from "@btravstack/core";
 import { Module, Provider, type Context } from "@btravstack/di";
 import { createFakeClock, type FakeClock } from "@btravstack/testing";
 import { fromSafePromise, type AsyncResult } from "unthrown";
@@ -81,9 +81,10 @@ export const it = test.extend<KeysFixtures>({
     await use(({ env, ...options }, body) =>
       Module.scoped(
         Module("Keys")({
-          imports: [kmsKeys({ clock, ...options })],
+          imports: [kmsKeys(options)],
           provides: [
             Provider(Env)({ inject: {}, value: env }),
+            Provider(Clock)({ inject: {}, value: clock }),
             Provider.member(Observers)({ inject: {}, value: recorder }),
           ],
           exports: [EnvelopeKeys],

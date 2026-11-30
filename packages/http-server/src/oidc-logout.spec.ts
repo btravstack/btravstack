@@ -49,9 +49,13 @@ describe("oidc logout context", () => {
   );
 
   it("does not return a hint for an expired retained session", async ({ tokens }) => {
-    // GIVEN
+    // GIVEN a live cookie whose retained row has passed its expiry but not been reaped
     const cookie = await tokens.login("alice", true, "expired-id-token");
-    await tokens.clock.advance(tokens.codec.ttlSec * 1000);
+    for (const [reference, record] of tokens.rows)
+      tokens.rows.set(reference, {
+        ...record,
+        sessionExpiresAt: tokens.clock.now().epochMilliseconds,
+      });
     // WHEN
     const context = await tokens.service.logout(cookie);
     // THEN

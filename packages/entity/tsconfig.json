@@ -2,6 +2,7 @@
   "extends": "@btravstack/tsconfig/base.json",
   "compilerOptions": {
     "outDir": "./dist",
+    "lib": ["ESNext"],
     "rootDir": "./src",
     "declarationMap": false,
     "types": ["node"]

@@ -19,11 +19,10 @@ oldest-pending answers and the publisher's envelope. The Prisma raw lane reads
 ISO text through `to_json` and constructs an instant without passing through
 `Date`, preserving PostgreSQL microseconds independently of the model's codec.
 The memory store accepts an explicit instant or stamps the supplied clock's
-epoch milliseconds; lag comparisons retain fractional milliseconds.
+instant; lag comparisons retain fractional milliseconds.
 
-`temporal-polyfill` is a required peer, selecting native Temporal where it
-exists without mutating globals. Its ESM-only distribution makes Node 22.12
-the minimum for the outbox's CommonJS entry to load through `require(esm)`.
+The instants are Node 26's native `Temporal`, so the package has no polyfill
+peer.
 
 ## What is the application's, and stays so
 
@@ -210,8 +209,9 @@ same spec published them 132 times.
 - **The sleep is the kernel's `Clock`**, aborted by the relay's own stop
   signal, so `release` returns as soon as the in-flight batches have, an idle
   relay pins nothing (`systemClock`'s timer is unref'ed), and a spec drives the
-  loop with `createFakeClock`. There is no `Clock` PORT in the kernel, so the
-  clock is an option rather than an injection.
+  loop with `createFakeClock`. The relay injects the `Clock` port, which
+  `start` seeds; only `memoryOutboxStore(clock?)`, used outside a graph, takes
+  it as an argument.
 - **Embedded relays: started by `acquire`, stopped by `release`** — so it publishes before the
   runtime accepts anything, and is stopped after the runtime has drained and
   before anything it depends on (the publisher's client) is released, which is
