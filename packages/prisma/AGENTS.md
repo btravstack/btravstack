@@ -217,6 +217,24 @@ consumer. `Raised<S>` distributes, so `never` (nothing listed) adds nothing —
 The three modeled SQLSTATEs win over `raises`. `message` is set after
 `super`, because `TaggedError` reserves it as a payload key.
 
+**Contention is on the defect channel, measured rather than assumed.**
+`examples/order-infrastructure`'s `database.spec.ts` provokes a lock timeout
+(`55P03`), a cancelled statement (`57014`), a deadlock (`40P01`) and a
+serialization failure (`40001`) on the real server: each is a defect whose
+cause keeps its `sqlState`, and the last arrives as a `RaisedException` once
+listed, which is the only modeling there is for a snapshot the caller means to
+run again. An exhausted pool is the same class with no SQLSTATE at all: a
+`SqlConnectionError` from rc.25, a bare `Error` on rc.11. What each transport
+then does is its own: oRPC answers `500` and reports the cause, Temporal
+retries the activity, and AMQP nacks once outside the retry budget.
+
+**The query observation cannot name the SQLSTATE.** Neither train hands a
+middleware the failure: `activityEnded`'s statement result is an outcome, a
+latency and a source, and rc.11's `afterQuery` a `completed` flag. So
+`database.query` settles `error` with no cause and no class dimension, and the
+SQLSTATE reaches an operator only on the line of whichever starter reported
+the defect, where `sqlState` is one of the fields the log sinks keep.
+
 **`tryQuery` takes a THUNK.** An `AsyncResult` is eager, so a promise built at
 the call site has already started before the Result exists — the hazard
 `unthrown/no-async-result-race` reports one layer up. The thunk is wrapped in
@@ -510,11 +528,38 @@ application's production tables or starts another server.
 below the starter, and a second spelling would have to agree with the first:
 the timeouts are URL query parameters the `pg` driver sends at startup
 (`pg-connection-string` copies every parameter, `Client.getStartupConf` sends
-the three timeouts) or an `ALTER ROLE … SET`, and the pool size is a `pg.Pool`
-the application builds in its `client` arrow and hands Prisma as `pg`. That
-pool still ends with the scope — `release` is `runtime().close()`, which is the
-driver's `pool.end()` whoever built the pool, unlike Prisma's own `db.close()`.
-If a release ever switches to `db.close()`, a handed-in pool leaks.
+the three timeouts) or an `ALTER ROLE … SET`, and the pool size is written in
+the application's `client` arrow. How it is written depends on the train,
+read from each published candidate's driver and held at both ends by a spec
+against the real server:
+
+- **From rc.25, `poolOptions.max`.** Prisma builds the pool, so `release`
+  (`runtime().close()`) ends it. `examples/order-infrastructure`'s
+  `database.spec.ts` pins a pool of two: the third statement is refused at
+  `connectionTimeoutMillis` with a `SqlConnectionError`, a defect through
+  `tryQuery`, and the health member reports `the database did not answer`.
+- **Up to rc.24, a `pg.Pool` handed in as `pg`**: those trains read only the
+  two timeouts off `poolOptions` and ignore a `max` silently. Up to rc.20 the
+  driver's `close()` is `pool.end()` whoever built the pool, so the scope still
+  ends it (`internal/prisma-floor`, on rc.11).
+- **From rc.21 the driver ends only a pool it created**, so a handed-in pool
+  outlives the scope, and nothing in the starter can end what it never sees.
+  The example's spec asserts `ended: false` deliberately: the day Prisma ends
+  a handed-in pool again, it goes red and this paragraph is wrong. rc.21 to
+  rc.24 therefore have no clean way to size a pool; the answer there is rc.25.
+
+**The budget is the server's, and it is arithmetic nobody enforces.** Each
+replica of each deployment holds one pool per client it builds, so
+`replicas × pools per process × max`, summed over every deployment on a
+server and counted with a rollout's surge, has to stay under `max_connections`
+less the reserved ones. An outbox store over the application's client spends
+that pool's connections, up to `OUTBOX_CONCURRENCY` at once.
+
+**The size is a constant of the image, and that is a consequence of #497
+rather than a second decision.** The arrow is handed `url` and `middleware`
+and is not a provider, so it can inject no configuration of its own, and the
+starter reads no pool variable. A deployment that must vary the maximum per
+environment has no spelling for it today; the reference page says so.
 
 **No `CONCURRENTLY` step** (issue #506). The runner wraps a migration in one
 transaction; a non-transactional step is Prisma's to add. The documented

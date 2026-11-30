@@ -59,6 +59,55 @@ describe("the oldest Prisma train @btravstack/prisma supports", () => {
     );
   });
 
+  it("bounds a pool the application built and ends it with the scope", async ({
+    floor,
+    handed,
+  }) => {
+    // GIVEN the starter over a floor client handed a pool of two connections,
+    // which is how this train sizes one: its `poolOptions` take no maximum
+    const database = prismaDatabase("FloorBoundedDatabase")({ client: handed.client });
+    const root = Module("BoundedRoot")({
+      imports: [database],
+      provides: [Provider(Env)({ inject: {}, value: { DATABASE_URL: floor.url } })],
+      exports: [database.port],
+    });
+
+    // WHEN both connections are held, a third statement asks for one, and the scope closes
+    const exceeded = await Module.scoped(root, (ctx) => {
+      const db = ctx.get(database.port);
+      const release = Promise.withResolvers<void>();
+      const holders = [0, 1].map(() => {
+        const held = Promise.withResolvers<void>();
+        const done = db.transaction(async (tx) => {
+          await tx.query(db.raw.sql`SELECT 1`.affectedCount().build());
+          held.resolve();
+          await release.promise;
+        });
+        return { held: held.promise, done };
+      });
+      return fromSafePromise(
+        Promise.all(holders.map(({ held }) => held))
+          .then(() => db.runtime().query(db.raw.sql`SELECT 1`.affectedCount().build()))
+          .then(
+            () => "answered",
+            (cause: unknown) => cause,
+          )
+          .finally(() => {
+            release.resolve();
+          })
+          .then((third) => Promise.all(holders.map(({ done }) => done)).then(() => third)),
+      );
+    });
+
+    // THEN the third was refused at the pool's own timeout, and the starter's release ended the pool
+    expect({ exceeded, ended: handed.ended() }).toEqual({
+      exceeded: expect.toBeOkWith(
+        expect.objectContaining({ message: "timeout exceeded when trying to connect" }),
+      ),
+      ended: true,
+    });
+  });
+
   it("boots over the floor client and observes every statement", async ({ floor }) => {
     // GIVEN the starter over an rc.11 client, as a role row security applies to
     const operations: (Operation & Settled)[] = [];

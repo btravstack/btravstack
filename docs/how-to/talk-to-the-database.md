@@ -216,6 +216,26 @@ It is the **floor** under the three layers that decide who a caller is and what
 they may do, not a replacement for any of them:
 [Authorize a request](/how-to/authorize-a-request) is where they are stated.
 
+## 7. Size the pool against the server
+
+Each replica holds a pool of its own, ten connections unless the `client`
+arrow says otherwise, so the number that matters is a sum the server sees and
+no process does:
+
+```text
+replicas × pools per process × max   summed over every deployment   ≤   max_connections − reserved
+```
+
+Three replicas of an API and two of a worker, one pool each at the default,
+are fifty connections before a rollout adds its surge replicas; PostgreSQL's
+own default `max_connections` is a hundred. From Prisma `8.0.0-rc.25` the
+maximum is `poolOptions.max` in the arrow of step 1. A statement that finds
+the pool exhausted is refused after `connectionTimeoutMillis` rather than
+queued forever, and `/healthz` reports the database unhealthy meanwhile.
+[The reference page](/reference/prisma), under _Pool size and timeouts are
+the URL's, or your pool's_, has the sample, what an older train needs instead,
+and the statement and lock timeouts that ride the URL.
+
 ## What you get for free
 
 - **`DATABASE_URL` validated once**, as the graph builds: unset or blank is a

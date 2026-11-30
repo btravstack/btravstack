@@ -1,3 +1,4 @@
+import { runHealthChecks } from "@btravstack/core";
 import { tryQuery } from "@btravstack/prisma/result";
 import { tenantPinned } from "@btravstack/prisma/rls";
 import { OkAsync, fromSafePromise } from "unthrown";
@@ -53,6 +54,89 @@ describe("the database a scope opens", () => {
 
     // THEN it opens
     expect(opened).toBeOkWith("opened");
+  });
+});
+
+describe("a pool the application bounds", () => {
+  it("refuses the statement that exceeds it once its connection timeout has passed", async ({
+    boundedScope,
+    holding,
+  }) => {
+    // GIVEN a scope over a pool pinned to two connections, both held by open transactions
+    // WHEN a third statement asks for one
+    const exceeded = await boundedScope(({ db }) =>
+      fromSafePromise(
+        holding(db, () =>
+          tryQuery(() => db.runtime().query(db.raw.sql`SELECT 1`.affectedCount().build())),
+        ),
+      ),
+    );
+
+    // THEN it is refused while they still hold, rather than queued behind them, as a defect
+    expect(exceeded).toBeOkWith(
+      expect.toBeDefectWith(expect.objectContaining({ kind: "sql_connection" })),
+    );
+  });
+
+  it("reports the database unhealthy while every connection is held", async ({
+    boundedScope,
+    holding,
+  }) => {
+    // GIVEN the same pool, with both of its connections held
+    // WHEN the health checks that scope contributed are run
+    const report = await boundedScope(({ db, checks }) =>
+      fromSafePromise(holding(db, () => runHealthChecks(checks))).flatMap((answered) => answered),
+    );
+
+    // THEN the probe waited for a connection no longer than the pool allows, and said so
+    expect(report).toBeOkWith({
+      status: "unhealthy",
+      components: [
+        { name: "BoundedDatabase", status: "unhealthy", reason: "the database did not answer" },
+      ],
+    });
+  });
+
+  it("leaves a pool the application handed in open when the scope closes", async ({ handed }) => {
+    // GIVEN a client handed a pool the application built, rather than a URL
+    // WHEN a scope opens over it and closes
+    const opened = await handed.scope(() => OkAsync("opened"));
+
+    // THEN the pool outlives the scope: this train's driver ends only a pool it created
+    expect({ opened, ended: handed.ended() }).toEqual({
+      opened: expect.toBeOkWith("opened"),
+      ended: false,
+    });
+  });
+});
+
+describe("a statement PostgreSQL cancels or will not serve for now", () => {
+  it.for([
+    { refusal: "lock_not_available", sqlState: "55P03" },
+    { refusal: "query_canceled", sqlState: "57014" },
+    { refusal: "deadlock_detected", sqlState: "40P01" },
+    { refusal: "serialization_failure", sqlState: "40001" },
+  ] as const)(
+    "reaches the defect channel carrying $sqlState for $refusal",
+    async ({ refusal, sqlState }, { refused }) => {
+      // GIVEN a server that will answer the statement with that condition
+      // WHEN it runs with nothing listed
+      const failed = await refused(refusal);
+
+      // THEN it is a defect whose cause still names the condition
+      expect(failed).toBeDefectWith(expect.objectContaining({ sqlState }));
+    },
+  );
+
+  it("arrives modeled when the caller lists its SQLSTATE", async ({ refused }) => {
+    // GIVEN a snapshot a concurrent writer will invalidate
+    // WHEN it runs with the serialization failure listed
+    const failed = await refused("serialization_failure", { raises: ["40001"] });
+
+    // THEN it is a value the caller can match and retry on, not a defect
+    expect(failed).toBeErrWith(
+      expect.objectContaining({ _tag: "RaisedException", sqlState: "40001" }),
+    );
   });
 });
 

@@ -1,6 +1,8 @@
+import { createRequire } from "node:module";
+
 import { Env } from "@btravstack/config";
 import { Module, Provider } from "@btravstack/di";
-import { prismaDatabase } from "@btravstack/prisma";
+import { prismaDatabase, type PrismaBinding } from "@btravstack/prisma";
 import postgres from "@prisma/orm-postgres/runtime";
 import { fromSafePromise } from "unthrown";
 import { inject, test } from "vitest";
@@ -16,7 +18,32 @@ export type Floor = {
   readonly prisma: (...command: readonly string[]) => Promise<unknown>;
 };
 
-export const it = test.extend<{ floor: Floor; db: ReturnType<typeof postgres<Contract>> }>({
+type FloorClient = ReturnType<typeof postgres<Contract>>;
+
+/**
+ * The driver's pool, as the floor client's `pg` option types it. Kept out of
+ * every fixture's type: this workspace installs no `pg`, so an exported type
+ * could not name its class.
+ */
+type DriverPool = Extract<
+  NonNullable<Parameters<typeof postgres<Contract>>[0]["pg"]>,
+  { readonly totalCount: number }
+>;
+
+export const it = test.extend<{
+  floor: Floor;
+  db: FloorClient;
+  /**
+   * The `client` arrow of an application on this train that bounds its pool:
+   * two connections, giving up on a third after 300 ms, built by hand from the
+   * driver Prisma itself resolves. `ended` says whether that pool has been
+   * ended since.
+   */
+  handed: {
+    readonly client: (binding: Pick<PrismaBinding, "middleware">) => FloorClient;
+    readonly ended: () => boolean;
+  };
+}>({
   db: async ({ floor }, use) => {
     const database = prismaDatabase("FloorSnapshotDatabase")({
       client: ({ url, middleware }) => postgres<Contract>({ contractJson, url, middleware }),
@@ -35,5 +62,21 @@ export const it = test.extend<{ floor: Floor; db: ReturnType<typeof postgres<Con
       url: inject("__PRISMA_FLOOR_APP_URL__"),
       prisma: (...command) => prisma(owner, ...command),
     });
+  },
+  handed: async ({ floor }, use) => {
+    const { Pool } = createRequire(import.meta.resolve("@prisma/orm-postgres/runtime"))("pg") as {
+      readonly Pool: new (config: {
+        readonly connectionString: string;
+        readonly max: number;
+        readonly connectionTimeoutMillis: number;
+      }) => DriverPool;
+    };
+    const pool = new Pool({ connectionString: floor.url, max: 2, connectionTimeoutMillis: 300 });
+    await use({
+      client: ({ middleware }) => postgres<Contract>({ contractJson, pg: pool, middleware }),
+      ended: () => pool.ended,
+    });
+    // The scope under test ends it on this train, and a pool refuses to end twice.
+    if (!pool.ended) await pool.end();
   },
 });
