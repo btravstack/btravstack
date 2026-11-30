@@ -85,7 +85,6 @@
     "@unthrown/vitest": "catalog:",
     "@vitest/coverage-v8": "catalog:",
     "openid-client": "catalog:",
-    "temporal-polyfill": "1.0.8",
     "tsdown": "catalog:",
     "typescript": "catalog:",
     "typescript-consumer": "catalog:",

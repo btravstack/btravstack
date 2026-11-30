@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import type { Env } from "@btravstack/config";
 import { page } from "@btravstack/contract";
 import {
+  type Clock,
   type RunningApp,
   type StartOptions,
   Logger,
@@ -284,7 +285,7 @@ export type ApiFixtures = {
    * in the module's own exports.
    */
   readonly serve: <E>(
-    module: Module<HttpRuntime | HttpHandler | Logger, E, Scope | Env>,
+    module: Module<HttpRuntime | HttpHandler | Logger, E, Scope | Env | Clock>,
     options?: Pick<StartOptions, "drainTimeoutMs" | "probes">,
   ) => RunningApp<E, HttpInfo>;
   /**

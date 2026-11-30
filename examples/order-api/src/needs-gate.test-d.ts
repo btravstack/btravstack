@@ -8,7 +8,7 @@
  */
 import { cache, memoryCache } from "@btravstack/cache";
 import { Env } from "@btravstack/config";
-import { start, Logger } from "@btravstack/core";
+import { Clock, start, Logger } from "@btravstack/core";
 import { Module } from "@btravstack/di";
 import { sessionCodec } from "@btravstack/http-server/session";
 import { observability } from "@btravstack/observability";
@@ -34,7 +34,7 @@ const _wired = start(OrderApi, options);
 // The same graph without `HttpModule`: nothing declared over `RuntimePort` is
 // exported, so there is no runtime for `start` to resolve.
 const RuntimelessApi = Module("RuntimelessApi")({
-  needs: [Env],
+  needs: [Env, Clock],
   imports: [OrdersSlice, CustomersSlice, observability()],
   // The scheme authenticators are here so this arm fails on the marker ALONE:
   // the contract marks `orders`, so a graph carrying the router without them

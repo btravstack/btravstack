@@ -188,8 +188,8 @@ whatever erases. The encryption context can condition every one of them
 | `KEYS_CACHE_TTL_MS`            | `300000` (five minutes)  | `cacheTtlMs`        | how long an unwrapped root is kept; `0` keeps nothing              |
 | `KEYS_KMS_PENDING_WINDOW_DAYS` | `30` (AWS's own)         | `pendingWindowDays` | the days a scheduled deletion can be cancelled, `7` to `30`        |
 
-`clock` (default: the kernel's `systemClock`) is an option only: what the
-TTL is measured against, a fake clock in a spec.
+The TTL is measured against the injected `Clock`, which `start` seeds from its
+`clock` option, so a spec passes a fake clock there.
 
 **The TTL is the one trade.** A process asks KMS once per generation per TTL,
 and a process that did not erase an owner serves its keys until they expire.

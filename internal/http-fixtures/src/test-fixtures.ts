@@ -30,8 +30,11 @@ import { runInNewContext } from "node:vm";
 import { Config, Env, type ConfigInvalid, type Environment } from "@btravstack/config";
 import { authenticated } from "@btravstack/contract";
 import {
+  Clock,
   Observers,
   currentUnit,
+  systemClock,
+  type ClockService,
   noObserver,
   noObserverMember,
   type Attributes,
@@ -368,10 +371,15 @@ export const sessionKeys = {
 /** The codec out of a real graph, which is the only way `SessionCodec` is built. */
 const sessionCodecOf = (
   pins: Parameters<typeof sessionCodec>[0],
+  clock: ClockService = systemClock,
 ): AsyncResult<SessionCodecService, ConfigInvalid> =>
   Module.scoped(
     Module("SessionFixture")({
-      provides: [Provider(Env)({ inject: {}, value: {} }), sessionCodec(pins)],
+      provides: [
+        Provider(Env)({ inject: {}, value: {} }),
+        Provider(Clock)({ inject: {}, value: clock }),
+        sessionCodec(pins),
+      ],
       exports: [SessionCodec],
     }),
     (ctx) => OkAsync(ctx.get(SessionCodec)),
@@ -2663,9 +2671,10 @@ export type HttpFixtures = {
     payload: unknown,
   ) => AsyncResult<string, never>;
 
-  /** The session codec built through a graph, from whatever keys a test pins. */
+  /** The session codec built through a graph, from whatever keys and clock a test pins. */
   readonly sessionCodecOf: (
     pins: Parameters<typeof sessionCodec>[0],
+    clock?: ClockService,
   ) => AsyncResult<SessionCodecService, ConfigInvalid>;
 
   /** One codec on a fixed key, and the three session schemes resolved over it. */

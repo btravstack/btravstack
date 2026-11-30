@@ -3,7 +3,7 @@
 // handed a session without a lifetime — which is what stops a caller minting one
 // that outlives the policy. Each `@ts-expect-error` is an assertion.
 import type { ConfigInvalid, EnvReading } from "@btravstack/config";
-import { start } from "@btravstack/core";
+import { start, type Clock } from "@btravstack/core";
 import type { Provider } from "@btravstack/di";
 import { html } from "@btravstack/htmx-server";
 import type { Authenticator } from "@btravstack/http-server";
@@ -25,15 +25,16 @@ type Identity = { readonly tenantId: string; readonly userId: string };
 expectTypeOf<Session<Identity>["principal"]>().toEqualTypeOf<Identity>();
 
 // Nothing pinned: the keys arrive from `HTTP_SESSION_KEYS`, so the provider
-// needs `Env` and reports `ConfigInvalid`.
+// needs `Env` and reports `ConfigInvalid`; it reads the time from the `Clock`
+// `start` seeds.
 expectTypeOf(sessionCodec()).toEqualTypeOf<
-  Provider<SessionCodec, ConfigInvalid, EnvReading<"HTTP_SESSION_KEYS", never>> & {
+  Provider<SessionCodec, ConfigInvalid, EnvReading<"HTTP_SESSION_KEYS", never> | Clock> & {
     readonly port: typeof SessionCodec;
   }
 >();
 
 expectTypeOf(sessionCodec({ keys: ["k"], ttlSec: 60 })).toEqualTypeOf<
-  Provider<SessionCodec, ConfigInvalid, EnvReading<never, never>> & {
+  Provider<SessionCodec, ConfigInvalid, EnvReading<never, never> | Clock> & {
     readonly port: typeof SessionCodec;
   }
 >();
@@ -132,7 +133,7 @@ api.HtmxGet("/admin", {
 const annotated: SessionCodecPins = { keys: ["k"] };
 
 expectTypeOf(sessionCodec(annotated)).toEqualTypeOf<
-  Provider<SessionCodec, ConfigInvalid, EnvReading<never, "HTTP_SESSION_KEYS">> & {
+  Provider<SessionCodec, ConfigInvalid, EnvReading<never, "HTTP_SESSION_KEYS"> | Clock> & {
     readonly port: typeof SessionCodec;
   }
 >();

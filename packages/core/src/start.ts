@@ -24,11 +24,12 @@ import {
   type Result,
 } from "unthrown";
 
-import { heldOpen, systemClock, type Clock } from "./clock.js";
+import { Clock, heldOpen, systemClock, type ClockService } from "./clock.js";
 import { drainApp, type DrainReport } from "./drain.js";
 import { safeSink, stderrSink, type EventSink } from "./events.js";
 import { healthMonitor } from "./health-monitor.js";
 import { HealthChecks, type HealthReport } from "./health.js";
+import { IdGenerator, systemIds } from "./id-generator.js";
 import { createPhaseTracker, type Phase } from "./phase.js";
 import { startProbeServer } from "./probes.js";
 import { installSignalHandlers, installUncaughtHandlers } from "./process-handlers.js";
@@ -57,6 +58,26 @@ export type TeardownError = { readonly port: string; readonly cause: unknown };
 const withdrawn = <T>(): AsyncResult<T, never> => fromSafePromise(new Promise<T>(() => {}));
 
 const providesEnv = (module: AnyModule): boolean => provides(module, Env.portId);
+
+/** The ports `start` seeds, each with the option that supplies it. */
+const seededPorts = [
+  [Clock, "clock"],
+  [IdGenerator, "ids"],
+] as const;
+
+/**
+ * The defect refusing a module that provides a port `start` seeds: a provider
+ * silently replaces a seed, so the drain would time itself on one clock while
+ * the application read another.
+ */
+const seededRefusal = (module: AnyModule): Error | undefined => {
+  const owned = seededPorts.find(([port]) => provides(module, port.portId));
+  return owned === undefined
+    ? undefined
+    : new Error(
+        `[core] the module provides port ${JSON.stringify(owned[0].portId)} itself, which start() already seeds — remove the provider and pass the value as start()'s \`${owned[1]}\` option`,
+      );
+};
 
 type Stopped = {
   readonly reason: ExitReport["reason"];
@@ -188,7 +209,18 @@ export type StartOptions<Ev = Environment> = {
    * reader named none, when any record is accepted.
    */
   readonly env?: Ev;
-  readonly clock?: Clock;
+  /**
+   * The clock the kernel times its drain with, seeded into the graph as the
+   * `Clock` port. Defaults to `systemClock`. A module that provides `Clock`
+   * itself is refused: there would be two clocks.
+   */
+  readonly clock?: ClockService;
+  /**
+   * The generator seeded into the graph as the `IdGenerator` port. Defaults
+   * to `systemIds`, a UUIDv7 per call. A module that provides `IdGenerator`
+   * itself is refused, as for `clock`.
+   */
+  readonly ids?: () => string;
   readonly signals?: boolean;
   /**
    * The probe server's port and interface. Unset, they are bound from
@@ -293,13 +325,18 @@ export type RunningApp<E, Info = never> = {
  */
 type PortIdOf<P> = P extends PortInstance<infer Id, infer _Service> ? Id : P;
 
-export type StartGate<X, N = never> = [Exclude<N, Scope | Env>] extends [never]
+/** What the kernel discharges itself: opened, wrapped or seeded by `start`. */
+type KernelSupplied = Scope | Env | Clock | IdGenerator;
+
+export type StartGate<X, N = never> = [Exclude<N, KernelSupplied>] extends [never]
   ? [Extract<X, RuntimeInstance>] extends [never]
     ? "NO RUNTIME — the module exports no port declared over RuntimePort"
     : [InstanceType<RuntimeResolvesOf<X>>] extends [X]
       ? unknown
       : "UNSATISFIED RUNTIME PORTS — the runtime resolves a port the module does not export"
-  : { readonly "UNSATISFIED DEPENDENCIES — nothing provides": PortIdOf<Exclude<N, Scope | Env>> };
+  : {
+      readonly "UNSATISFIED DEPENDENCIES — nothing provides": PortIdOf<Exclude<N, KernelSupplied>>;
+    };
 
 export const start = <X, E, N>(
   module: Module<X, E, N> & StartGate<X, N>,
@@ -308,6 +345,7 @@ export const start = <X, E, N>(
   type Info = RuntimeInfoOf<X>;
   type Resolves = RuntimeResolvesOf<X>;
   const clock = options.clock ?? systemClock;
+  const ids = options.ids ?? systemIds;
   const env = options.env ?? process.env;
   const sink = safeSink(options.onEvent ?? stderrSink);
   // `exited` is the lifecycle's last event, and only this latch makes that
@@ -371,7 +409,8 @@ export const start = <X, E, N>(
   let shutdownRequestedAt = startedAt;
   let shutdownRequested = false;
   let unexpectedRuntimeStop = false;
-  const sinceShutdownRequested = (): number => clock.now() - shutdownRequestedAt;
+  const sinceShutdownRequested = (): number =>
+    clock.now().since(shutdownRequestedAt).total("milliseconds");
   const requestShutdown = (reason: ExitReport["reason"]): void => {
     if (!shutdownRequested) {
       shutdownRequested = true;
@@ -451,7 +490,7 @@ export const start = <X, E, N>(
     // still running, so the array may still grow after a reader has the
     // report, and a defensive copy would drop every late teardown error.
     teardownErrors,
-    uptimeMs: clock.now() - startedAt,
+    uptimeMs: clock.now().epochMilliseconds - startedAt.epochMilliseconds,
     ...(abandonedAt === undefined ? {} : { abandonedAt }),
     ...(unexpectedRuntimeStop ? { unexpectedRuntimeStop: true as const } : {}),
   });
@@ -612,6 +651,8 @@ export const start = <X, E, N>(
       leaveStartup();
     });
 
+  // Decided before anything is built, so a refused root constructs nothing.
+  const refusal = seededRefusal(module);
   const root = Module("Kernel")({
     imports: providesEnv(module)
       ? [module]
@@ -625,8 +666,8 @@ export const start = <X, E, N>(
     exports: [module],
     // Both casts: di's `needs` gate defers while `X` is a type parameter, and
     // no object literal satisfies a deferred conditional. It is discharged in
-    // fact — `Env` is what this wrapper provides, `Scope` what the entry point
-    // opens.
+    // fact — `Env` is what this wrapper provides, `Clock` and `IdGenerator`
+    // what `Module.scoped` seeds, `Scope` what the entry point opens.
   } as never) as unknown as Module<X, E, Scope>;
 
   const runDrain = (serving: Serving<Info>): AsyncResult<DrainReport, never> => {
@@ -828,35 +869,46 @@ export const start = <X, E, N>(
     });
   };
 
+  const scoped = (): AsyncResult<Stopped, E | RuntimeStartFailed> =>
+    refusal === undefined
+      ? Module.scoped(
+          root,
+          // Wrapped rather than handed over directly: a throw anywhere in `serve`
+          // — `runtime.start` itself, `unitSubstitutes` — lands in this `flatMap`
+          // as a defect, so it is tapped too. Here rather than after
+          // `Module.scoped`, which runs the finalisers first: a failure leaves
+          // startup, and arms the stop deadline, before a single `release` has
+          // run. Idempotent past `finish`.
+          (ctx: Context<X>): AsyncResult<Stopped, RuntimeStartFailed> =>
+            OkAsync(ctx)
+              .flatMap(serve)
+              .tapFailure((failure) => {
+                if (tracker.current() === "starting") startupFailing = true;
+                leaveFailed(failure);
+                stopping.resolve(() => failure.toAsync());
+              }),
+          {
+            onConstructionFailure: (failure) => {
+              startupFailing = true;
+              leaveFailed(failure);
+              stopping.resolve(
+                () => failure.toAsync() as AsyncResult<Stopped, E | RuntimeStartFailed>,
+              );
+            },
+            onTeardownError: (port, cause) => {
+              teardownErrors.push({ port, cause });
+              emit({ type: "teardownError", port, cause });
+            },
+            seed: [
+              [Clock, clock],
+              [IdGenerator, ids],
+            ],
+          },
+        )
+      : (fromSafePromise(Promise.reject(refusal)) as AsyncResult<Stopped, never>);
+
   const built = (): AsyncResult<ExitReport, E | RuntimeStartFailed> =>
-    Module.scoped(
-      root,
-      // Wrapped rather than handed over directly: a throw anywhere in `serve`
-      // — `runtime.start` itself, `unitSubstitutes` — lands in this `flatMap`
-      // as a defect, so it is tapped too. Here rather than after
-      // `Module.scoped`, which runs the finalisers first: a failure leaves
-      // startup, and arms the stop deadline, before a single `release` has
-      // run. Idempotent past `finish`.
-      (ctx: Context<X>): AsyncResult<Stopped, RuntimeStartFailed> =>
-        OkAsync(ctx)
-          .flatMap(serve)
-          .tapFailure((failure) => {
-            if (tracker.current() === "starting") startupFailing = true;
-            leaveFailed(failure);
-            stopping.resolve(() => failure.toAsync());
-          }),
-      {
-        onConstructionFailure: (failure) => {
-          startupFailing = true;
-          leaveFailed(failure);
-          stopping.resolve(() => failure.toAsync() as AsyncResult<Stopped, E | RuntimeStartFailed>);
-        },
-        onTeardownError: (port, cause) => {
-          teardownErrors.push({ port, cause });
-          emit({ type: "teardownError", port, cause });
-        },
-      },
-    )
+    scoped()
       .tapFailure((failure) => {
         leaveFailed(failure);
         disposeAll();

@@ -19,8 +19,8 @@ import {
   Observers,
   noObserverMember,
   observed,
-  systemClock,
-  type Clock,
+  Clock,
+  type ClockService,
   type Operation,
   type Settle,
   type Settled,
@@ -90,8 +90,6 @@ export type KmsKeysOptions = {
    * generation answers `KeyErased` from the moment it is scheduled.
    */
   readonly pendingWindowDays?: number;
-  /** What the cache's TTL is measured against (default: the kernel's `systemClock`). */
-  readonly clock?: Clock;
 };
 
 /** The variables {@link kmsKeys} reads: two required, the rest defaulted or pinnable. */
@@ -129,9 +127,9 @@ export type KmsKeysEnv = EnvReading<
  */
 export const kmsKeys = (
   options: KmsKeysOptions = {},
-): Module<EnvelopeKeys, ConfigInvalid, KmsKeysEnv | Scope> =>
+): Module<EnvelopeKeys, ConfigInvalid, KmsKeysEnv | Clock | Scope> =>
   Module("KmsKeys")({
-    needs: [Env],
+    needs: [Env, Clock],
     provides: [
       noObserverMember,
       Config.provider(KeysConfig)(
@@ -161,9 +159,9 @@ export const kmsKeys = (
         release: (client) => client.destroy(),
       }),
       Provider(EnvelopeKeys)({
-        inject: { config: KeysConfig, client: KmsConnection, observers: Observers },
-        sync: ({ config, client, observers }) =>
-          kmsEnvelopeKeys(client, config, observers, options.clock ?? systemClock),
+        inject: { config: KeysConfig, client: KmsConnection, observers: Observers, clock: Clock },
+        sync: ({ config, client, observers, clock }) =>
+          kmsEnvelopeKeys(client, config, observers, clock),
       }),
     ],
     exports: [EnvelopeKeys],
@@ -189,12 +187,18 @@ const kmsEnvelopeKeys = (
   client: KMSClient,
   config: ServiceOf<KeysConfig>,
   observers: readonly Observer[],
-  clock: Clock,
+  clock: ClockService,
 ): EnvelopeKeysService => {
   const cached = new Map<
     string,
-    { readonly owner: string; readonly root: webcrypto.CryptoKey; readonly expiresAt: number }
+    {
+      readonly owner: string;
+      readonly root: webcrypto.CryptoKey;
+      readonly keptAt: Temporal.Instant;
+    }
   >();
+  const fresh = (keptAt: Temporal.Instant): boolean =>
+    clock.now().since(keptAt).total("milliseconds") < config.cacheTtlMs;
   const inFlight = new Map<string, Unwrapping>();
 
   const aliasOf = (owner: string): string => `${config.aliasPrefix}${owner}`;
@@ -255,9 +259,8 @@ const kmsEnvelopeKeys = (
     )
       .tap((root) => {
         inFlight.delete(entry);
-        const now = clock.now();
-        for (const [key, kept] of cached) if (kept.expiresAt <= now) cached.delete(key);
-        cached.set(entry, { owner, root, expiresAt: now + config.cacheTtlMs });
+        for (const [key, kept] of cached) if (!fresh(kept.keptAt)) cached.delete(key);
+        cached.set(entry, { owner, root, keptAt: clock.now() });
       })
       .tapFailure(() => inFlight.delete(entry));
     inFlight.set(entry, unwrapping);
@@ -273,7 +276,7 @@ const kmsEnvelopeKeys = (
         Buffer.from(generation.wrapped).toString("base64"),
       ]);
       const hit = cached.get(entry);
-      if (hit !== undefined && clock.now() < hit.expiresAt) return OkAsync(hit.root);
+      if (hit !== undefined && fresh(hit.keptAt)) return OkAsync(hit.root);
       cached.delete(entry);
       return inFlight.get(entry) ?? unwrap(entry, generation);
     },

@@ -17,8 +17,8 @@ import {
   Observers,
   noObserverMember,
   observed,
-  systemClock,
-  type Clock,
+  Clock,
+  type ClockService,
   type Operation,
   type Settle,
 } from "@btravstack/core";
@@ -65,8 +65,6 @@ export type OAuthClientOptions = {
    * because its silent change is a security regression.
    */
   readonly allowInsecureIssuer?: boolean;
-  /** What a token's lifetime is measured against (default: the kernel's `systemClock`). */
-  readonly clock?: Clock | undefined;
   /** Application-owned fetch boundary, used for both discovery and token requests. */
   readonly fetch?: typeof fetch;
 };
@@ -125,7 +123,7 @@ const reasonOf = (audience: string, failure: FailureView<TokenError, unknown>): 
 const tokenFetches = (
   settings: Settings,
   observers: readonly Observer[],
-  clock: Clock,
+  clock: ClockService,
   transport: typeof fetch | undefined,
 ): Fetches => {
   const fetch: CustomFetch | undefined =
@@ -134,7 +132,11 @@ const tokenFetches = (
       : (url, { body, ...options }) =>
           transport(url, { ...options, ...(body === undefined ? {} : { body }) });
   let configuration: AsyncResult<Configuration, TokenIssuerUnavailable> | undefined;
-  const cached = new Map<string, { readonly token: AccessToken; readonly refreshAt: number }>();
+  // A token is reused while less than `reuseMs` has passed since it was asked for.
+  const cached = new Map<
+    string,
+    { readonly token: AccessToken; readonly asked: Temporal.Instant; readonly reuseMs: number }
+  >();
   const inFlight = new Map<string, AsyncResult<AccessToken, TokenError>>();
   const failing = new Map<string, string>();
   const latestFetch = new Map<string, symbol>();
@@ -209,7 +211,8 @@ const tokenFetches = (
         const lifetimeMs = (response.expires_in ?? 0) * 1_000;
         return {
           token: { bearer: response.access_token },
-          refreshAt: asked + lifetimeMs - Math.min(SKEW_MS, lifetimeMs / 2),
+          asked,
+          reuseMs: lifetimeMs - Math.min(SKEW_MS, lifetimeMs / 2),
         };
       })
       .tap((entry) => {
@@ -266,7 +269,8 @@ const tokenFetches = (
           )
           .digest("hex");
         const hit = cached.get(key);
-        if (hit !== undefined && clock.now() < hit.refreshAt) return OkAsync(hit.token);
+        if (hit !== undefined && clock.now().since(hit.asked).total("milliseconds") < hit.reuseMs)
+          return OkAsync(hit.token);
         cached.delete(key);
         return inFlight.get(key) ?? fetchToken(key, request);
       },
@@ -314,20 +318,20 @@ export const oauthClient = <const O extends OAuthClientOptions = Record<never, n
 ): Module<
   InstanceType<SourcePort<O>> | HealthChecks,
   ConfigInvalid,
-  EnvReading<
-    | Unpinned<O, "issuer", `${PrefixOf<O>}_ISSUER`>
-    | Unpinned<O, "clientId", `${PrefixOf<O>}_CLIENT_ID`>
-    | Unpinned<O, "clientSecret", `${PrefixOf<O>}_CLIENT_SECRET`>,
-    | MaybePinned<O, "issuer", `${PrefixOf<O>}_ISSUER`>
-    | MaybePinned<O, "clientId", `${PrefixOf<O>}_CLIENT_ID`>
-    | MaybePinned<O, "clientSecret", `${PrefixOf<O>}_CLIENT_SECRET`>
-  >
+  | EnvReading<
+      | Unpinned<O, "issuer", `${PrefixOf<O>}_ISSUER`>
+      | Unpinned<O, "clientId", `${PrefixOf<O>}_CLIENT_ID`>
+      | Unpinned<O, "clientSecret", `${PrefixOf<O>}_CLIENT_SECRET`>,
+      | MaybePinned<O, "issuer", `${PrefixOf<O>}_ISSUER`>
+      | MaybePinned<O, "clientId", `${PrefixOf<O>}_CLIENT_ID`>
+      | MaybePinned<O, "clientSecret", `${PrefixOf<O>}_CLIENT_SECRET`>
+    >
+  | Clock
 > => {
   const sourcePort = options.port ?? TokenSource;
   const fetchesPort =
     sourcePort.portId === TokenSource.portId ? TokenFetches : fetchesPortFor(sourcePort);
   const prefix = (options.variablePrefix ?? "OAUTH") as PrefixOf<O>;
-  const clock = options.clock ?? systemClock;
   const schema = Config.object({
     issuer: Config.pinned(options.issuer, Config.url(`${prefix}_ISSUER`)),
     clientId: Config.pinned(options.clientId, Config.string(`${prefix}_CLIENT_ID`)),
@@ -335,8 +339,8 @@ export const oauthClient = <const O extends OAuthClientOptions = Record<never, n
   });
 
   const fetches = Provider(fetchesPort)({
-    inject: { env: Env, observers: Observers },
-    make: ({ env, observers }): AsyncResult<Fetches, ConfigInvalid> =>
+    inject: { env: Env, observers: Observers, clock: Clock },
+    make: ({ env, observers, clock }): AsyncResult<Fetches, ConfigInvalid> =>
       Config.parse(
         "OAuthClient",
         schema,
@@ -357,9 +361,9 @@ export const oauthClient = <const O extends OAuthClientOptions = Record<never, n
   });
 
   // Cast for the needs alone: over generic options the schema's own needs type
-  // cannot resolve, so the annotation states the three variables.
+  // cannot resolve, so the annotation states the three variables and the clock.
   return Module("OAuthClient")({
-    needs: [Env],
+    needs: [Env, Clock],
     provides: [
       noObserverMember,
       fetches,

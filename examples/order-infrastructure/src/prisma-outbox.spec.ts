@@ -3,7 +3,6 @@ import { setTimeout as delay } from "node:timers/promises";
 import type { DuplicateOrder } from "@btravstack/example-order-domain";
 import type { OutboxMessage } from "@btravstack/outbox";
 import { tenantPinned } from "@btravstack/prisma/rls";
-import { Temporal } from "temporal-polyfill";
 import { Ok, OkAsync, P, allAsync, fromSafePromise, type AsyncResult } from "unthrown";
 import { uuidv7 } from "uuidv7";
 import { describe, expect } from "vitest";

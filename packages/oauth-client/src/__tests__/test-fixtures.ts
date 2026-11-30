@@ -3,11 +3,13 @@ import type { AddressInfo } from "node:net";
 
 import { Env, type ConfigInvalid, type Environment } from "@btravstack/config";
 import {
+  Clock,
   HealthChecks,
   Observers,
   type Operation,
   type Settle,
   type Settled,
+  systemClock,
 } from "@btravstack/core";
 import { Module, Port, Provider, type Context } from "@btravstack/di";
 import { createExchangeClient } from "@btravstack/internal-test-infra/keycloak";
@@ -118,9 +120,10 @@ export const it = test.extend<OAuthFixtures>({
     await use(({ env, ...options }, body) =>
       Module.scoped(
         Module("Tokens")({
-          imports: [oauthClient({ clock, ...options })],
+          imports: [oauthClient(options)],
           provides: [
             Provider(Env)({ inject: {}, value: env }),
+            Provider(Clock)({ inject: {}, value: clock }),
             Provider.member(Observers)({ inject: {}, value: recorder }),
           ],
           exports: [TokenSource, HealthChecks],
@@ -248,7 +251,10 @@ export function separateSources(env: Environment) {
       oauthClient(),
       oauthClient({ port: SecondaryTokens, variablePrefix: "BACKGROUND_OAUTH" }),
     ],
-    provides: [Provider(Env)({ inject: {}, value: env })],
+    provides: [
+      Provider(Env)({ inject: {}, value: env }),
+      Provider(Clock)({ inject: {}, value: systemClock }),
+    ],
     exports: [TokenSource, SecondaryTokens, HealthChecks],
   });
   return Module.scoped(module, (ctx) => {
@@ -276,7 +282,10 @@ export function conflictingSources(env: Environment) {
         oauthClient({ port: SecondaryTokens, variablePrefix: "OAUTH" }),
         oauthClient({ port: SecondaryTokens, variablePrefix: "BACKGROUND_OAUTH" }),
       ],
-      provides: [Provider(Env)({ inject: {}, value: env })],
+      provides: [
+        Provider(Env)({ inject: {}, value: env }),
+        Provider(Clock)({ inject: {}, value: systemClock }),
+      ],
       exports: [SecondaryTokens],
     }),
   );

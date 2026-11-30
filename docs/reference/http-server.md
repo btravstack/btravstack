@@ -442,7 +442,9 @@ cookie **is** the session, encrypted, and nothing is kept server-side.
 
 **`sessionCodec({ keys?, ttlSec? })`** is the provider. `seal` turns a
 principal into a `dir` + `A256GCM` JWE stamped with its own lifetime; `unseal`
-turns a cookie back into a `Session<unknown>` — or into nothing.
+turns a cookie back into a `Session<unknown>` — or into nothing. Both read the
+time from the kernel's `Clock` port, which `start` seeds, so a fake clock passed
+to `start` ages the cookie too.
 
 | Option   | Required | Default                       | What it is                                                                       |
 | -------- | -------- | ----------------------------- | -------------------------------------------------------------------------------- |

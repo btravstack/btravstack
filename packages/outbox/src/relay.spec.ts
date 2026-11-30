@@ -1,5 +1,4 @@
 import { HealthChecks, runHealthChecks } from "@btravstack/core";
-import { Temporal } from "temporal-polyfill";
 import { type AsyncResult, OkAsync, fromSafePromise } from "unthrown";
 import { describe, expect, vi } from "vitest";
 
@@ -42,9 +41,7 @@ describe("outbox", () => {
     relaying,
   }) => {
     // GIVEN
-    const occurredAt = Temporal.Instant.fromEpochMilliseconds(clock.now()).subtract({
-      microseconds: 1,
-    });
+    const occurredAt = clock.now().subtract({ microseconds: 1 });
     store.append({ ...order("acme", "stuck"), occurredAt });
     publisher.refuse("stuck");
 

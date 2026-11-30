@@ -1,5 +1,4 @@
 import { oc, type, ProcedureContract } from "@orpc/contract";
-import { Temporal } from "temporal-polyfill";
 import { describe, expect } from "vitest";
 import { z } from "zod";
 

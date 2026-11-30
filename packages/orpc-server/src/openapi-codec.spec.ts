@@ -1,7 +1,6 @@
 import { Entity } from "@btravstack/entity";
 import { oc } from "@orpc/contract";
 import { openapi } from "@orpc/openapi";
-import { Temporal as PortableTemporal } from "temporal-polyfill";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 
@@ -69,9 +68,6 @@ describe("OpenAPI codec contracts", () => {
 
   it("describes native calendar dates and instants in GET parameters, POST bodies and responses", async () => {
     // GIVEN
-    const Temporal =
-      (Reflect.get(globalThis, "Temporal") as typeof PortableTemporal | undefined) ??
-      PortableTemporal;
     const date = Entity.codec(z.iso.date(), z.instanceof(Temporal.PlainDate), {
       decode: (value) => Temporal.PlainDate.from(value),
       encode: (value) => value.toString(),

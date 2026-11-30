@@ -1391,10 +1391,15 @@ no reason) applied one layer lower, and it is why `unseal` is
 `AsyncResult<Session<unknown> | undefined, never>` rather than an error channel
 with eight arms.
 
-**The clock is `Date.now()`, not a `Clock` port.** There is none on this seam —
-the codec is a provider, not a unit — so the expiry spec pins the boundary with
-`ttlSec: 0` (`exp === iat`, and `>` refuses it) rather than by aging a cookie.
-A `Clock` here would be machinery bought for one test.
+**The clock is the kernel's `Clock` port.** The codec injects it, so `iat` and
+`exp` are whole seconds (`Math.floor` of the instant's epoch milliseconds over
+1000, JWT's `NumericDate`) of the same clock the drain and `oidcTokens()` read,
+and a fake clock passed to `start` ages a cookie the way it ages a stored token
+row. A cookie therefore never outlives its row on one clock: the row's
+`sessionExpiresAt` is milliseconds and the cookie's `exp` floors them, so a spec
+that wants a live cookie over an expired row edits the row (`session.spec.ts` →
+_"answers undefined once the injected clock reaches the session's exp"_; the
+`ttlSec: 0` spec still pins `exp === iat` refused by `>`).
 
 ## `oidc()` — the login answerer, from `@btravstack/http-server/oidc`
 

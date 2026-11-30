@@ -1,4 +1,5 @@
 import { Env } from "@btravstack/config";
+import { Clock, systemClock } from "@btravstack/core";
 import { Module, Provider } from "@btravstack/di";
 import { oauthClient, TokenSource } from "@btravstack/oauth-client";
 import { describe, expect } from "vitest";
@@ -35,7 +36,10 @@ describe("OAuth policy boundary", () => {
             fetch: httpClientFetch(network.client()),
           }),
         ],
-        provides: [Provider(Env)({ inject: {}, value: {} })],
+        provides: [
+          Provider(Env)({ inject: {}, value: {} }),
+          Provider(Clock)({ inject: {}, value: systemClock }),
+        ],
         exports: [TokenSource],
       });
       // WHEN

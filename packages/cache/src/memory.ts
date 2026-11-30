@@ -1,4 +1,4 @@
-import { systemClock, type Clock } from "@btravstack/core";
+import { Clock, systemClock, type ClockService } from "@btravstack/core";
 import { Module, Provider } from "@btravstack/di";
 import { OkAsync } from "unthrown";
 
@@ -10,10 +10,14 @@ export type MemoryCacheOptions = {
    * a spec passes `createFakeClock()` so an expiry is asserted without a real
    * wait.
    */
-  readonly clock?: Clock;
+  readonly clock?: ClockService;
 };
 
-type Entry = { readonly value: unknown; readonly expiresAt: number | undefined };
+type Entry = {
+  readonly value: unknown;
+  readonly storedAt: Temporal.Instant;
+  readonly ttlMs: number | undefined;
+};
 
 /**
  * The in-memory adapter's service, so a spec can drive it without a graph.
@@ -35,15 +39,17 @@ export const memoryCacheBackend = (options: MemoryCacheOptions = {}): CacheBacke
     get: (key) => {
       const entry = entries.get(key);
       if (entry === undefined) return OkAsync(undefined);
-      if (entry.expiresAt !== undefined && clock.now() >= entry.expiresAt) {
+      if (
+        entry.ttlMs !== undefined &&
+        clock.now().since(entry.storedAt).total("milliseconds") >= entry.ttlMs
+      ) {
         entries.delete(key);
         return OkAsync(undefined);
       }
       return OkAsync<CacheHit | undefined>({ value: entry.value });
     },
     set: (key, value, setOptions) => {
-      const ttlMs = setOptions?.ttlMs;
-      entries.set(key, { value, expiresAt: ttlMs === undefined ? undefined : clock.now() + ttlMs });
+      entries.set(key, { value, storedAt: clock.now(), ttlMs: setOptions?.ttlMs });
       return OkAsync();
     },
     delete: (key) => {
@@ -56,14 +62,18 @@ export const memoryCacheBackend = (options: MemoryCacheOptions = {}): CacheBacke
 /**
  * The adapter as a provider, which is the shape `@btravstack/testing`'s
  * `overridden` takes: a spec substitutes this for the Redis one under the
- * application's real root, and every sibling provider still constructs.
+ * application's real root, and every sibling provider still constructs. It
+ * measures `ttlMs` against the injected `Clock`, the one `start` seeds.
  */
-export const memoryCacheProvider = (options: MemoryCacheOptions = {}) =>
-  Provider(CacheBackend)({ inject: {}, sync: () => memoryCacheBackend(options) });
+export const memoryCacheProvider = () =>
+  Provider(CacheBackend)({
+    inject: { clock: Clock },
+    sync: ({ clock }) => memoryCacheBackend({ clock }),
+  });
 
 /** The adapter as a module, which is the shape `cache({ adapter })` takes. */
-export const memoryCache = (options: MemoryCacheOptions = {}): Module<CacheBackend, never, never> =>
+export const memoryCache = (): Module<CacheBackend, never, Clock> =>
   Module("MemoryCache")({
-    provides: [memoryCacheProvider(options)],
+    provides: [memoryCacheProvider()],
     exports: [CacheBackend],
   });

@@ -1,4 +1,4 @@
-import { describe, expect, vi } from "vitest";
+import { describe, expect } from "vitest";
 
 import { it } from "./__tests__/oidc-login-context.fixture.js";
 
@@ -393,8 +393,7 @@ describe("application context bound to the OIDC login transaction", () => {
     const browser = await contextLogin();
     const first = await browser.begin();
     const callback = await browser.authorize(first.location);
-    vi.useFakeTimers({ toFake: ["Date"] });
-    vi.setSystemTime(Date.now() + 301_000);
+    await browser.advance(301_000);
     // WHEN
     const result = await browser.go(callback);
     // THEN

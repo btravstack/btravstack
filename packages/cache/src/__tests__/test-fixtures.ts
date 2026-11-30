@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { connect, createServer, type AddressInfo, type Socket } from "node:net";
 
 import { Env, type ConfigInvalid } from "@btravstack/config";
+import { Clock, systemClock } from "@btravstack/core";
 import { Module, Provider } from "@btravstack/di";
 import { observability, type Line } from "@btravstack/observability";
 import { otel } from "@btravstack/observability/otel";
@@ -71,7 +72,7 @@ export const defectiveCache = (): Module<CacheBackend, never, never> =>
 export type Instrumented = {
   /** Runs a body against an instrumented cache over `adapter`, in a scope of its own. */
   readonly run: <T>(
-    adapter: Module<CacheBackend, never, never>,
+    adapter: Module<CacheBackend, never, Clock>,
     // `PromiseLike`, not `Promise`: a body is usually one `AsyncResult`
     // expression, and an `AsyncResult` is thenable without being a Promise.
     body: (service: CacheService) => PromiseLike<T>,
@@ -254,7 +255,7 @@ export const it = test.extend<CacheFixtures>({
     };
 
     const run = async <T>(
-      adapter: Module<CacheBackend, never, never>,
+      adapter: Module<CacheBackend, never, Clock>,
       body: (service: CacheService) => PromiseLike<T>,
     ): Promise<T> => {
       const served = await Module.scoped(
@@ -268,8 +269,11 @@ export const it = test.extend<CacheFixtures>({
             // fixture that provided only a `Logger` would record nothing.
             observability({ sink: (line) => lines.push(line), level: "debug" }),
             Module("FixtureEnv")({
-              provides: [Provider(Env)({ inject: {}, value: {} })],
-              exports: [Env],
+              provides: [
+                Provider(Env)({ inject: {}, value: {} }),
+                Provider(Clock)({ inject: {}, value: systemClock }),
+              ],
+              exports: [Env, Clock],
             }),
             otel({
               spanProcessors: [

@@ -24,7 +24,7 @@ import type {
 } from "@btravstack/testing";
 import { TestRuntimePort } from "@btravstack/testing";
 import type { LocalIssuer, LocalIssuerOptions, SignOptions } from "@btravstack/testing/jwt";
-import type { Clock, Runtime, RuntimeHost, Serving } from "@btravstack/core";
+import type { ClockService, Runtime, RuntimeHost, Serving } from "@btravstack/core";
 import type { AsyncResult } from "unthrown";
 -->
 
@@ -394,9 +394,9 @@ abort tests tests of the kernel, not of the fake.
 <!-- doctest: signature=@btravstack/testing -->
 
 ```ts
-const createFakeClock: (start?: number) => FakeClock; // start defaults to 0
+const createFakeClock: (start?: Temporal.Instant) => FakeClock; // start defaults to the epoch
 
-type FakeClock = Clock & {
+type FakeClock = ClockService & {
   readonly advance: (ms: number) => AsyncResult<void, never>;
 };
 ```

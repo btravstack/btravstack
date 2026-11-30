@@ -1,4 +1,5 @@
 import { ConfigInvalid, Env } from "@btravstack/config";
+import { Clock, systemClock } from "@btravstack/core";
 import { Module, Provider } from "@btravstack/di";
 import { OkAsync, P, allAsync, fromSafePromise } from "unthrown";
 import { describe, expect } from "vitest";
@@ -502,7 +503,7 @@ describe("kmsKeys", () => {
   });
 
   describe("configuration", () => {
-    it("should build on AWS's own endpoint and the system clock by default", async ({ env }) => {
+    it("should build on AWS's own endpoint by default", async ({ env }) => {
       // GIVEN an environment that names no endpoint
       const { KEYS_KMS_ENDPOINT: _, ...aws } = env;
 
@@ -510,7 +511,10 @@ describe("kmsKeys", () => {
       const built = await Module.scoped(
         Module("Defaults")({
           imports: [kmsKeys()],
-          provides: [Provider(Env)({ inject: {}, value: aws })],
+          provides: [
+            Provider(Env)({ inject: {}, value: aws }),
+            Provider(Clock)({ inject: {}, value: systemClock }),
+          ],
           exports: [EnvelopeKeys],
         }),
         (ctx) => OkAsync(Object.keys(ctx.get(EnvelopeKeys)).sort()),

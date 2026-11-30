@@ -4,8 +4,10 @@ import { fileURLToPath } from "node:url";
 
 import { Env, type ConfigInvalid } from "@btravstack/config";
 import {
+  Clock,
   HealthChecks,
   Observers,
+  type ClockService,
   type RunningApp,
   type StartOptions,
   type Attributes,
@@ -123,7 +125,7 @@ export type OutboxFixtures = {
       ctx: Context<OutboxRuntime | HealthChecks>,
       host: import("@btravstack/core").RuntimeHost<never>,
     ) => AsyncResult<T, E>,
-    options?: OutboxOptions,
+    options?: OutboxOptions & { readonly clock?: ClockService },
   ) => AsyncResult<T, E | ConfigInvalid>;
   readonly stub: Stub;
 };
@@ -218,7 +220,7 @@ export const it = test.extend<OutboxFixtures>({
   },
   launch: async ({ boot, clock, store, publisher, releases }, use) => {
     const root = Module("StandaloneProcess")({
-      imports: [outboxRuntime({ tenants: ["acme"], clock })],
+      imports: [outboxRuntime({ tenants: ["acme"] })],
       provides: [
         Provider(OutboxStore)({
           inject: {},
@@ -241,7 +243,7 @@ export const it = test.extend<OutboxFixtures>({
   },
   // oxlint-disable-next-line no-empty-pattern -- Vitest fixtures require a destructuring pattern; this one depends on no other fixture
   clock: async ({}, use) => {
-    await use(createFakeClock(1_000_000));
+    await use(createFakeClock(Temporal.Instant.fromEpochMilliseconds(1_000_000)));
   },
 
   store: async ({ clock }, use) => {
@@ -302,12 +304,13 @@ export const it = test.extend<OutboxFixtures>({
   },
 
   standalone: async ({ clock, store, publisher, releases }, use) => {
-    await use((body, options = {}) =>
+    await use((body, { clock: over = clock, ...options } = {}) =>
       Module.scoped(
         Module("Standalone")({
-          imports: [outboxRuntime({ tenants: ["acme"], clock, ...options })],
+          imports: [outboxRuntime({ tenants: ["acme"], ...options })],
           provides: [
             Provider(Env)({ inject: {}, value: {} }),
+            Provider(Clock)({ inject: {}, value: over }),
             Provider(OutboxStore)({
               inject: {},
               acquire: () => OkAsync(store),
@@ -364,9 +367,10 @@ export const it = test.extend<OutboxFixtures>({
     await use(({ env = {}, ...options }, body, over = store) =>
       Module.scoped(
         Module("Relaying")({
-          imports: [outbox({ clock, ...options })],
+          imports: [outbox(options)],
           provides: [
             Provider(Env)({ inject: {}, value: env }),
+            Provider(Clock)({ inject: {}, value: clock }),
             Provider(OutboxStore)({ inject: {}, value: over }),
             Provider(OutboxPublisher)({ inject: {}, value: publisher }),
             Provider.member(Observers)({ inject: {}, value: recorder }),

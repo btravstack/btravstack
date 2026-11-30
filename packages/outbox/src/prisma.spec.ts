@@ -1,4 +1,3 @@
-import { Temporal } from "temporal-polyfill";
 import { OkAsync } from "unthrown";
 import { describe, expect } from "vitest";
 

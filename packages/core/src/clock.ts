@@ -1,11 +1,19 @@
 import { setTimeout } from "node:timers/promises";
 
+import { Port } from "@btravstack/di";
 import { fromSafePromise, type AsyncResult } from "unthrown";
 
-export type Clock = {
-  readonly now: () => number;
+export type ClockService = {
+  readonly now: () => Temporal.Instant;
   readonly sleep: (ms: number, signal?: AbortSignal) => AsyncResult<void, never>;
 };
+
+/**
+ * The time the application reads. `start` seeds it from `StartOptions.clock`
+ * (default {@link systemClock}), so a provider injects it rather than reading
+ * the wall clock, and a test's fake clock reaches every provider and unit.
+ */
+export class Clock extends Port("Clock")<ClockService> {}
 
 const ignore = (): void => {};
 
@@ -20,8 +28,8 @@ export const heldOpen = <T, E>(pending: AsyncResult<T, E>): AsyncResult<T, E> =>
   return pending;
 };
 
-export const systemClock: Clock = {
-  now: () => Date.now(),
+export const systemClock: ClockService = {
+  now: () => Temporal.Now.instant(),
   sleep: (ms, signal) =>
     // `ref: false` because the kernel's sleeps happen during shutdown, and an
     // outstanding timer must not keep the event loop alive. An abort rejects,

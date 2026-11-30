@@ -67,7 +67,6 @@
     "@types/node": "catalog:",
     "@unthrown/vitest": "catalog:",
     "@vitest/coverage-v8": "catalog:",
-    "temporal-polyfill": "catalog:",
     "tsdown": "catalog:",
     "typescript": "catalog:",
     "unthrown": "catalog:",
@@ -78,7 +77,6 @@
     "@btravstack/core": "workspace:^",
     "@btravstack/di": "workspace:^",
     "@prisma/orm-postgres": "^8.0.0-rc.11",
-    "temporal-polyfill": "^1.0.4",
     "unthrown": "^5.0.0"
   },
   "peerDependenciesMeta": {

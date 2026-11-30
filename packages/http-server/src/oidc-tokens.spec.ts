@@ -209,9 +209,13 @@ describe("server-side oidc tokens", () => {
   });
 
   it("expires server-side credentials without extending them on refresh", async ({ tokens }) => {
-    // GIVEN a session past its absolute server lifetime
+    // GIVEN a live cookie whose stored row is past its absolute server lifetime
     const cookie = await tokens.login();
-    await tokens.clock.advance(tokens.codec.ttlSec * 1000);
+    for (const [reference, record] of tokens.rows)
+      tokens.rows.set(reference, {
+        ...record,
+        sessionExpiresAt: tokens.clock.now().epochMilliseconds,
+      });
     // WHEN resolving it
     const token = await tokens.service.accessToken(cookie);
     // THEN it requires a new login

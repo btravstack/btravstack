@@ -5,7 +5,7 @@
 // `sessionCodec()` is di's own unmet need, and `principal` is the one option it
 // cannot be built without. Each `@ts-expect-error` is an assertion.
 import { Env, type ConfigInvalid, type EnvReading } from "@btravstack/config";
-import { start, type Observers } from "@btravstack/core";
+import { Clock, start, type Observers } from "@btravstack/core";
 import { Module, Port, type AnyProvider, type Provider } from "@btravstack/di";
 import { html } from "@btravstack/htmx-server";
 import { HttpHandler } from "@btravstack/http-server";
@@ -143,7 +143,7 @@ void Module("RpcWithLogin")({
   imports: [http()],
   provides: [pingRouter, sessionCodec(), ...oidc()({ principal: identityOf })],
   exports: [HttpRuntime, HttpHandler],
-  needs: [Env],
+  needs: [Env, Clock],
 });
 
 // The insecure-issuer opt-in is a boolean option and nothing else.

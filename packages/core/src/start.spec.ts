@@ -4,7 +4,9 @@ import { ErrAsync, Ok, OkAsync, fromSafePromise } from "unthrown";
 import { describe, expect, it, vi } from "vitest";
 
 import { runtimeModule } from "./__tests__/test-fixtures.js";
+import { Clock, systemClock, type ClockService } from "./clock.js";
 import type { KernelEvent } from "./events.js";
+import { IdGenerator, systemIds } from "./id-generator.js";
 import { RuntimeStartFailed, type Runtime, type RuntimeHost } from "./runtime.js";
 import { start } from "./start.js";
 
@@ -1427,5 +1429,180 @@ describe("runtimeInfo", () => {
       channelObserved: true,
       channelSettled: false,
     });
+  });
+
+  it("seeds the fake clock into the graph", async () => {
+    // GIVEN a root whose provider injects the Clock port, booted with a fake clock
+    const clock = createFakeClock();
+    const runtime = testRuntime();
+    const injected = Promise.withResolvers<ClockService>();
+    const Root = Module("ClockReader")({
+      imports: [runtime.module],
+      provides: [
+        Provider(Greeting)({
+          inject: { clock: Clock },
+          sync: (deps) => {
+            injected.resolve(deps.clock);
+            return { text: "hello" };
+          },
+        }),
+      ],
+      exports: [Greeting, TestRuntimePort],
+    });
+    const app = start(Root, { clock, signals: false, probes: false });
+    const seeded = await injected.promise;
+
+    // WHEN the fake clock moves
+    await clock.advance(1_000);
+    app.stop();
+    await app.exited;
+
+    // THEN the injected clock moved with it
+    expect({
+      compared: Temporal.Instant.compare(seeded.now(), clock.now()),
+      at: seeded.now().epochMilliseconds,
+    }).toEqual({ compared: 0, at: 1_000 });
+  });
+
+  it("seeds a UUIDv7 IdGenerator by default", async () => {
+    // GIVEN a root whose provider injects the IdGenerator port, and no `ids` option
+    const runtime = testRuntime();
+    const minted = Promise.withResolvers<string>();
+    const Root = Module("IdReader")({
+      imports: [runtime.module],
+      provides: [
+        Provider(Greeting)({
+          inject: { ids: IdGenerator },
+          sync: ({ ids }) => {
+            minted.resolve(ids());
+            return { text: "hello" };
+          },
+        }),
+      ],
+      exports: [Greeting, TestRuntimePort],
+    });
+    const app = start(Root, { signals: false, probes: false });
+
+    // WHEN the provider mints an id
+    const id = await minted.promise;
+    app.stop();
+    await app.exited;
+
+    // THEN it is a version 7 UUID
+    expect(id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+  });
+
+  it("a unit forked from the root sees the seeded ports", async () => {
+    // GIVEN a unit module whose provider injects Clock, booted with a fake clock
+    const clock = createFakeClock();
+    const injected = Promise.withResolvers<ClockService>();
+    const UnitReader = Module("UnitClockReader")({
+      provides: [
+        Provider(Greeting)({
+          inject: { clock: Clock },
+          sync: (deps) => {
+            injected.resolve(deps.clock);
+            return { text: "unit" };
+          },
+        }),
+      ],
+    });
+    const runtime = testRuntime("test", { unit: UnitReader });
+    const app = start(runtime.module, { clock, signals: false, probes: false });
+    await runtime.untilStarted();
+
+    // WHEN a unit forks it
+    const unit = runtime.submit();
+    const seen = await injected.promise;
+    unit.settle(Ok("done"));
+    await unit.result;
+    app.stop();
+    await app.exited;
+
+    // THEN the fork resolved the application's seeded clock
+    expect(seen).toBe(clock);
+  });
+
+  it("refuses a root that provides Clock itself, naming start()'s clock option", async () => {
+    // GIVEN a root that provides the Clock port the kernel already seeds
+    const runtime = testRuntime();
+    const Root = Module("OwnClock")({
+      imports: [runtime.module],
+      provides: [Provider(Clock)({ inject: {}, value: systemClock })],
+      exports: [TestRuntimePort],
+    });
+
+    // WHEN it is started
+    const app = start(Root, { signals: false, probes: false, onEvent: () => {} });
+
+    // THEN the boot is a wiring defect, rather than two clocks
+    await expect(app.exited).toBeDefectWith(
+      expect.objectContaining({ message: expect.stringContaining("start()'s `clock` option") }),
+    );
+  });
+
+  it("refuses a root that provides IdGenerator itself, naming start()'s ids option", async () => {
+    // GIVEN a root that provides the IdGenerator port the kernel already seeds
+    const runtime = testRuntime();
+    const Root = Module("OwnIds")({
+      imports: [runtime.module],
+      provides: [Provider(IdGenerator)({ inject: {}, value: systemIds })],
+      exports: [TestRuntimePort],
+    });
+
+    // WHEN it is started
+    const app = start(Root, { signals: false, probes: false, onEvent: () => {} });
+
+    // THEN the boot is a wiring defect, rather than two generators
+    await expect(app.exited).toBeDefectWith(
+      expect.objectContaining({ message: expect.stringContaining("start()'s `ids` option") }),
+    );
+  });
+
+  it("refuses a root whose imported module provides Clock, naming start()'s clock option", async () => {
+    // GIVEN a root importing a module that provides the Clock port the kernel already seeds
+    const runtime = testRuntime();
+    const Timekeeping = Module("Timekeeping")({
+      provides: [Provider(Clock)({ inject: {}, value: systemClock })],
+      exports: [Clock],
+    });
+    const Root = Module("ImportedClock")({
+      imports: [runtime.module, Timekeeping],
+      exports: [TestRuntimePort],
+    });
+
+    // WHEN it is started
+    const app = start(Root, { signals: false, probes: false, onEvent: () => {} });
+
+    // THEN the boot is the same wiring defect
+    await expect(app.exited).toBeDefectWith(
+      expect.objectContaining({ message: expect.stringContaining("start()'s `clock` option") }),
+    );
+  });
+
+  it("refuses a root providing Clock before constructing any provider", async () => {
+    // GIVEN a root that provides Clock beside a provider recording its construction
+    const runtime = testRuntime();
+    let constructed = false;
+    const Root = Module("OwnClockEager")({
+      imports: [runtime.module],
+      provides: [
+        Provider(Clock)({ inject: {}, value: systemClock }),
+        Provider(Greeting)({
+          inject: {},
+          sync: () => {
+            constructed = true;
+            return { text: "hello" };
+          },
+        }),
+      ],
+      exports: [Greeting, TestRuntimePort],
+    });
+
+    // WHEN it is started and refused
+    await start(Root, { signals: false, probes: false, onEvent: () => {} }).exited;
+
+    // THEN nothing in the graph was built
+    expect(constructed).toBe(false);
   });
 });

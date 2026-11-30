@@ -509,8 +509,25 @@ Type-level invariants live in `start.test-d.ts` and are checked by
   every unit fork, since the built context holds all services, not only the
   exports — through the ordinary graph. The cast to `Module<X, E, Scope>`
   restates what `StartGate` proved at the call site: `N` owes nothing beyond
-  `Scope | Env`, and the wrap discharges `Env`. `Port("Env")` is declared once,
+  `Scope | Env | Clock | IdGenerator`, the wrap discharges `Env` and
+  `Module.scoped`'s seed the other two. `Port("Env")` is declared once,
   in `@btravstack/config`.
+
+- **`Clock` and `IdGenerator` are provided by seeding, not wrapping.** `start`
+  hands `Module.scoped` a `seed` of `[Clock, options.clock ?? systemClock]` and
+  `[IdGenerator, options.ids ?? systemIds]` — di's own seed, the one
+  `Module.forkScope` takes for a unit — so the value the drain times itself
+  with is the very one every provider and every unit fork injects, and
+  `StartGate` subtracts both ports beside `Scope` and `Env`. Unlike `Env`, a
+  module providing either itself is refused rather than deferred to: di lets a
+  provider silently replace a seeded key, so the drain would read one clock
+  and the application another. The refusal is decided synchronously in
+  `start`, beside `providesEnv` and with the same recursive walk, so a module
+  importing a provider is refused too; `exited` answers it as a defect naming
+  `start()`'s `clock` or `ids` option, and no provider is constructed first
+  (`start.spec.ts` → _"refuses a root that provides Clock itself, naming
+  start()'s clock option"_, its `IdGenerator` and imported-module twins, and
+  _"refuses a root providing Clock before constructing any provider"_).
 
 - **The kernel's own variables are read in ONE pass**, by `readKernelConfig`:
   `PROBE_PORT`, `PROBE_HOST`, `PRE_DRAIN_DELAY_MS`, `DRAIN_TIMEOUT_MS` and

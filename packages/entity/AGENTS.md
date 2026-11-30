@@ -33,4 +33,4 @@ and `.meta()` preserve the behavior. The processor visits the wire schema in
 the caller's conversion context and records a reference, preserving metadata,
 targets and recursive definitions. It never visits the native fallback during
 conversion; runtime union parsing still validates both original branches.
-Tests use native Temporal where available and the polyfill on older Node.
+Tests use Node 26's native Temporal.

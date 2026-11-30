@@ -6,7 +6,7 @@ description: The complete surface of @btravstack/outbox — outbox(), the Outbox
 <!-- doctest: group=order-amqp-worker -->
 <!-- doctest: prelude
 import { Env } from "@btravstack/config";
-import { HealthChecks, runHealthChecks, runMain } from "@btravstack/core";
+import { Clock, HealthChecks, runHealthChecks, runMain } from "@btravstack/core";
 import { Module, Port, Provider } from "@btravstack/di";
 import { OutboxPublisher, OutboxStore, memoryOutboxStore, outbox, outboxRuntime, OutboxRuntime } from "@btravstack/outbox";
 import { prismaOutboxStore, type OutboxDatabase } from "@btravstack/outbox/prisma";
@@ -129,14 +129,13 @@ it starts as the graph builds — before the runtime accepts anything — and
 stops when the application scope closes, after the runtime has drained and
 before anything it depends on is released.
 
-| Option        | Variable             | Default                    | What it is                                                                        |
-| ------------- | -------------------- | -------------------------- | --------------------------------------------------------------------------------- |
-| `tenants`     | `OUTBOX_TENANTS`     | none                       | the tenants this relay serves, comma-separated — required                         |
-| `pollMs`      | `OUTBOX_POLL_MS`     | `200`                      | the sleep between sweeps that found nothing to do, `1` to `60_000`                |
-| `maxLagMs`    | `OUTBOX_MAX_LAG_MS`  | `60_000`                   | the oldest pending age the health check tolerates                                 |
-| `retainMs`    | `OUTBOX_RETAIN_MS`   | `0` (kept)                 | how long a published row is kept before the relay deletes it; `false` pins it off |
-| `concurrency` | `OUTBOX_CONCURRENCY` | `4`                        | how many tenants claim or prune at once, at least `1`                             |
-| `clock`       | —                    | the kernel's `systemClock` | what the poll sleeps on and the lag is measured against                           |
+| Option        | Variable             | Default    | What it is                                                                        |
+| ------------- | -------------------- | ---------- | --------------------------------------------------------------------------------- |
+| `tenants`     | `OUTBOX_TENANTS`     | none       | the tenants this relay serves, comma-separated — required                         |
+| `pollMs`      | `OUTBOX_POLL_MS`     | `200`      | the sleep between sweeps that found nothing to do, `1` to `60_000`                |
+| `maxLagMs`    | `OUTBOX_MAX_LAG_MS`  | `60_000`   | the oldest pending age the health check tolerates                                 |
+| `retainMs`    | `OUTBOX_RETAIN_MS`   | `0` (kept) | how long a published row is kept before the relay deletes it; `false` pins it off |
+| `concurrency` | `OUTBOX_CONCURRENCY` | `4`        | how many tenants claim or prune at once, at least `1`                             |
 
 Each option **pins** its variable: given, the variable is not read. A blank or
 malformed value is a `ConfigInvalid` naming the variable, so the process exits
@@ -177,10 +176,11 @@ once; the others wait for a slot, in the order they asked for one:
   that never settles holds it for good, and `concurrency` of them hold every
   tenant. A publisher whose transport can hang therefore answers `Err` on a
   timeout of its own — the relay cannot cancel a publish it does not own.
-- **The sleep is the `clock`'s, aborted on stop**, and so is the wait for a
-  slot, so `release` returns as soon as the batches in flight have, an idle
-  relay never holds the process open, and a test drives the loop with
-  `createFakeClock`:
+- **The sleep is the injected `Clock`'s, aborted on stop**, and so is the wait
+  for a slot, so `release` returns as soon as the batches in flight have, an
+  idle relay never holds the process open, and a test drives the loop with
+  `createFakeClock`. `start` seeds the clock from its `clock` option; a bare
+  `Module.scoped` graph provides it:
 
 ```ts
 const clock = createFakeClock();
@@ -188,9 +188,10 @@ const memory = memoryOutboxStore(clock);
 memory.append({ tenantId: "acme", kind: "order", subjectId: "o-1", payload: null });
 
 const Tested = Module("Tested")({
-  imports: [outbox({ tenants: ["acme"], clock })],
+  imports: [outbox({ tenants: ["acme"] })],
   provides: [
     Provider(Env)({ inject: {}, value: {} }),
+    Provider(Clock)({ inject: {}, value: clock }),
     Provider(OutboxStore)({ inject: {}, value: memory }),
     Provider(OutboxPublisher)({ inject: {}, value: { publish: () => OkAsync() } }),
   ],
@@ -341,12 +342,11 @@ of the table; without it a poll scans every row the table ever kept.
 `TimestamptzString`, including a Prisma Temporal timestamptz codec. Both return
 `Temporal.Instant` from the store, with PostgreSQL's microseconds intact.
 
-Install the required `temporal-polyfill` peer. It selects native Temporal when
-available and supplies it otherwise, without changing global objects. The
-CommonJS entry loads through `require(esm)`. When migrating a publisher from
-`Date`, replace `occurredAt.toISOString()` with `occurredAt.toString()` and
-`occurredAt.getTime()` with `occurredAt.epochMilliseconds` only where the
-receiving API requires millisecond precision.
+The instants are Node 26's native `Temporal`; no polyfill is installed. When
+migrating a publisher from `Date`, replace `occurredAt.toISOString()` with
+`occurredAt.toString()` and `occurredAt.getTime()` with
+`occurredAt.epochMilliseconds` only where the receiving API requires
+millisecond precision.
 
 **Row security is supported, and opted into in the contract alone.** Every
 read and mark the store issues is pinned to its tenant, so the model may carry
@@ -434,7 +434,7 @@ The in-process store, for tests and for in-memory adapters. `append(message)`
 is its write half — there is no transaction to write inside — stamping the next
 id and the clock's time as an instant. Pass `occurredAt: Temporal.Instant`
 to retain an explicitly supplied timestamp, including microseconds. Otherwise
-the supplied clock determines the timestamp at its millisecond precision.
+the supplied clock's `now()` is the timestamp, at that clock's precision.
 The oldest-pending read compares timestamps independently of append order;
 delivery remains ordered by id. The claim is a per-tenant flag, so two relays
 over one instance behave as two replicas over one table do.

@@ -432,12 +432,13 @@ and no error — that is the one thing this seam cannot enforce.
 
 ## Timestamps: the `String` variants, deliberately
 
-`Timestamptz` and its siblings read and write `Temporal` values and throw
-`RUNTIME.TEMPORAL_UNAVAILABLE` where `globalThis.Temporal` is absent — which is
-every Node before 26.8.2, including every version this repository supports. The
-example's contract therefore uses `TimestamptzString`, which carries
-PostgreSQL's own text, and the adapter converts it to the `Date` its port
-speaks. The Postgres facade now requires `temporal-polyfill` for its control plane,
+`Timestamptz` and its siblings read and write `Temporal` values, and Prisma's
+runtime checks for a global `Temporal` at the first query touching one, throwing
+`RUNTIME.TEMPORAL_UNAVAILABLE` without it. Prisma's documentation dates that
+global to Node 26.8.2; every Node this repository supports, from 26.1, already
+ships it, so the check passes on the floor. The example's contract still uses
+`TimestamptzString`, which carries PostgreSQL's own text: the adapter, not a
+Prisma codec, decides how that text becomes the value its port speaks. The Postgres facade now requires `temporal-polyfill` for its control plane,
 even when application fields use the string presets. The example installs that
 peer explicitly; it does not install it into the global Temporal slot.
 

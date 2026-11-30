@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { z } from "zod";
 
-import { Temporal, calendarDate, instant } from "./__tests__/temporal.js";
+import { calendarDate, instant } from "./__tests__/temporal.js";
 import { Entity } from "./index.js";
 
 describe("Entity.codec in a JSON contract", () => {

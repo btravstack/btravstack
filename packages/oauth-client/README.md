@@ -69,7 +69,6 @@ Putting the token on an oRPC client's `Authorization` header, without a
 | `allowInsecureIssuer` | `oauthClient({ … })`                  | accept an `http:` issuer that is not loopback (default `false`) |
 | `port`                | `oauthClient({ … })`                  | distinct source port for a separate client identity             |
 | `variablePrefix`      | `oauthClient({ … })`                  | issuer and client variable prefix (default `OAUTH`)             |
-| `clock`               | `oauthClient({ … })`                  | what a token's lifetime is measured against                     |
 
 The full table — defaults, semantics and the reasoning — lives on
 [the reference page](https://btravstack.github.io/btravstack/reference/oauth-client),

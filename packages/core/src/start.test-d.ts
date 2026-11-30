@@ -4,6 +4,8 @@ import { TestRuntimePort, testRuntime, type TestRuntimeInfo } from "@btravstack/
 import { OkAsync } from "unthrown";
 import { expectTypeOf } from "vitest";
 
+import { Clock } from "./clock.js";
+import { IdGenerator } from "./id-generator.js";
 import { RuntimePort, type Runtime, type Serving } from "./runtime.js";
 import {
   start,
@@ -14,7 +16,7 @@ import {
 } from "./start.js";
 
 class Greeting extends Port("Greeting")<{ readonly text: string }> {}
-class Clock extends Port("Clock")<{ readonly now: () => number }> {}
+class TestClock extends Port("TestClock")<{ readonly now: () => number }> {}
 
 const AppModule = Module("App")({
   provides: [Provider(Greeting)({ inject: {}, value: { text: "hello" } })],
@@ -30,7 +32,7 @@ const serving: Serving = {
 // carries the runtime's `Resolves` and `Info`, and the module exporting it is
 // what `start` reads both back from.
 class NeedsGreeting extends RuntimePort<Runtime<typeof Greeting, { readonly port: number }>> {}
-class NeedsClock extends RuntimePort<Runtime<typeof Clock>> {}
+class NeedsClock extends RuntimePort<Runtime<typeof TestClock>> {}
 
 const needsGreeting: Runtime<typeof Greeting, { readonly port: number }> = {
   name: "resolves-greeting",
@@ -38,9 +40,9 @@ const needsGreeting: Runtime<typeof Greeting, { readonly port: number }> = {
   start: () => OkAsync({ ...serving, info: { port: 8080 } }),
 };
 
-const needsClock: Runtime<typeof Clock> = {
+const needsClock: Runtime<typeof TestClock> = {
   name: "resolves-clock",
-  resolves: [Clock],
+  resolves: [TestClock],
   start: () => OkAsync(serving),
 };
 
@@ -53,7 +55,7 @@ const Satisfied = Module("Satisfied")({
 });
 expectTypeOf(start(Satisfied)).toEqualTypeOf<RunningApp<never, { readonly port: number }>>();
 
-// The gate bites: `Unsatisfied` does not export `Clock`, so the marker
+// The gate bites: `Unsatisfied` does not export `TestClock`, so the marker
 // intersected onto `module` is a sentence the argument cannot satisfy — and
 // the sentence is what tsc prints as the parameter type it did not match.
 const Unsatisfied = Module("Unsatisfied")({
@@ -61,7 +63,7 @@ const Unsatisfied = Module("Unsatisfied")({
   provides: [Provider(NeedsClock)({ inject: {}, value: needsClock })],
   exports: [Greeting, NeedsClock],
 });
-// @ts-expect-error -- UNSATISFIED RUNTIME PORTS: the runtime resolves `Clock`, which the module does not export
+// @ts-expect-error -- UNSATISFIED RUNTIME PORTS: the runtime resolves `TestClock`, which the module does not export
 start(Unsatisfied);
 
 // WHICH arm rejected it, pinned: the directive above accepts ANY error, so the
@@ -103,9 +105,11 @@ expectTypeOf<StartGate<NeedsGreeting, Greeting>>().toEqualTypeOf<{
   readonly "UNSATISFIED DEPENDENCIES — nothing provides": "Greeting";
 }>();
 
-// `Scope` and `Env` are the two the kernel itself discharges, so a module
-// needing them is satisfied rather than reported.
-expectTypeOf<StartGate<Greeting | NeedsGreeting, Scope | Env>>().toEqualTypeOf<unknown>();
+// `Scope`, `Env`, `Clock` and `IdGenerator` are what the kernel itself
+// discharges, so a module needing them is satisfied rather than reported.
+expectTypeOf<
+  StartGate<Greeting | NeedsGreeting, Scope | Env | Clock | IdGenerator>
+>().toEqualTypeOf<unknown>();
 
 // A runtime that resolves nothing works against any module: `InstanceType<never>` is
 // `never`, and `[never] extends [X]` holds for every `X`. `testRuntime` ships
@@ -222,7 +226,7 @@ start(
 
 // An application-scoped provider cannot capture a unit-scoped port: the root
 // never holds what a unit module provides, so the capture is an unmet need.
-const capturing = Provider(Clock)({
+const capturing = Provider(TestClock)({
   inject: { handle: RequestHandle },
   sync: () => ({ now: () => 0 }),
 });
@@ -234,3 +238,18 @@ start(
     exports: [TestRuntimePort],
   }),
 );
+
+// `Clock` and `IdGenerator` are seeded by `start` itself, so a module whose
+// providers inject them passes the gate without providing either.
+const TimedApp = Module("TimedApp")({
+  imports: [testRuntime().module],
+  provides: [
+    Provider(Greeting)({
+      inject: { clock: Clock, ids: IdGenerator },
+      sync: ({ clock, ids }) => ({ text: `${ids()}@${clock.now().toString()}` }),
+    }),
+  ],
+  exports: [Greeting, TestRuntimePort],
+});
+expectTypeOf(start(TimedApp)).toEqualTypeOf<RunningApp<never, TestRuntimeInfo>>();
+expectTypeOf<StartGate<TestRuntimePort, Clock | IdGenerator>>().toEqualTypeOf<unknown>();

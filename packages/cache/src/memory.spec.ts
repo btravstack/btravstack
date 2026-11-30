@@ -1,6 +1,7 @@
 import { describe, expect } from "vitest";
 
 import { it } from "./__tests__/test-fixtures.js";
+import { memoryCacheBackend } from "./memory.js";
 
 describe("memoryCacheBackend", () => {
   it("answers a stored value", async ({ backend }) => {
@@ -49,6 +50,17 @@ describe("memoryCacheBackend", () => {
       .set("k", "v", { ttlMs: 1_000 })
       .flatTap(() => clock.advance(999))
       .flatMap(() => backend.get("k"));
+
+    // THEN the value is still there
+    await expect(read).toBeOkWith({ value: "v" });
+  });
+
+  it("measures a ttl against the system clock by default", async () => {
+    // GIVEN the adapter built without a clock
+    const service = memoryCacheBackend();
+
+    // WHEN a value is stored with a minute's ttl and read back at once
+    const read = service.set("k", "v", { ttlMs: 60_000 }).flatMap(() => service.get("k"));
 
     // THEN the value is still there
     await expect(read).toBeOkWith({ value: "v" });

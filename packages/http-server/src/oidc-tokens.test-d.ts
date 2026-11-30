@@ -1,5 +1,5 @@
 import { Env, type EnvironmentFor, type EnvReading } from "@btravstack/config";
-import { noObserverMember } from "@btravstack/core";
+import { Clock, noObserverMember, systemClock } from "@btravstack/core";
 import { Module, Port, Provider } from "@btravstack/di";
 import { OkAsync, type AsyncResult } from "unthrown";
 import { expectTypeOf } from "vitest";
@@ -37,6 +37,7 @@ const missingStore = Module("MissingTokenStore")({
   provides: [
     Provider(Env)({ inject: {}, value: {} }),
     noObserverMember,
+    Provider(Clock)({ inject: {}, value: systemClock }),
     sessionCodec({ keys: ["AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"] }),
     manager,
   ],

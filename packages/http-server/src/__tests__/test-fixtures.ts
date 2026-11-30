@@ -2,7 +2,7 @@ import { IncomingMessage, createServer } from "node:http";
 import { Socket, type AddressInfo } from "node:net";
 
 import { Env, type ConfigInvalid, type Environment } from "@btravstack/config";
-import { Observers, noObserverMember } from "@btravstack/core";
+import { Clock, Observers, noObserverMember } from "@btravstack/core";
 import { Module, Port, Provider } from "@btravstack/di";
 import { it as base, type HttpFixtures } from "@btravstack/internal-http-fixtures";
 import { createFakeClock } from "@btravstack/testing";
@@ -75,17 +75,18 @@ export const it: TestAPI<HttpFixtures & TokenFixtures> = base.extend<TokenFixtur
 });
 
 async function tokenFixture() {
+  const clock = createFakeClock(Temporal.Now.instant());
   const codec = await Module.scoped(
     Module("TokenCodecFixture")({
       provides: [
         Provider(Env)({ inject: {}, value: {} }),
+        Provider(Clock)({ inject: {}, value: clock }),
         sessionCodec({ keys: [Buffer.alloc(32, 1).toString("base64url")] }),
       ],
       exports: [SessionCodec],
     }),
     (ctx) => OkAsync(ctx.get(SessionCodec)),
   ).getOrThrow();
-  const clock = createFakeClock(Date.now());
   const rows = new Map<string, StoredOidcTokens>();
   const locks = new Map<string, Promise<void>>();
   const calls: string[] = [];
@@ -288,6 +289,7 @@ async function tokenFixture() {
             noObserverMember,
             Provider(SessionCodec)({ inject: {}, value: codec }),
             Provider(OidcTokenStore)({ inject: {}, value: store }),
+            Provider(Clock)({ inject: {}, value: clock }),
             oidcTokens(options),
           ],
           exports: [OidcTokens],

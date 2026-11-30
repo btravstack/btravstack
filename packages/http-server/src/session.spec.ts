@@ -1,5 +1,6 @@
 import type { ConfigInvalid } from "@btravstack/config";
 import { cookieHeader, it, sessionKeys } from "@btravstack/internal-http-fixtures";
+import { createFakeClock } from "@btravstack/testing";
 import { compactDecrypt, decodeProtectedHeader } from "jose";
 import type { Result } from "unthrown";
 import { describe, expect } from "vitest";
@@ -196,6 +197,41 @@ describe("sessionCodec", () => {
 
     // THEN it still opens — which is what makes rotation append, promote, drop
     await expect(opened).toBeOkWith(expect.objectContaining({ principal: { userId: "u-1" } }));
+  });
+
+  it("stamps iat and exp in whole seconds of the injected clock", async ({ sessionCodecOf }) => {
+    // GIVEN a codec over a fake clock part-way through a second, on a one-minute lifetime
+    const clock = createFakeClock(Temporal.Instant.fromEpochMilliseconds(1_700_000_000_900));
+    const codec = (
+      await sessionCodecOf({ keys: [sessionKeys.alpha], ttlSec: 60 }, clock)
+    ).getOrThrow();
+
+    // WHEN a session is sealed and its plaintext read back
+    const cookie = (await codec.seal({ principal: { userId: "u-1" } })).get();
+    const { plaintext } = await compactDecrypt(cookie, Buffer.from(sessionKeys.alpha, "base64url"));
+
+    // THEN both are the clock's seconds, floored, and exp is iat plus the lifetime
+    expect(JSON.parse(new TextDecoder().decode(plaintext))).toEqual(
+      expect.objectContaining({ iat: 1_700_000_000, exp: 1_700_000_060 }),
+    );
+  });
+
+  it("answers undefined once the injected clock reaches the session's exp", async ({
+    sessionCodecOf,
+  }) => {
+    // GIVEN a session sealed on a one-minute lifetime under a fake clock
+    const clock = createFakeClock(Temporal.Instant.fromEpochMilliseconds(1_700_000_000_900));
+    const codec = (
+      await sessionCodecOf({ keys: [sessionKeys.alpha], ttlSec: 60 }, clock)
+    ).getOrThrow();
+    const cookie = (await codec.seal({ principal: { userId: "u-1" } })).get();
+
+    // WHEN the clock moves a minute on and the cookie is read back
+    await clock.advance(60_000);
+    const opened = codec.unseal(cookie);
+
+    // THEN it is anonymous: the fake clock, not the wall clock, ended it
+    await expect(opened).toBeOkWith(undefined);
   });
 
   it("answers undefined for a cookie past its lifetime", async ({ sessionCodecOf }) => {

@@ -445,8 +445,8 @@ const unitOutcome: () => UnitOutcome | undefined;
 <!-- doctest: signature=@btravstack/core -->
 
 ```ts
-type Clock = {
-  readonly now: () => number;
+type ClockService = {
+  readonly now: () => Temporal.Instant;
   readonly sleep: (
     ms: number,
     signal?: AbortSignal,
@@ -454,7 +454,8 @@ type Clock = {
 };
 ```
 
-`systemClock` is `Date.now` plus a `setTimeout` that resolves early when
+`Clock` is the port over `ClockService`; `start` seeds it into the graph from
+`StartOptions.clock`. `systemClock` is `Temporal.Now.instant` plus a `setTimeout` that resolves early when
 `signal` aborts (a second SIGTERM cuts the pre-drain delay short) and is
 `unref`'d, so a sleep never keeps the event loop alive by itself. The kernel
 holds the loop open on its own while a drain or a stop deadline is armed, so
