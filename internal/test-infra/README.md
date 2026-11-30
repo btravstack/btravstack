@@ -15,6 +15,7 @@ rather than one per workspace.
 | `axllent/mailpit:v1.31.0`          | `packages/mailer`, `examples/order-amqp-worker`                                                             |
 | `rustfs/rustfs:1.0.0-rc.3`         | `packages/storage`                                                                                          |
 | `localstack/localstack:4.4.0`      | `packages/keys`, its KMS alone                                                                              |
+| `openbao/openbao:2.7.3`            | `packages/keys`, its Transit engine and a JWT auth mount per test                                           |
 | `nginx:1.29-alpine`                | the dev loop's JWKS endpoint, `src/dev-issuer.spec.ts`, and the Temporal TLS proxy                          |
 | `oryd/hydra:v2.3.0`                | the OpenID provider the backend-for-frontend authorises against, and `packages/oauth-client`'s token issuer |
 | `oryd/kratos:v1.3.1`               | the identity provider Hydra delegates login to                                                              |
@@ -63,6 +64,9 @@ finer than "a server of my own":
 - **A key per test** in the KMS emulator: each test creates a KMS key under a
   UUID alias, the boundary the adapter itself has (one key per owner), and
   never deletes it unless deletion is what it tests.
+- **A key per test** in OpenBao's Transit engine too, under a UUID name, with
+  a policy and a token of the test's own: the server runs in development mode
+  with a fixed root token only the fixtures use, never the adapter under test.
 
 ## The `orders` database has two roles
 
@@ -175,6 +179,7 @@ Node does not expose.
 | `@btravstack/internal-test-infra/ory`                | `sharedOry` / `provisionOry` / `createIdentity` / `createServiceClient` / `registerRedirectUri`, the issuer and client constants, and `ORY_USERS`                                                                       |
 | `@btravstack/internal-test-infra/keycloak`           | `sharedKeycloak` / `createExchangeClient`, the native delegation issuer and per-test credentials                                                                                                                        |
 | `@btravstack/internal-test-infra/ory-login`          | `oryClient()`, `headlessLogin({ authorizationUrl, user })`, `browserLogin(origin, user)` and `followRedirects(from, until)`                                                                                             |
+| `@btravstack/internal-test-infra/openbao`            | a vitest `globalSetup` providing the shared OpenBao's address and root token, its Transit engine mounted                                                                                                                |
 | `@btravstack/internal-test-infra/lock`               | `withLock(name, run)`                                                                                                                                                                                                   |
 
 ## The Temporal TLS proxy

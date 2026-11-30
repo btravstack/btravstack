@@ -391,6 +391,54 @@ export const sharedLocalStack = (): Promise<StartedTestContainer> =>
       .withWaitStrategy(Wait.forLogMessage("Ready.")),
   );
 
+/** The root token the development server below is started with, for a fixture's own provisioning. */
+export const OPENBAO_ROOT_TOKEN = "btravstack";
+
+/**
+ * The Transit engine `@btravstack/keys`'s second adapter is tested against:
+ * OpenBao's development server, unsealed and in memory, mounted at `transit`.
+ *
+ * Pinned to an exact release. Every behaviour the adapter relies on was
+ * measured against it before the adapter was written: a derived key refusing
+ * a ciphertext under another context or another key, the sentence it answers
+ * for a missing, a soft-deleted and a retired key, a deletion needing
+ * `deletion_allowed`, and `403` for a token its policy does not cover.
+ *
+ * Tests separate by **key**: each mints a Transit key of its own under a UUID
+ * name, and a policy or an auth mount of its own where it needs one.
+ */
+export const sharedOpenBao = async (): Promise<StartedTestContainer> => {
+  const openbao = await shared("openbao", () =>
+    new GenericContainer("openbao/openbao:2.7.3")
+      .withExposedPorts(8200)
+      .withEnvironment({
+        BAO_DEV_ROOT_TOKEN_ID: OPENBAO_ROOT_TOKEN,
+        BAO_DEV_LISTEN_ADDRESS: "0.0.0.0:8200",
+      })
+      .withCommand(["server", "-dev"])
+      .withWaitStrategy(Wait.forHttp("/v1/sys/health", 8200)),
+  );
+
+  // A reused server already has the mount, and that refusal IS the guard.
+  await withLock("openbao-transit", async () => {
+    const mounted = await fetch(
+      `http://${openbao.getHost()}:${openbao.getMappedPort(8200)}/v1/sys/mounts/transit`,
+      {
+        method: "POST",
+        headers: { "X-Vault-Token": OPENBAO_ROOT_TOKEN },
+        body: JSON.stringify({ type: "transit" }),
+      },
+    );
+    const answer = await mounted.text();
+    if (!mounted.ok && !answer.includes("path is already in use")) {
+      // oxlint-disable-next-line unthrown/no-throw -- a vitest `globalSetup` reports failure by rejecting; there is no Result channel here
+      throw new Error(`OpenBao refused the Transit mount: ${answer}`);
+    }
+  });
+
+  return openbao;
+};
+
 /**
  * The Temporal server: the CLI's single-binary development server, in memory.
  * The same image and command as `@btravstack/temporal-testing`'s setup, so the
