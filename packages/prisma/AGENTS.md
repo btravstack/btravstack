@@ -299,6 +299,68 @@ starter already probes outside a transaction to avoid the pool deadlock
 described above. A standalone client must likewise finish its initialization
 query before opening snapshot transactions.
 
+**A work that answers a failure is rolled back, and that is the only
+behaviour.** When the value `work` settles with is an `unthrown` `Result`
+(`isResult`, so an `AsyncResult` or an `async` function returning one), `Ok`
+commits and an `Err` or a defect rolls back, as a rejection does. Committing
+on `Err` meant a use case that refused at its second step left its first write
+behind, unless the application threw an exception of its own inside the
+callback and caught it outside. "Failures are values" has to hold where the
+commit is decided, or the helper is a trap.
+
+- **No opt-out, because nothing needs one.** A refusal that must leave a row
+  (an audit line, an attempt counter) is not a failure of that write: the work
+  answers `Ok` with the refusal as data, or writes it in a transaction of its
+  own. An option to commit on `Err` would restore the trap under a name.
+- **Only the settled value is read.** A `Result` inside a record or an array is
+  data and commits. A plain value commits, as before.
+- **The rejection that produces the rollback lives here, once.** Both trains
+  roll back when the callback rejects and on nothing else, and rethrow that
+  rejection by identity once `ROLLBACK` has succeeded (`withTransaction` on
+  the floor train, `runAndSettleTransaction` on the default one). `tenantPinned` mints
+  one `Error` per call, rejects the callback with it, and recognises it by
+  identity as it leaves `db.transaction`, before `tryQuery` qualifies anything.
+  It is never an `instanceof` test, never reaches `qualify`, and never reaches
+  the caller.
+- **A rollback that fails is a real defect.** Prisma then rejects with its own
+  `RUNTIME.TRANSACTION_ROLLBACK_FAILED`, the starter's rejection as its
+  `cause`, having given the connection up. The identity test does not match,
+  so the caller gets that defect rather than a refusal Prisma could not undo
+  cleanly. That holds on both trains when `ROLLBACK` itself fails. When
+  `rollback()` rejects after the driver's `ROLLBACK` succeeded, the trains
+  differ: the floor train wraps it the same way, while the default train logs
+  that error and rethrows the callback's rejection. The caller then gets the
+  refusal, which is right: the database did roll back.
+- **The work's defect is not qualified a second time.** It comes back as this
+  call's defect with the work's own cause. A cause carrying `23505` that the
+  work already declared a defect stays one; passing it through `qualify` would
+  turn it back into a `UniqueConstraintViolation`.
+- **A refusal is not an observed error.** `queryObserver` settles statements
+  only, on both trains, and a refusal fails no statement. The transaction
+  activity the default train ends is ignored like every non-statement one.
+- **The type did not move.** The answer is still
+  `AsyncResult<R, SqlError | Raised<S>>`, with the work's `Result` whole on
+  the `Ok` channel. Flattening it into `AsyncResult<T, E | SqlError>` was
+  declined: the return type would become conditional on `R`, deferred through
+  every generic wrapper such as the example's `pinned<R>`, and wrong for a
+  work typed `unknown`; and the SQLSTATE arms would join the use case's errors
+  in one union, so an adapter could no longer fold the three arms into the
+  defect channel without naming every refusal of every use case. One
+  `flatMap((settled) => settled)` is the fold, written where the adapter has
+  already triaged.
+- **Characteristics are orthogonal, with one consequence.** `isolationLevel`
+  and `readOnly` are set before the pin whatever the work answers, and rolling
+  back a read-only transaction changes nothing. Under `serializable`, a refused
+  transaction never reaches the `COMMIT` that validates what it read, so its
+  refusal has the standing of any read from a transaction that did not commit.
+  The reference page says so.
+- **Still no retry.** A serialization failure or a deadlock is a defect under
+  the SQLSTATE policy, and the starter never runs `work` twice.
+- **`@btravstack/outbox/prisma` does not share this.** Its store opens its own
+  `db.transaction` for the claim, and its relay answers
+  `AsyncResult<…, never>` read with `.get()`, which rethrows a defect's cause
+  and so already rolls the claim back.
+
 **It opens a transaction because the pin is transaction-local, and that is the
 whole design.** A session-scoped pin (`set_config(..., false)`) followed by a
 separate query was measured to work — and only because the pool happened to
@@ -332,6 +394,14 @@ spec commits a concurrent change between two reads, proving repeatable-read
 stability, default read-committed visibility, read-only write refusal and both
 modeled and defect rollback. `internal/prisma-floor` checks the same
 characteristics on the oldest supported client.
+
+The rollback of an answered failure is pinned the same way, twice. The stub
+records how each transaction ended, so `rls.spec.ts` holds the decision: which
+answers commit, that the `Err` comes back untouched, that a defect keeps its
+cause unqualified, and that a failed rollback is a defect. That a real
+`ROLLBACK` then removes the earlier write, with no statement observed as
+failed, is `rls-snapshot.spec.ts`'s on the default train and
+`internal/prisma-floor`'s on the oldest.
 
 **Two gaps are Prisma 8's and are documented rather than worked around:**
 
@@ -465,7 +535,8 @@ peer explicitly; it does not install it into the global Temporal slot.
 **Transactions**, because commit boundaries belong to the adapter and
 `db.transaction(fn)` is already the primitive — the `rls` subpath is not a
 counter-example: it opens one transaction to pin a setting on, and the work
-inside it is the caller's.
+inside it is the caller's. Rolling that one transaction back when its work
+answers a failure adds no boundary: it reads the answer the caller gave.
 
 Running migrations and a readiness contribution are not here either: `src/prisma.ts`'s
 TSDoc and the root's **Health checks** section say why.

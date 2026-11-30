@@ -1,4 +1,4 @@
-import type { AsyncResult } from "unthrown";
+import { isResult, Ok, type AsyncResult, type Result } from "unthrown";
 
 import { tryQuery, type QualifyOptions, type Raised, type SqlError } from "./result.js";
 
@@ -77,6 +77,19 @@ type Queryable = { readonly query: (plan: never) => PromiseLike<unknown> };
  * work run on one connection and fail on one channel, so a caller never wraps
  * this in a second combinator. `work` still hands back a `PromiseLike`, because
  * that is what Prisma's own transaction callback is.
+ *
+ * **A failure the work answers rolls the transaction back.** When `work`
+ * settles with an `unthrown` `Result` — it returned an `AsyncResult`, or is an
+ * `async` function returning a `Result` — `Ok` commits, and an `Err` or a
+ * defect rolls back every statement the work ran, exactly as a rejection
+ * does. The `Err` comes back untouched, as the work's own `Result` on this
+ * call's `Ok` channel, so the starter's SQLSTATE arms and the work's refusals
+ * stay two vocabularies; a defect comes back as this call's defect, with its
+ * cause. Only the settled value itself is read: a `Result` nested in a record
+ * or an array is data. A refusal that must leave something written is
+ * therefore an `Ok` carrying it as data, or a write in a transaction of its
+ * own.
+ *
  * `isolationLevel` and `readOnly`, when supplied, are set before the pin's
  * first query. Unsupported values are defects, never silently downgraded.
  * Use the starter's boot-probed client. A standalone client must finish an
@@ -91,6 +104,21 @@ type Queryable = { readonly query: (plan: never) => PromiseLike<unknown> };
  * @example
  * ```ts
  * const orders = await tenantPinned(db, tenant, (tx) => tx.orm.orders.Order.all());
+ * ```
+ *
+ * A use case that refuses after its first write leaves nothing behind:
+ *
+ * ```ts
+ * const placed = tenantPinned(db, tenant, (tx) => placeOrder(tx, order))
+ *   .mapErrCases((matcher, defect) =>
+ *     matcher.with(
+ *       P.tag("UniqueConstraintViolation"),
+ *       P.tag("ForeignKeyViolation"),
+ *       P.tag("NotAuthorized"),
+ *       (failure) => defect(failure),
+ *     ),
+ *   )
+ *   .flatMap((settled) => settled);
  * ```
  */
 export const tenantPinned = <Tx extends Queryable, R, const S extends string = never>(
@@ -130,13 +158,27 @@ export const tenantPinned = <Tx extends Queryable, R, const S extends string = n
     const pin = raw.sql`SELECT set_config(${setting}, ${tenant}, ${true}) AS pinned`
       .returnsRow({ pinned: "pg/text@1" })
       .build();
-    return db.transaction(async (tx) => {
-      const connection = tx as unknown as {
-        readonly query: (plan: unknown) => PromiseLike<unknown>;
-      };
-      if (characteristics !== undefined) await connection.query(characteristics);
-      await connection.query(pin);
-      return work(tx);
-    });
-  }, options);
+    // Prisma rolls back when its callback rejects and on nothing else, so a
+    // failure the work ANSWERS leaves as this rejection and comes back below.
+    const rollback = new Error("tenantPinned rolled back a transaction whose work failed");
+    let failed: R | undefined;
+    return db
+      .transaction(async (tx) => {
+        const connection = tx as unknown as {
+          readonly query: (plan: unknown) => PromiseLike<unknown>;
+        };
+        if (characteristics !== undefined) await connection.query(characteristics);
+        await connection.query(pin);
+        const settled = await work(tx);
+        if (!isResult(settled) || settled.isOk()) return settled;
+        failed = settled;
+        return Promise.reject(rollback);
+      })
+      .then(undefined, (cause: unknown) =>
+        cause === rollback ? (failed as R) : Promise.reject(cause),
+      );
+  }, options).flatMap((settled) =>
+    // A defect carries neither a value nor an error, so the work's is this call's.
+    isResult(settled) && settled.isDefect() ? (settled as Result<never, never>) : Ok(settled),
+  );
 };

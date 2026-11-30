@@ -1,4 +1,5 @@
 import { tenantPinned, type TenantPinnedOptions } from "@btravstack/prisma/rls";
+import { Err, fromSafePromise, TaggedError } from "unthrown";
 import { describe, expect } from "vitest";
 
 import { it } from "./__tests__/test-fixtures.js";
@@ -137,4 +138,62 @@ describe("organization-pinned transaction snapshots", () => {
       });
     },
   );
+
+  it("rolls back earlier writes when the work answers a refusal, which comes back untouched", async ({
+    observedDb: { db, statements },
+    tenant,
+  }) => {
+    // GIVEN
+    class OutOfStock extends TaggedError("OutOfStock")<{ readonly orderId: string }> {}
+    const order = {
+      tenantId: tenant,
+      orderId: "0199a1e0-0000-7000-8000-000000000705",
+      quantity: 3,
+    };
+    const refusal = new OutOfStock({ orderId: order.orderId });
+
+    // WHEN
+    const answered = await tenantPinned(db, tenant, (tx) =>
+      fromSafePromise(async () => tx.orm.orders.Order.create(order)).flatMap(() => Err(refusal)),
+    );
+    const rows = await tenantPinned(db, tenant, (tx) => tx.orm.orders.Order.all().toArray());
+
+    // THEN
+    expect({
+      answered,
+      rows,
+      failed: statements().filter((statement) => statement.outcome === "error"),
+    }).toEqual({
+      answered: expect.toBeOkWith(expect.objectContaining({ tag: "Err", error: refusal })),
+      rows: expect.toBeOkWith([]),
+      failed: [],
+    });
+  });
+
+  it("rolls back earlier writes when the work ends with a defect, whose cause comes back", async ({
+    snapshotDb: raw,
+    tenant,
+  }) => {
+    // GIVEN
+    const order = {
+      tenantId: tenant,
+      orderId: "0199a1e0-0000-7000-8000-000000000706",
+      quantity: 3,
+    };
+    const cause = new Error("a bug after the first write");
+
+    // WHEN
+    const answered = await tenantPinned(raw, tenant, (tx) =>
+      fromSafePromise(async () => tx.orm.orders.Order.create(order)).flatMap(() =>
+        fromSafePromise(() => Promise.reject(cause)),
+      ),
+    );
+    const rows = await tenantPinned(raw, tenant, (tx) => tx.orm.orders.Order.all().toArray());
+
+    // THEN
+    expect({ answered, rows }).toEqual({
+      answered: expect.objectContaining({ tag: "Defect", cause }),
+      rows: expect.toBeOkWith([]),
+    });
+  });
 });

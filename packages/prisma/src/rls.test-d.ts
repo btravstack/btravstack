@@ -7,9 +7,9 @@
 // Prisma's own transaction deny list by hand, there is nothing here to copy:
 // the transaction is the client's own, and this function only runs one
 // statement inside it.
-import type { AsyncResult } from "unthrown";
+import { TaggedError, type AsyncResult, type Result } from "unthrown";
 
-import type { SqlError } from "./result.js";
+import type { RaisedException, SqlError } from "./result.js";
 import { tenantPinned } from "./rls.js";
 
 type Expect<T extends true> = T;
@@ -75,3 +75,30 @@ type _Snapshot = Expect<Exactly<typeof snapshot, typeof rows>>;
 void tenantPinned(db, "acme", async () => 1, { isolationLevel: "read uncommitted" });
 // @ts-expect-error — an access mode must be a boolean, never an environment string
 void tenantPinned(db, "acme", async () => 1, { readOnly: "true" });
+
+// 5. A work that answers a `Result` keeps it WHOLE, on this call's `Ok`
+//    channel: the starter decides commit or rollback from it and adds nothing
+//    to it. Its refusals never join the SQLSTATE arms, so an adapter still
+//    triages `SqlError` exhaustively without naming the use case's errors.
+class OutOfStock extends TaggedError("OutOfStock")<{ readonly orderId: string }> {}
+declare const place: (tx: Tx) => AsyncResult<number, OutOfStock>;
+
+const placed = tenantPinned(db, "acme", place);
+type _Placed = Expect<Exactly<typeof placed, AsyncResult<Result<number, OutOfStock>, SqlError>>>;
+
+// 6. An `async` work answering a `Result` is the same promise.
+const awaited = tenantPinned(db, "acme", async (tx) => place(tx));
+type _Awaited = Expect<Exactly<typeof awaited, typeof placed>>;
+
+// 7. One `flatMap` folds the two into one channel, each error still typed.
+const folded = placed.flatMap((settled) => settled);
+type _Folded = Expect<Exactly<typeof folded, AsyncResult<number, OutOfStock | SqlError>>>;
+
+// 8. `raises` adds its arm to the starter's channel and leaves the work's alone.
+const raised = tenantPinned(db, "acme", place, { raises: ["OR001"] });
+type _Raised = Expect<
+  Exactly<
+    typeof raised,
+    AsyncResult<Result<number, OutOfStock>, SqlError | RaisedException<"OR001">>
+  >
+>;
