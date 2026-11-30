@@ -226,12 +226,9 @@ pnpm add @btravstack/di unthrown
 
 :::
 
-Most published packages require Node `>=22`; `http-server`, `orpc-server`,
-`htmx-server`, `mcp-server`, `oauth-client`, `outbox` and `prisma` require
-`>=22.12`; `graphql-server` requires `>=22.15`, while `amqp-worker`,
-`temporal-worker`, `amqp-client`, `temporal-client` and `temporal-testing` require `>=22.22`.
-Each floor is checked against that package's required peers. The
-repository's own development floor is `>=22.22`.
+Every published package requires Node `>=26.1`, as does the repository's own
+development toolchain: the native `Temporal` global and `crypto.randomUUIDv7`
+are both there from 26.1. Each floor is checked against that package's required peers.
 
 ## Support and upgrades
 

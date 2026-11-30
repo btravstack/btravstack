@@ -12,7 +12,7 @@ pnpm add @btravstack/amqp-client @btravstack/core @btravstack/config \
   @btravstack/di @amqp-contract/client @opentelemetry/api unthrown
 ```
 
-Every dependency is a peer. Node `>=22.22`.
+Every dependency is a peer. Node `>=26.1`.
 
 ## A worked example
 

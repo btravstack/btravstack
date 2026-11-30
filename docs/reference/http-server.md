@@ -288,9 +288,9 @@ holding keys, so the codec that reads a cookie is the one that sealed it, and a
 root composing the scheme without `sessionCodec()` is refused at the
 `HttpModule` call.
 
-**The package requires Node ≥22.12.** Its CommonJS build loads ESM-only oRPC;
-`/jwt` and `/session` also load ESM-only `jose`. Node enables `require(esm)` by
-default from 22.12.
+**The package requires Node ≥26.1.** Its CommonJS build loads ESM-only oRPC;
+`/jwt` and `/session` also load ESM-only `jose`. Node 26 enables `require(esm)` by
+default.
 
 `principal(claims, services)` is yours — no standard claim carries a tenant —
 and answering `undefined` refuses the token. `services` are the ports `inject`
@@ -1297,7 +1297,7 @@ wrote**: its head is your own elements, which match, and its last element is
 the marker paired with what is missing, so TypeScript lines the two up element
 by element and reports on the trailing one.
 
-That output is TypeScript 7's. **TypeScript 5.9 lists both overloads**, and
+That output is TypeScript 7's. **TypeScript 6.0 lists both overloads**, and
 the `{ inject, sync }` form comes first — `Overload 1 of 2 … is missing the
 following properties …: inject, sync` — which is not the mistake: skip to
 `Overload 2 of 2`, or search for `UNCOVERED`, and add a piece for the named
@@ -2306,10 +2306,7 @@ The three additional budgets accept whole numbers from `0` through
 `2147483647` ms. Keepalive time plus its buffer must fit that same maximum;
 an overflowing pair fails startup with `RuntimeStartFailed`.
 `keepAliveTimeoutBufferMs` is `undefined` when omitted, preserving Node's
-native default: `1000` ms on Node 22.19+ and 24.6+, and no buffer on older
-supported releases. Requesting a nonzero buffer on a Node version without
-that capability fails startup with `RuntimeStartFailed`, rather than silently
-ignoring it. The buffer is effective only when keepalive time is nonzero.
+native default of `1000` ms. The buffer is effective only when keepalive time is nonzero.
 
 The keepalive budget starts after a response finishes; its buffer extends the
 actual socket lifetime without changing the `Keep-Alive` header. New request
@@ -2759,7 +2756,7 @@ so a transient accept fault cannot become an `uncaughtException` teardown.
 `@unthrown/orpc`. All peers, so an application holds one copy of each —
 `@btravstack/contract` most of all, since its marker is a `unique symbol` and
 two copies are two different symbols, so a contract marked against one would
-read as unmarked here. Node `>=22.12`.
+read as unmarked here. Node `>=26.1`.
 
 **Optional peers, each behind the subpath that needs it**: `jose` (`^6`) for
 both `/jwt` and `/session`, `openid-client` (`^6`) for `/oidc`,

@@ -471,7 +471,7 @@ no shared `NotFound`.
 dependencies and no required peers, so `pnpm add @btravstack/contract` is the
 whole install for a contract that only marks its procedures; a contract that
 uses `pageOf` or `pageRequestOf` already has `zod` for its own schemas.
-Node `>=22`.
+Node `>=26.1`.
 
 ::: warning One copy — and a second one is a compile error, not an open route
 `PrincipalKey` is a `unique symbol`, so two copies of this package mint two

@@ -6,8 +6,8 @@ answerer. It requires `graphql` and `graphql-yoga`, accepts any `GraphQLSchema`,
 and has no oRPC server or Pothos peer. The example's Pothos schema belongs to
 `examples/order-graphql-api`, a separate process that calls the order API.
 `incoming` is the Node request in resolver context; Yoga reserves `request`
-for its Fetch API request. Published Node floor is 22.15 because Yoga's
-dependency tree requires it.
+for its Fetch API request. Published Node floor is 26.1, like every package; Yoga's
+dependency tree needs less.
 `graphql()` disables Yoga's wildcard CORS and console logging defaults,
 accepts a deployment CORS policy and Yoga plugins, and checks declared unit
 ports against the actual modules in its `units` option. It forks the runtime's

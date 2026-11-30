@@ -29,7 +29,7 @@ pnpm add @aws-sdk/client-kms # for @btravstack/keys/kms
 
 Every dependency is a peer. `@aws-sdk/client-kms` is optional: only
 `@btravstack/keys/kms` imports it, so a package that only derives keys, or
-depends on the port, never installs it. Node `>=22`.
+depends on the port, never installs it. Node `>=26.1`.
 
 ## The port
 

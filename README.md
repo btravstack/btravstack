@@ -145,7 +145,7 @@ pnpm add @btravstack/http-server @btravstack/orpc-server @btravstack/htmx-server
 Everything is a **peer dependency** — the application holds one copy of each,
 which is what keeps port identity and `isResult` honest across packages. The
 kernel and `@btravstack/config` depend on `node:` builtins only. They require
-Node `>=22`; the HTTP starter above requires `>=22.12`.
+Node `>=26.1`.
 
 Every package shares one version, pre-1.0 minors may break, and security fixes
 land on the latest release only — read

@@ -186,7 +186,7 @@ in-memory one.
 It is here for a second reason, and that one is load-bearing: it is the only
 workspace in the repository that **emits** declarations twice. Its `typecheck` emits
 declarations under the catalog's `typescript` and re-checks them under
-`typescript-consumer` (5.9.3), because a published package has to be readable by
+`typescript-consumer` (6.0.3), because a published package has to be readable by
 the stable line and the two emitters do not agree on everything.
 `src/emit-guards.ts` is the fixture that keeps TS4020 — an unnameable private
 type leaking into an emitted `.d.ts` — from coming back, and it is imported by

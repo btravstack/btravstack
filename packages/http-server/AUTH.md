@@ -315,12 +315,9 @@ The two rules this half exists to state, before the detail:
   `HTTP_JWT_JWKS_URI` is the likeliest of the three slips, so it is the one that
   most needed to arrive as the `ConfigInvalid` this promises.
 
-  **The `/jwt` subpath needs Node ≥22.12 under CommonJS.** `jose` is ESM-only,
-  so the CJS build's `require("jose")` depends on `require(esm)`, which Node
-  enables by default from 22.12. ESM consumers are unaffected on any Node 22, and
-  so is every consumer that never imports the subpath — which is why this is
-  stated here rather than paid for by raising the package's own `engines` floor,
-  a breaking change for the many to serve the few.
+  **The `/jwt` subpath loads `jose` through `require(esm)` under CommonJS.**
+  `jose` is ESM-only, so the CJS build's `require("jose")` depends on
+  `require(esm)`, which Node enables by default on every supported Node.
 
   `principal(claims)` is the application's, and answering `undefined` is a
   **refusal** rather than a principal of `undefined`: no standard claim carries

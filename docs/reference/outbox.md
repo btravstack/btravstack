@@ -343,7 +343,7 @@ of the table; without it a poll scans every row the table ever kept.
 
 Install the required `temporal-polyfill` peer. It selects native Temporal when
 available and supplies it otherwise, without changing global objects. The
-CommonJS entry requires Node 22.12 or newer. When migrating a publisher from
+CommonJS entry loads through `require(esm)`. When migrating a publisher from
 `Date`, replace `occurredAt.toISOString()` with `occurredAt.toString()` and
 `occurredAt.getTime()` with `occurredAt.epochMilliseconds` only where the
 receiving API requires millisecond precision.

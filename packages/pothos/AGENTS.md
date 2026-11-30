@@ -76,7 +76,7 @@ its plugin on a Pothos the inlined builder never sees.
 
 **The package exports ESM only.** Its required `@orpc/client` peer is
 ESM-only, so a `require()` of a CommonJS build fails on every Node before
-`require(esm)` (measured on the 22.0 floor by the consumer check). A
+`require(esm)` (measured by the consumer check on its Node floor). A
 CommonJS build also hands Pothos' default export to the plugin as the whole
 module record, because the bundler applies Node's interop to a CommonJS
 dependency of an ES module, and `registerPlugin` is not on it — the same

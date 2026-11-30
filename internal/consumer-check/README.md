@@ -20,10 +20,10 @@ CI job rather than asking another repository for a new one.
    not answer it either.
 
    `src/consumer.ts` is that file, compiled under `declaration: true`,
-   `moduleResolution: node16`, and TypeScript 5.9.3 — the version a consumer
+   `moduleResolution: node16`, and TypeScript 6.0.3 — the version a consumer
    realistically holds, not the repository's own — installed into the
    throwaway project beside the tarballs, so this workspace depends on no
-   copy of it. It uses `lib: ["ES2024"]` without DOM declarations. The keys
+   copy of it. It uses `lib: ["ES2024", "ESNext.Temporal"]` without DOM declarations. The keys
    case unwraps a root, derives a Node WebCrypto key and encrypts without casts;
    a type assertion also refuses an unresolved root key degraded to `any`.
 

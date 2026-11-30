@@ -90,5 +90,5 @@ or provides the same key from a setup of its own.
 `testcontainers` (`^12.0.0`) and `vitest` (`>=3.2.0`, the first release with
 file-scoped fixtures). Both are imported when the setup or the fixture runs,
 not when the entry loads, so a spec worker never loads `testcontainers` and the
-setup's process never loads Vitest's runner. Node `>=22.22`; the package
+setup's process never loads Vitest's runner. Node `>=26.1`; the package
 exports ESM only, as its `vitest` peer does.

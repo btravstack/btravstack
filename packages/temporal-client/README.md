@@ -11,7 +11,7 @@ pnpm add @btravstack/temporal-client @btravstack/core @btravstack/config \
   @temporalio/client @temporalio/common unthrown
 ```
 
-All of them are peer dependencies. Node `>=22.22`. This package is ESM-only,
+All of them are peer dependencies. Node `>=26.1`. This package is ESM-only,
 as its `@temporal-contract/client` peer is.
 
 <!-- doctest: isolate

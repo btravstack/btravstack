@@ -22,8 +22,7 @@ The memory store accepts an explicit instant or stamps the supplied clock's
 epoch milliseconds; lag comparisons retain fractional milliseconds.
 
 `temporal-polyfill` is a required peer, selecting native Temporal where it
-exists without mutating globals. Its ESM-only distribution makes Node 22.12
-the minimum for the outbox's CommonJS entry to load through `require(esm)`.
+exists without mutating globals. Its ESM-only distribution relies on `require(esm)`, which every supported Node (26 and later) enables.
 
 ## What is the application's, and stays so
 

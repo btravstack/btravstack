@@ -23,7 +23,7 @@ This does not change ordinary di module visibility.
 
 ## Decisions and gotchas, by surface
 
-- The Node floor is `>=22.12`: the CommonJS build and protocol packages use
+- The Node floor is `>=26.1`: the CommonJS build and protocol packages use
   unflagged `require(esm)`. The same applies to the optional
   authentication subpaths that load `jose`.
 
@@ -578,9 +578,7 @@ This does not change ordinary di module visibility.
 - **`keepAliveTimeoutMs`, `keepAliveTimeoutBufferMs`, `socketTimeoutMs`** are
   independent listener budgets. They accept zero and bounded integers; zero
   disables the corresponding timer or buffer. An omitted buffer stays
-  undefined so Node retains its native default. A nonzero buffer on a release
-  predating Node 22.19/24.6 is a modeled startup failure, since assigning a
-  property an older Node ignores would silently promise an ineffective bound.
+  undefined so Node retains its native default.
   The combined keepalive time and buffer must fit Node's signed timer range.
   Socket inactivity applies during response streaming; progress resets it,
   unlike the whole-request receive deadline, which never times a response.

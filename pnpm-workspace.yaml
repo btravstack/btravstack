@@ -160,9 +160,10 @@ catalog:
   # pass over the type-level tests in every workspace whose `*.test-d.ts` pin
   # a marker sentence. 7.0.2 is the native port and the one this repo builds
   # with; a published package has to be readable by the stable line too, and
-  # the two compilers do not agree on everything. Aliased because one `package.json` cannot name `typescript`
+  # the two compilers do not agree on everything. 6.0 is the floor a consumer
+  # needs: the first line that declares `Temporal`'s types. Aliased because one `package.json` cannot name `typescript`
   # twice.
-  typescript-consumer: "npm:typescript@5.9.3"
+  typescript-consumer: "npm:typescript@6.0.3"
   # The two tarball linters `internal/consumer-check` runs. Neither is imported
   # by anything: they are invoked as binaries, once per package, from a script.
   publint: 0.3.25

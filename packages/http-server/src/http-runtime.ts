@@ -88,7 +88,7 @@ export type HttpOptions = {
   readonly requestTimeoutMs?: number;
   /** Idle time after a response before closing its reusable connection; `0` disables it. */
   readonly keepAliveTimeoutMs?: number;
-  /** Extra keepalive time beyond the advertised budget; requires Node 22.19+ or 24.6+. */
+  /** Extra keepalive time beyond the advertised budget. */
   readonly keepAliveTimeoutBufferMs?: number;
   /** Socket inactivity budget during requests and responses; `0` disables it. Progress resets it. */
   readonly socketTimeoutMs?: number;
@@ -584,20 +584,6 @@ const listen = (
             },
           );
 
-          if (
-            !("keepAliveTimeoutBuffer" in server) &&
-            (options.keepAliveTimeoutBufferMs ?? 0) > 0
-          ) {
-            resolve(
-              Err(
-                new RuntimeStartFailed({
-                  runtime: "http",
-                  cause: new Error("keepAliveTimeoutBufferMs requires Node 22.19+ or 24.6+"),
-                }),
-              ),
-            );
-            return;
-          }
           if (options.keepAliveTimeoutBufferMs !== undefined)
             server.keepAliveTimeoutBuffer = options.keepAliveTimeoutBufferMs;
           if (options.keepAliveTimeoutMs + (server.keepAliveTimeoutBuffer ?? 0) > 2_147_483_647) {

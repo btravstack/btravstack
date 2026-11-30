@@ -15,7 +15,7 @@ pnpm add @btravstack/di unthrown
 ```
 
 `unthrown` is a peer dependency. `@btravstack/di` depends on nothing else. Node
-`>=22`.
+`>=26.1`.
 
 ## Ports, providers, modules
 

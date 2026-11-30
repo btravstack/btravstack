@@ -493,7 +493,9 @@ const main = (): void => {
             module: "node16",
             moduleResolution: "node16",
             target: "es2023",
-            lib: ["ES2024"],
+            lib: ["ES2024", "ESNext.Temporal"],
+            // TypeScript 6 loads no `@types` package it is not told to.
+            types: ["node"],
             strict: true,
             // What a consumer actually sets, and what every starter template
             // ships. Without it this gate reports a `type-fest` declaration

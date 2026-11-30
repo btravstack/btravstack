@@ -5,9 +5,9 @@
     "rootDir": "./src",
     "declarationMap": false,
     "types": ["node"],
-    // Above the base's `ES2023`, for `Promise.withResolvers` — safe on the
-    // published `engines` floor of `>=22`, as in `@btravstack/core`.
-    "lib": ["ES2024"]
+    // `ESNext` over the base's `ES2023` (global `Temporal`, `Promise.withResolvers`),
+    // native on the published Node 26.1 floor, as in `@btravstack/core`.
+    "lib": ["ESNext"]
   },
   "include": ["src/**/*"],
   "exclude": ["node_modules", "dist"]

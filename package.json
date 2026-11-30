@@ -37,7 +37,7 @@
     "vite": "catalog:"
   },
   "engines": {
-    "node": ">=22.22"
+    "node": ">=26.1"
   },
   "packageManager": "pnpm@12.22.0"
 }

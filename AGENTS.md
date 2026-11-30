@@ -126,8 +126,8 @@ meet TS4023 — so nothing compiled `defineHttp(...)`'s `api`, an `HttpModule` o
 a `Config.provider` the way a consumer does. It rides the existing Type Check
 job, the same move that put `markdownlint` on `lint` — and so does its run on
 the published Node floor, which fetches that Node rather than asking the
-reusable workflow for a matrix row: the `22.22` Tests row is the dev
-toolchain's floor, not the consumer's.
+reusable workflow for a matrix row: the `26.1` Tests row is the dev
+toolchain's floor, which is also the consumer's now that every package claims `>=26.1`.
 
 ## Commands
 
@@ -1199,21 +1199,18 @@ in its place.
   an external package under `node_modules`, so this is the one convention here
   the repo itself cannot show you. `import { x } from "./units"` fails
   `pnpm typecheck` with TS2835.
-- Published packages state the lowest Node version their required dependencies
-  and entry points support: most claim `>=22`, while `http-server`,
-  `orpc-server`, `htmx-server`, `mcp-server`, `oauth-client`, `outbox` and
-  `prisma` claim `>=22.12`, `graphql-server` claims `>=22.15`, and
-  `amqp-worker`, `amqp-client`, `temporal-worker`, `temporal-client` and
-  `temporal-testing` claim `>=22.22`.
-  The root claims `>=22.22` for the dev toolchain. A package's floor is a
-  compatibility promise to consumers; the consumer check tests each package
-  on its own floor. Do not align them for tidiness — raising a published floor
-  is a breaking change,
-  where raising the root's is a maintenance decision the toolchain forces:
-  `engineStrict: true` makes the root floor the highest floor any dev
-  dependency declares, so a bump that raises one (`testcontainers@12.1.0`
-  wanting `>= 22.22`) moves the root `engines` **and** CI's floor row in the
-  same commit, or the install fails on that row.
+- Every published package and the root claim `engines.node` `>=26.1`: btravstack
+  relies on the native `Temporal` global, which Node 26 ships, and carries no
+  polyfill for it; the kernel's default ids come from `crypto.randomUUIDv7`,
+  which Node 26.0.0 lacks and 26.1 adds. For the same reason a consumer compiles with TypeScript
+  `>=6.0`, the first line declaring `Temporal`'s types, which is why
+  `typescript-consumer` is a 6.0 release. A package's floor is a compatibility
+  promise to consumers;
+  the consumer check tests each package on its own floor. Raising a published
+  floor is a breaking change. `engineStrict: true` makes the root floor the
+  highest floor any dev dependency declares, so a dependency bump that raises it
+  moves the root `engines` **and** CI's floor row in the same commit, or the
+  install fails on that row.
 
 - **oxlint rules are binding: no `interface` (use `type`), no `any` (use
   `unknown`).** Genuine exceptions carry a targeted `oxlint-disable` **with a

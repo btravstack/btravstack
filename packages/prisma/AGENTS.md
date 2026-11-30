@@ -1,7 +1,7 @@
 # packages/prisma
 
-The Node floor is `>=22.12`, matching `@prisma/cli-engine` pulled in by the
-required Prisma peer.
+The Node floor is `>=26.1`, like every package; it exceeds what
+`@prisma/cli-engine` pulled in by the required Prisma peer needs.
 
 The Prisma starter's public surface. The root `AGENTS.md` is the authoritative
 spec for the kernel and the conventions; this file holds what only matters when

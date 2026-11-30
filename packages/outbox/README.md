@@ -13,7 +13,7 @@ pnpm add @btravstack/outbox @btravstack/core @btravstack/config @btravstack/di u
 ```
 
 `@prisma/orm-postgres` is an optional peer, needed only if you compose the
-Prisma store from `@btravstack/outbox/prisma`. Node `>=22.12`.
+Prisma store from `@btravstack/outbox/prisma`. Node `>=26.1`.
 
 Occurrence timestamps are `Temporal.Instant`, preserving database microseconds
 through reads and publication. Serialize them with `toString()`; use

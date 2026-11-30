@@ -29,7 +29,7 @@ pnpm add @btravstack/oauth-client @btravstack/core @btravstack/config \
 ```
 
 Every dependency is a peer; `openid-client` is required, since the package is
-that adapter. Node `>=22.12`, because `openid-client` is ESM-only and the
+that adapter. Node `>=26.1`, because `openid-client` is ESM-only and the
 CommonJS build relies on `require(esm)`.
 
 ## The port

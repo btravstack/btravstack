@@ -137,26 +137,6 @@ describe("httpRuntime", () => {
     );
   });
 
-  it("refuses a requested buffer when Node lacks the capability", async ({
-    configured,
-    legacyHttp,
-  }) => {
-    // GIVEN
-    void legacyHttp;
-    const { app } = configured({ PORT: "0" }, { keepAliveTimeoutBufferMs: 1 });
-
-    // WHEN
-    const exited = await app.exited;
-
-    // THEN
-    expect(exited).toBeErrTagged(
-      "RuntimeStartFailed",
-      expect.objectContaining({
-        cause: expect.objectContaining({ message: expect.stringContaining("requires Node") }),
-      }),
-    );
-  });
-
   it("cancels stalled response work when the socket inactivity budget expires", async ({
     serve,
     keepAlive,

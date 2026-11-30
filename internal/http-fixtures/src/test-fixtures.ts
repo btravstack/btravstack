@@ -8,14 +8,12 @@ import { vi } from "vitest";
  * through the shipped `Serving` type just for a test.
  */
 export const capturedServers: Server[] = [];
-let legacyKeepAliveBuffer = false;
 vi.mock("node:http", async (importOriginal) => {
   const actual = await importOriginal<typeof import("node:http")>();
   return {
     ...actual,
     createServer: (...args: Parameters<typeof actual.createServer>) => {
       const server = actual.createServer(...args);
-      if (legacyKeepAliveBuffer) Reflect.deleteProperty(server, "keepAliveTimeoutBuffer");
       capturedServers.push(server);
       return server;
     },
@@ -2417,7 +2415,6 @@ export type HttpFixtures = {
   }>;
   /** The `http.Server` the runtime just created. Asserted here so a test body cannot pass on an empty capture. */
   readonly boundServer: () => Server;
-  readonly legacyHttp: undefined;
   /** A handler held open until `release()`, so a test can observe a unit in flight. */
   readonly gate: {
     readonly handler: Handler;
@@ -2752,12 +2749,6 @@ export type HttpFixtures = {
 };
 
 export const it = test.extend<HttpFixtures>({
-  // oxlint-disable-next-line no-empty-pattern -- Vitest requires a destructuring pattern for fixtures
-  legacyHttp: async ({}, use) => {
-    legacyKeepAliveBuffer = true;
-    await use(undefined);
-    legacyKeepAliveBuffer = false;
-  },
   // oxlint-disable-next-line no-empty-pattern -- vitest's fixture signature: one that names no other fixture still takes the destructured first parameter
   streamed: async ({}, use) => {
     const chunk = new Uint8Array(65_536);

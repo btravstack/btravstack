@@ -13,7 +13,7 @@ pnpm add @btravstack/oauth-client @btravstack/core @btravstack/config \
   @btravstack/di openid-client unthrown
 ```
 
-Every dependency is a peer. Node `>=22.12`: `openid-client` is ESM-only, so
+Every dependency is a peer. Node `>=26.1`: `openid-client` is ESM-only, so
 the CommonJS build relies on `require(esm)`.
 
 ## A worked example

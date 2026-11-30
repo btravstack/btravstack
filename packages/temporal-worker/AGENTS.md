@@ -42,7 +42,7 @@ page, never this file.
 
 - The package exports ESM only. Its required `@temporal-contract/worker` peer
   exposes activity subpaths under `import` alone; a CommonJS build cannot load
-  them on any Node. Its Node floor is `>=22.22`, matching that peer.
+  them on any Node. Its Node floor is `>=26.1`, like every package.
 
 - **Connection release keeps waiting after a drain deadline.** A worker still
   holding its externally supplied `NativeConnection` refuses `close()` with

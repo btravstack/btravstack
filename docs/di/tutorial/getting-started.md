@@ -11,7 +11,7 @@ description: Build a small TypeScript application with a port, provider, and mod
 
 ## Install
 
-In a new project with Node.js 22.6 or later (for the built-in TypeScript runner):
+In a new project with Node.js 26.1 or later (its built-in TypeScript runner runs the example):
 
 ```sh
 mkdir di-hello
@@ -64,7 +64,7 @@ else console.error(result);
 ```
 
 Run `pnpm exec tsc --noEmit` to check the wiring, then
-`node --experimental-strip-types index.ts` to print `Hello, Ada!`. Node
+`node index.ts` to print `Hello, Ada!`. Node
 strips the types to run this example; it does not check them, so keep the
 `tsc` step.
 

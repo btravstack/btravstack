@@ -8,7 +8,7 @@ a whole-operation deadline and caller cancellation, all through `Result`.
 pnpm add @btravstack/http-client @btravstack/core @btravstack/di unthrown
 ```
 
-Every dependency is a peer. Requires Node >=22 and `moduleResolution: node16`
+Every dependency is a peer. Requires Node >=26.1 and `moduleResolution: node16`
 or `nodenext`.
 
 The application provides a policy port to `httpClient(policyPort)`, and injects
