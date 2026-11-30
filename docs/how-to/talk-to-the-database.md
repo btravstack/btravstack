@@ -204,6 +204,12 @@ all — and forgetting to name it stops being a way to read someone else's rows.
 The **column** and the **key** stay: `save` still writes `tenantId`, and `find`
 and `remove` still address `(tenantId, orderId)`.
 
+**The same transaction is the write's commit boundary.** A work that answers
+an `Err` or a defect is rolled back, so a use case that refuses after its
+first write leaves nothing behind and throws nothing; only `Ok` commits.
+[The reference page](/reference/prisma#a-failure-the-work-answers-rolls-back)
+has the table of what each answer does.
+
 **Two things are still yours**, and both fail quietly rather than loudly:
 Prisma 8 authors policies but not `GRANT`s, and it emits `ENABLE ROW LEVEL
 SECURITY` with no way to say `FORCE` — so the table's **owner bypasses every

@@ -6,12 +6,14 @@ import { Module, Provider } from "@btravstack/di";
 import { prismaDatabase } from "@btravstack/prisma";
 import { tenantPinned } from "@btravstack/prisma/rls";
 import postgres from "@prisma/orm-postgres/runtime";
-import { fromSafePromise } from "unthrown";
+import { Err, fromSafePromise, TaggedError } from "unthrown";
 import { describe, expect } from "vitest";
 
 import { it } from "./__tests__/test-fixtures.js";
 import type { Contract } from "./prisma/contract.js";
 import contractJson from "./prisma/contract.json" with { type: "json" };
+
+class OutOfStock extends TaggedError("OutOfStock")<{ readonly orderId: string }> {}
 
 describe("the oldest Prisma train @btravstack/prisma supports", () => {
   it.for(["read committed", "repeatable read", "serializable"] as const)(
@@ -36,6 +38,44 @@ describe("the oldest Prisma train @btravstack/prisma supports", () => {
 
       // THEN
       expect(modes).toBeOkWith([{ isolation: isolationLevel, readOnly: "on", tenant }]);
+    },
+  );
+
+  it.for([
+    {
+      failure: "a refusal",
+      settled: { tag: "Ok", value: expect.objectContaining({ tag: "Err" }) },
+    },
+    { failure: "a defect", settled: { tag: "Defect" } },
+  ])(
+    "rolls back earlier writes when the work answers $failure on the floor client",
+    async ({ failure, settled }, { db, statements }) => {
+      // GIVEN
+      const tenant = crypto.randomUUID();
+      const order = { tenantId: tenant, orderId: crypto.randomUUID(), quantity: 3 };
+
+      // WHEN
+      const answered = await tenantPinned(db, tenant, (tx) =>
+        fromSafePromise(async () => tx.orm.orders.Order.create(order)).flatMap(() =>
+          failure === "a refusal"
+            ? Err(new OutOfStock({ orderId: order.orderId }))
+            : fromSafePromise(() => Promise.reject(new Error("a bug after the first write"))),
+        ),
+      );
+      const stored = await tenantPinned(db, tenant, (tx) =>
+        tx.orm.orders.Order.where({ tenantId: tenant }).first(),
+      );
+
+      // THEN the write is gone, and no statement was observed failing
+      expect({
+        answered,
+        stored,
+        failed: statements.filter((statement) => statement.outcome === "error"),
+      }).toEqual({
+        answered: expect.objectContaining(settled),
+        stored: expect.toBeOkWith(null),
+        failed: [],
+      });
     },
   );
 

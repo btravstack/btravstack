@@ -1,6 +1,7 @@
 import { createRequire } from "node:module";
 
 import { Env } from "@btravstack/config";
+import { Observers, type Operation, type Settled } from "@btravstack/core";
 import { Module, Provider } from "@btravstack/di";
 import { prismaDatabase, type PrismaBinding } from "@btravstack/prisma";
 import postgres from "@prisma/orm-postgres/runtime";
@@ -43,17 +44,31 @@ export const it = test.extend<{
     readonly client: (binding: Pick<PrismaBinding, "middleware">) => FloorClient;
     readonly ended: () => boolean;
   };
+  /** Every statement `db`'s observers saw settle. */
+  statements: (Operation & Settled)[];
 }>({
-  db: async ({ floor }, use) => {
+  db: async ({ floor, statements }, use) => {
     const database = prismaDatabase("FloorSnapshotDatabase")({
       client: ({ url, middleware }) => postgres<Contract>({ contractJson, url, middleware }),
     });
     const root = Module("FloorSnapshotRoot")({
       imports: [database],
-      provides: [Provider(Env)({ inject: {}, value: { DATABASE_URL: floor.url } })],
+      provides: [
+        Provider(Env)({ inject: {}, value: { DATABASE_URL: floor.url } }),
+        Provider.member(Observers)({
+          inject: {},
+          value: (operation) => (settled) => {
+            statements.push({ ...operation, ...settled });
+          },
+        }),
+      ],
       exports: [database.port],
     });
     (await Module.scoped(root, (ctx) => fromSafePromise(use(ctx.get(database.port))))).getOrThrow();
+  },
+  // oxlint-disable-next-line no-empty-pattern -- Vitest fixtures require a destructuring pattern; this one depends on no other fixture
+  statements: async ({}, use) => {
+    await use([]);
   },
   // oxlint-disable-next-line no-empty-pattern -- Vitest fixtures require a destructuring pattern; this one depends on no other fixture
   floor: async ({}, use) => {

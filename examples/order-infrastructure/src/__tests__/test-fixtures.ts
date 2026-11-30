@@ -3,7 +3,13 @@ import { createRequire } from "node:module";
 
 import { Env } from "@btravstack/config";
 import type { ConfigInvalid } from "@btravstack/config";
-import { HealthChecks, type HealthCheck } from "@btravstack/core";
+import {
+  HealthChecks,
+  Observers,
+  type HealthCheck,
+  type Operation,
+  type Settled,
+} from "@btravstack/core";
 import { Module, Provider, type ServiceOf } from "@btravstack/di";
 import type { CustomerRepository, OrderRepository } from "@btravstack/example-order-application";
 import { TenantId, placeOrder, type Order } from "@btravstack/example-order-domain";
@@ -74,6 +80,11 @@ export type PersistenceFixtures = {
    */
   readonly raw: OrderDatabaseClient;
   readonly snapshotDb: OrderDatabaseClient;
+  /** A client the starter booted, and every statement its observers saw settle. */
+  readonly observedDb: {
+    readonly db: OrderDatabaseClient;
+    readonly statements: () => readonly (Operation & Settled)[];
+  };
   /**
    * This test's tenant, and nobody else's. A UUID, so it is unique across
    * spec files and across the workspaces running concurrently — which is the
@@ -176,6 +187,28 @@ export const it = test.extend<PersistenceFixtures>({
       exports: [OrderDatabase],
     });
     (await Module.scoped(root, (ctx) => fromSafePromise(use(ctx.get(OrderDatabase))))).getOrThrow();
+  },
+  // oxlint-disable-next-line no-empty-pattern -- Vitest requires destructuring; this fixture has no fixture dependencies
+  observedDb: async ({}, use) => {
+    const statements: (Operation & Settled)[] = [];
+    const root = Module("ObservedDatabase")({
+      imports: [OrderDatabaseModule],
+      provides: [
+        Provider(Env)({ inject: {}, value: { DATABASE_URL: inject("__ORDERS_DATABASE_URL__") } }),
+        Provider.member(Observers)({
+          inject: {},
+          value: (operation) => (settled) => {
+            statements.push({ ...operation, ...settled });
+          },
+        }),
+      ],
+      exports: [OrderDatabase],
+    });
+    (
+      await Module.scoped(root, (ctx) =>
+        fromSafePromise(use({ db: ctx.get(OrderDatabase), statements: () => statements })),
+      )
+    ).getOrThrow();
   },
   preciseEvent: async ({ db, tenant }, use) => {
     const occurredAt = Temporal.Instant.from("2026-10-26T12:00:00.123456Z");

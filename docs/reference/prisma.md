@@ -608,10 +608,10 @@ import { tenantPinned } from "@btravstack/prisma/rls";
 const orders = await tenantPinned(db, tenant, (tx) => tx.orm.orders.Order.all());
 ```
 
-| Export                               | What it is                                                                                       |
-| ------------------------------------ | ------------------------------------------------------------------------------------------------ |
-| `tenantPinned(db, tenant, work, o?)` | Runs `work` in a transaction pinned to `tenant`. Answers whatever `work` answers.                |
-| `TenantPinnedOptions<S>`             | The setting the policy reads, transaction characteristics, and `raises`, as `tryQuery` takes it. |
+| Export                               | What it is                                                                                                  |
+| ------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
+| `tenantPinned(db, tenant, work, o?)` | Runs `work` in a transaction pinned to `tenant`. Answers whatever `work` answers, and rolls back a failure. |
+| `TenantPinnedOptions<S>`             | The setting the policy reads, transaction characteristics, and `raises`, as `tryQuery` takes it.            |
 
 **It opens a transaction because `set_config(…, true)` is transaction-local**,
 and that is the whole design rather than an implementation detail. A
@@ -634,6 +634,66 @@ This is the **floor**, not the isolation itself: it answers only "did this
 statement say which tenant it is for", and the three layers that answer who the
 caller is and what they may do are
 [Authorize a request](/how-to/authorize-a-request).
+
+### A failure the work answers rolls back
+
+A work that settles with an `unthrown` `Result` decides the transaction with
+it: `Ok` commits; an `Err` or a defect rolls back every statement the work
+ran, exactly as a rejected statement does. A use case that writes one row and
+then refuses leaves nothing behind, with no exception to throw and catch
+around the call:
+
+<!-- doctest: isolate
+import type { OrderDatabaseClient, OrderTransaction } from "@btravstack/example-order-infrastructure";
+import { TaggedError } from "unthrown";
+
+class OutOfStock extends TaggedError("OutOfStock")<{ readonly orderId: string }> {}
+declare const db: OrderDatabaseClient;
+declare const tenant: string;
+declare const reserve: (tx: OrderTransaction) => AsyncResult<number, OutOfStock>;
+-->
+
+```ts
+import { tenantPinned } from "@btravstack/prisma/rls";
+import { P, type AsyncResult } from "unthrown";
+
+// Reserved and committed, or refused and rolled back.
+const reserved: AsyncResult<number, OutOfStock> = tenantPinned(db, tenant, (tx) => reserve(tx))
+  .mapErrCases((matcher, defect) =>
+    matcher.with(
+      P.tag("UniqueConstraintViolation"),
+      P.tag("ForeignKeyViolation"),
+      P.tag("NotAuthorized"),
+      (failure) => defect(failure),
+    ),
+  )
+  .flatMap((settled) => settled);
+```
+
+| The work settles with                          | The transaction | `tenantPinned` answers                          |
+| ---------------------------------------------- | --------------- | ----------------------------------------------- |
+| a value that is not a `Result`                 | commits         | `Ok(value)`                                     |
+| `Ok(value)`                                    | commits         | `Ok(Ok(value))`                                 |
+| `Err(error)`                                   | rolls back      | `Ok(Err(error))`, the same `error`, still typed |
+| a defect                                       | rolls back      | a defect, with the work's cause                 |
+| a rejection (a statement the database refused) | rolls back      | `Err(SqlError)` or a defect, as `tryQuery` does |
+
+The work's `Result` comes back whole, on the `Ok` channel, typed
+`AsyncResult<Result<T, E>, SqlError>`. The starter's
+SQLSTATE arms and the work's refusals stay two vocabularies. An adapter
+triages the three arms exhaustively without naming a use case's errors, and
+one `flatMap` folds the rest.
+
+**There is no option to commit on `Err`.** A refusal that must leave something
+written, such as an audit row or an attempt counter, is not a failure of that
+write: return `Ok` carrying the refusal as data, or write it in a transaction
+of its own. Only the settled value itself is read, so a `Result` inside a
+record or an array is data and commits.
+
+**A refusal read under `serializable` was never validated by a commit.**
+PostgreSQL only vouches for what a serializable transaction read once it has
+committed, and a refused one is rolled back. Treat such a refusal as any other
+read from a transaction that did not commit.
 
 ### Consistent snapshots
 

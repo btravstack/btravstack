@@ -174,6 +174,13 @@ the tenant pin. Use its boot-probed client and the callback's `tx` for every
 related read; omitted characteristics preserve the connection defaults. See
 [consistent snapshots](https://btravstack.github.io/btravstack/reference/prisma#consistent-snapshots).
 
+A work that answers an `unthrown` `Result` decides the transaction with it:
+`Ok` commits, and an `Err` or a defect rolls back every statement the work
+ran. The `Err` comes back untouched inside the answer
+(`AsyncResult<Result<T, E>, SqlError>`), so a use case that refuses after its
+first write leaves nothing behind and throws nothing. See
+[a failure the work answers rolls back](https://btravstack.github.io/btravstack/reference/prisma#a-failure-the-work-answers-rolls-back).
+
 `set_config(…, true)` is **transaction-local**, which is why this opens one
 rather than handing back a pinned client: a session-scoped pin works only while
 the pool happens to return the same connection, and fails silently the first

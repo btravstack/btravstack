@@ -50,6 +50,10 @@ export type StubClient = {
   readonly closed: () => number;
   /** Every plan run, in order — the order the pin depends on. */
   readonly ran: () => readonly Plan[];
+  /** How each transaction ended, in order: Prisma 8 rolls back when its callback rejects. */
+  readonly ended: () => readonly ("committed" | "rolled back")[];
+  /** Makes every rollback fail, as Prisma 8 reports one: wrapped, the callback's rejection its cause. */
+  readonly breakRollbacks: () => void;
 };
 
 /**
@@ -116,6 +120,8 @@ export const it = test.extend<{ stub: Stub; observed: Observed; sqlError: SqlErr
       let rows: readonly Readonly<Record<string, string>>[] = [];
       let transactions = 0;
       const ran: Plan[] = [];
+      const ended: ("committed" | "rolled back")[] = [];
+      let rollbacks = true;
 
       // The plan a terminal builds carries its own text; running it is what
       // appends to `ran`, so a plan built and never run is invisible — which is
@@ -146,10 +152,23 @@ export const it = test.extend<{ stub: Stub; observed: Observed; sqlError: SqlErr
             return Promise.resolve();
           },
         }),
-        transaction: async (fn) => {
+        transaction: (fn) => {
           transactions += 1;
           const id = transactions;
-          return fn({ query: (plan) => run(plan, id) });
+          return Promise.resolve()
+            .then(() => fn({ query: (plan) => run(plan, id) }))
+            .then(
+              (answered) => {
+                ended.push("committed");
+                return answered;
+              },
+              (cause: unknown) => {
+                ended.push("rolled back");
+                return Promise.reject(
+                  rollbacks ? cause : new Error("Transaction rollback failed", { cause }),
+                );
+              },
+            );
         },
         breakQueries: (reason) => {
           failure = { cause: new Error(reason) };
@@ -164,6 +183,10 @@ export const it = test.extend<{ stub: Stub; observed: Observed; sqlError: SqlErr
         middleware: binding.middleware,
         closed: () => closed,
         ran: () => ran,
+        ended: () => ended,
+        breakRollbacks: () => {
+          rollbacks = false;
+        },
       };
       last = client;
       return client;
