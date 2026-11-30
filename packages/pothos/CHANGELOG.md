@@ -1,5 +1,11 @@
 # @btravstack/pothos
 
+## 0.64.0
+
+### Patch Changes
+
+- @btravstack/contract@0.64.0
+
 ## 0.63.0
 
 ### Minor Changes
