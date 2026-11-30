@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
+import { createRequire } from "node:module";
 
 import { Env } from "@btravstack/config";
 import type { ConfigInvalid } from "@btravstack/config";
+import { HealthChecks, type HealthCheck } from "@btravstack/core";
 import { Module, Provider, type ServiceOf } from "@btravstack/di";
 import type { CustomerRepository, OrderRepository } from "@btravstack/example-order-application";
 import { TenantId, placeOrder, type Order } from "@btravstack/example-order-domain";
@@ -12,8 +14,14 @@ import {
   type DatabaseUnreachable,
   type RowSecurityBypassed,
 } from "@btravstack/prisma";
+import {
+  tryQuery,
+  type QualifyOptions,
+  type RaisedException,
+  type SqlError,
+} from "@btravstack/prisma/result";
 import { tenantListing, tenantPinned, type TenantListing } from "@btravstack/prisma/rls";
-import postgres from "@prisma/orm-postgres/runtime";
+import postgres, { type PostgresBindingOptions } from "@prisma/orm-postgres/runtime";
 import { fromSafePromise, type AsyncResult } from "unthrown";
 import { uuidv7 } from "uuidv7";
 import { inject, test } from "vitest";
@@ -27,6 +35,27 @@ import {
   type OrderDatabaseClient,
   type OrderPayload,
 } from "../index.js";
+
+/**
+ * The driver's pool, as the client's `pg` option types it. Kept out of every
+ * fixture's type: this workspace installs no `pg`, so an exported type could
+ * not name its class.
+ */
+type DriverPool = Extract<
+  NonNullable<PostgresBindingOptions["pg"]>,
+  { readonly totalCount: number }
+>;
+
+/** What PostgreSQL answers a statement it cancels or will not serve for now, by condition name. */
+export type Refusal =
+  | "lock_not_available"
+  | "query_canceled"
+  | "deadlock_detected"
+  | "serialization_failure";
+
+type Scoped<S> = <A>(
+  work: (scope: S) => AsyncResult<A, never>,
+) => AsyncResult<A, ConfigInvalid | DatabaseUnreachable | RowSecurityBypassed>;
 
 export type PersistenceFixtures = {
   readonly preciseEvent: Temporal.Instant;
@@ -96,6 +125,36 @@ export type PersistenceFixtures = {
     work: (db: OrderDatabaseClient) => AsyncResult<A, never>,
     url?: string,
   ) => AsyncResult<A, ConfigInvalid | DatabaseUnreachable | RowSecurityBypassed>;
+  /**
+   * A scope `prismaDatabase` opened over a pool the application pinned to two
+   * connections, giving up on a third after 300 ms, with the health members
+   * that scope contributed.
+   */
+  readonly boundedScope: Scoped<{
+    readonly db: OrderDatabaseClient;
+    readonly checks: readonly HealthCheck[];
+  }>;
+  /**
+   * A scope `prismaDatabase` opened over a client handed a pool of two
+   * connections the application built by hand, from the driver Prisma itself
+   * resolves, and whether that pool has been ended since.
+   */
+  readonly handed: {
+    readonly scope: Scoped<OrderDatabaseClient>;
+    readonly ended: () => boolean;
+  };
+  /** Runs `work` while two open transactions each hold a connection of `db`'s pool. */
+  readonly holding: <A>(db: OrderDatabaseClient, work: () => PromiseLike<A>) => Promise<A>;
+  /**
+   * Provokes `refusal` on the real server — the timeouts through `SET LOCAL`,
+   * the deadlock through crossed advisory locks, the serialization failure
+   * through a concurrent update under a pinned repeatable-read snapshot — and
+   * answers as `tryQuery` and `tenantPinned` qualify it, `raises` included.
+   */
+  readonly refused: (
+    refusal: Refusal,
+    options?: QualifyOptions<string>,
+  ) => AsyncResult<unknown, SqlError | RaisedException>;
   readonly listing: {
     readonly declaration: TenantListing;
     readonly app: OrderDatabaseClient;
@@ -371,5 +430,177 @@ export const it = test.extend<PersistenceFixtures>({
     await use(async (id, name) => {
       await db.orm.orders.Customer.create({ tenantId: tenant, customerId: id, name });
     });
+  },
+
+  // oxlint-disable-next-line no-empty-pattern -- see above
+  boundedScope: async ({}, use) => {
+    const database = prismaDatabase("BoundedDatabase")({
+      client: ({ url, middleware }): OrderDatabaseClient =>
+        postgres({
+          contract,
+          url,
+          middleware,
+          poolOptions: { max: 2, connectionTimeoutMillis: 300 },
+        }),
+    });
+    const root = Module("BoundedScope")({
+      imports: [database],
+      provides: [
+        Provider(Env)({ inject: {}, value: { DATABASE_URL: inject("__ORDERS_DATABASE_URL__") } }),
+      ],
+      exports: [database.port, HealthChecks],
+    });
+    await use((work) =>
+      Module.scoped(root, (ctx) =>
+        work({ db: ctx.get(database.port), checks: ctx.get(HealthChecks) }),
+      ),
+    );
+  },
+
+  // oxlint-disable-next-line no-empty-pattern -- see above
+  handed: async ({}, use) => {
+    const facade = createRequire(import.meta.resolve("@prisma/orm-postgres/runtime"));
+    const { Pool } = createRequire(facade.resolve("@prisma/orm-target-postgres/driver/runtime"))(
+      "pg",
+    ) as {
+      readonly Pool: new (config: {
+        readonly connectionString: string;
+        readonly max: number;
+        readonly connectionTimeoutMillis: number;
+      }) => DriverPool;
+    };
+    const pool = new Pool({
+      connectionString: inject("__ORDERS_DATABASE_URL__"),
+      max: 2,
+      connectionTimeoutMillis: 2_000,
+    });
+    const database = prismaDatabase("HandedDatabase")({
+      client: ({ middleware }): OrderDatabaseClient => postgres({ contract, pg: pool, middleware }),
+    });
+    const root = Module("HandedScope")({
+      imports: [database],
+      provides: [
+        Provider(Env)({ inject: {}, value: { DATABASE_URL: inject("__ORDERS_DATABASE_URL__") } }),
+      ],
+      exports: [database.port],
+    });
+    await use({
+      scope: (work) => Module.scoped(root, (ctx) => work(ctx.get(database.port))),
+      ended: () => pool.ended,
+    });
+    // Whoever ends it first wins, and a pool refuses to end twice.
+    if (!pool.ended) await pool.end();
+  },
+
+  // oxlint-disable-next-line no-empty-pattern -- see above
+  holding: async ({}, use) => {
+    await use(async (db, work) => {
+      const release = Promise.withResolvers<void>();
+      const holders = [0, 1].map(() => {
+        const held = Promise.withResolvers<void>();
+        const done = db.transaction(async (tx) => {
+          await tx.query(db.raw.sql`SELECT 1`.affectedCount().build());
+          held.resolve();
+          await release.promise;
+        });
+        done.catch(held.reject);
+        return { held: held.promise, done };
+      });
+      try {
+        await Promise.all(holders.map(({ held }) => held));
+        return await work();
+      } finally {
+        release.resolve();
+        await Promise.allSettled(holders.map(({ done }) => done));
+      }
+    });
+  },
+
+  refused: async ({ db, tenant, repository, anOrder }, use) => {
+    const lock = (name: string) =>
+      db.raw.sql`SELECT pg_advisory_xact_lock(hashtext(${name}))`.affectedCount().build();
+    const lockNotAvailable = async (): Promise<void> => {
+      const name = uuidv7();
+      const held = Promise.withResolvers<void>();
+      const release = Promise.withResolvers<void>();
+      const holder = db.transaction(async (tx) => {
+        await tx.query(lock(name));
+        held.resolve();
+        await release.promise;
+      });
+      try {
+        await held.promise;
+        await db.transaction(async (tx) => {
+          await tx.query(db.raw.sql`SET LOCAL lock_timeout = 50`.affectedCount().build());
+          await tx.query(lock(name));
+        });
+      } finally {
+        release.resolve();
+        await holder;
+      }
+    };
+    const queryCanceled = (): Promise<void> =>
+      db.transaction(async (tx) => {
+        await tx.query(db.raw.sql`SET LOCAL statement_timeout = 50`.affectedCount().build());
+        await tx.query(db.raw.sql`SELECT pg_sleep(5)`.affectedCount().build());
+      });
+    const deadlockDetected = async (): Promise<unknown> => {
+      const first = { name: uuidv7(), held: Promise.withResolvers<void>() };
+      const second = { name: uuidv7(), held: Promise.withResolvers<void>() };
+      const crossing = (mine: typeof first, theirs: typeof first) =>
+        db.transaction(async (tx) => {
+          await tx.query(lock(mine.name));
+          mine.held.resolve();
+          await theirs.held.promise;
+          await tx.query(lock(theirs.name));
+        });
+      // Both settle before the victim's rejection is handed on, so the survivor is not left running.
+      const settled = await Promise.allSettled([crossing(first, second), crossing(second, first)]);
+      return Promise.all(
+        settled.map((outcome) =>
+          outcome.status === "fulfilled" ? outcome.value : Promise.reject(outcome.reason),
+        ),
+      );
+    };
+    const quantity = (value: number) =>
+      db.raw.sql`UPDATE orders."order" SET quantity = ${value} WHERE "tenantId" = ${tenant}`
+        .affectedCount()
+        .build();
+    await use((refusal, options) =>
+      // Outside a transaction first: a fresh client verifies its contract marker on first use,
+      // and PostgreSQL refuses an isolation level set after that query.
+      fromSafePromise(
+        Promise.resolve(db.runtime().query(db.raw.sql`SELECT 1`.affectedCount().build())).then(
+          async () => {
+            if (refusal === "serialization_failure")
+              (
+                await repository.save(anOrder("0199a1e0-0000-7000-8000-000000000711", 3))
+              ).getOrThrow();
+          },
+        ),
+      ).flatMap(() =>
+        refusal === "serialization_failure"
+          ? tenantPinned(
+              db,
+              tenant,
+              async (tx) => {
+                await tx.orm.orders.Order.all().toArray();
+                (
+                  await tenantPinned(db, tenant, (writer) => writer.query(quantity(4)))
+                ).getOrThrow();
+                await tx.query(quantity(5));
+              },
+              { ...options, isolationLevel: "repeatable read" },
+            )
+          : tryQuery(
+              {
+                lock_not_available: lockNotAvailable,
+                query_canceled: queryCanceled,
+                deadlock_detected: deadlockDetected,
+              }[refusal],
+              options,
+            ),
+      ),
+    );
   },
 });
