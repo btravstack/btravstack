@@ -175,7 +175,7 @@ import {
   OrderPersistenceModule,
 } from "@btravstack/example-order-infrastructure";
 import { observability } from "@btravstack/observability";
-import { OutboxStore, outbox } from "@btravstack/outbox";
+import { OutboxStore, configuredOutboxTenants, outbox } from "@btravstack/outbox";
 
 import { orderHandlers } from "./handlers.js";
 
@@ -194,10 +194,11 @@ export const MessageUnitModule = Module("MessageUnit")({
 export const OrderAmqpWorker = AmqpModule("OrderAmqpWorker")({
   contract: orderContract,
   handlers: orderHandlers,
-  // outbox() relays what the writes committed, through the publisher below —
-  // see [Publish a message](/how-to/publish-a-message).
+  // outbox() relays what the writes committed, through the publisher below,
+  // for the tenants `OUTBOX_TENANTS` names — see
+  // [Publish a message](/how-to/publish-a-message).
   imports: [OrderPersistenceModule, observability(), otel(), outbox(), orderAmqpClient],
-  provides: [orderPublisher],
+  provides: [orderPublisher, configuredOutboxTenants()],
   unit: { message: MessageUnitModule },
   exports: [OutboxStore, OrderDatabase, Logger],
 });
@@ -326,8 +327,9 @@ A producer is not a runtime — a graph holds exactly one of those, and this
 process's is the consumer. The example's relay is
 [`@btravstack/outbox`](/reference/outbox)'s `outbox()`, a resourceful provider
 that claims what committed in the outbox table and publishes it through the
-deployment's own `OutboxPublisher`, started as the graph builds and stopped
-when the application scope closes. That half has a page of its own:
+deployment's own `OutboxPublisher`, for the tenants its `OutboxTenants` port
+answers, started as the graph builds and stopped when the application scope
+closes. That half has a page of its own:
 [Publish a message](/how-to/publish-a-message).
 
 ## See also

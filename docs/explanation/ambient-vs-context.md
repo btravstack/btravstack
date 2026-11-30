@@ -215,8 +215,8 @@ a field a reader hopes was filled in.
 The relay in `order-amqp-worker` is the case that shows why ambient would not
 have been enough anyway: it sweeps on its own clock, with no request, delivery
 or activity behind it, so there is no unit to read a tenant from. Which tenants
-it serves is deployment configuration (`OUTBOX_TENANTS`) — a question ambient
-context cannot answer.
+it serves is a port of its own, `OutboxTenants`, answered there from deployment
+configuration (`OUTBOX_TENANTS`) — a question ambient context cannot answer.
 
 ## The lint rule that does not exist
 

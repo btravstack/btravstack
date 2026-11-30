@@ -342,14 +342,20 @@ trigger, the answer is no.
   runtime for arbitrary jobs remains deferred. Scheduling and orchestration
   remain Temporal's, and a new transport still needs a role-map decision.
 
-- **The outbox's tenants from a port is deferred** (issue #495). The relay
-  serves the tenants `OUTBOX_TENANTS` names, so onboarding one is a
-  configuration change and a rollout, and an unlisted tenant is silently
-  undelivered and invisible to the lag check. A source re-read each sweep
-  makes the tenant count unbounded, and the concurrency bound (#493) is what
-  keeps that from being the pool's count; the trigger is revisiting once the
-  bound has run in a deployment, against onboarding that cannot wait for a
-  rollout. `packages/outbox/AGENTS.md` carries the cost.
+- ~~The outbox's tenants from a port is deferred.~~ **Closed by shipping**
+  (issue #495). The trigger fired: a downstream application onboards tenants
+  while it runs, and its relays, bounded by `OUTBOX_CONCURRENCY` (#493), could
+  not wait for a rollout to serve them. The relay declares `OutboxTenants` and
+  asks it again on an interval, never each sweep, so a source's cost is bounded
+  by a clock rather than by the poll. `configuredOutboxTenants` keeps
+  `OUTBOX_TENANTS` as one provider of it, and `prismaOutboxTenants` answers it
+  from `@btravstack/prisma/rls`'s `tenantListing` — the narrow privileged
+  query, which had been declined when this was deferred and has shipped since.
+  What the deferral feared is answered or stated: connections stay bounded by
+  the concurrency slots whatever the tenant count, the tenant id left the
+  metric attributes for the details, and the loops and the health check's
+  round trips do follow the count. `packages/outbox/AGENTS.md` carries the
+  cost.
 
 - **Parking a poison outbox message is declined** (issue #494). The publisher
   holds the terminal lever — record the message as a dead letter and answer

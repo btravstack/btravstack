@@ -1,6 +1,6 @@
 ---
 title: "@btravstack/outbox"
-description: The complete surface of @btravstack/outbox — outbox(), the OutboxStore and OutboxPublisher ports, the table it reads, the per-tenant claim and what it guarantees across replicas, the lag health check, the memory and Prisma 8 stores, and OUTBOX_*.
+description: The complete surface of @btravstack/outbox — outbox(), the OutboxStore, OutboxPublisher and OutboxTenants ports, the table it reads, the per-tenant claim and what it guarantees across replicas, the tenant sources, the lag health check, the memory and Prisma 8 stores, and OUTBOX_*.
 ---
 
 <!-- doctest: group=order-amqp-worker -->
@@ -8,14 +8,17 @@ description: The complete surface of @btravstack/outbox — outbox(), the Outbox
 import { Env } from "@btravstack/config";
 import { Clock, HealthChecks, runHealthChecks, runMain } from "@btravstack/core";
 import { Module, Port, Provider } from "@btravstack/di";
-import { OutboxPublisher, OutboxStore, memoryOutboxStore, outbox, outboxRuntime, OutboxRuntime } from "@btravstack/outbox";
-import { prismaOutboxStore, type OutboxDatabase } from "@btravstack/outbox/prisma";
+import { OutboxPublisher, OutboxStore, OutboxTenants, configuredOutboxTenants, memoryOutboxStore, outbox, outboxRuntime, OutboxRuntime } from "@btravstack/outbox";
+import { prismaOutboxStore, prismaOutboxTenants, type OutboxDatabase } from "@btravstack/outbox/prisma";
+import { tenantListing } from "@btravstack/prisma/rls";
 import { createFakeClock } from "@btravstack/testing";
 import { OkAsync, TaggedError, type AsyncResult } from "unthrown";
 
 // The stand-ins the fences below read: the application's database port, and a
 // transport client of its own contract.
-class OrderDatabase extends Port("ReferenceOrderDatabase")<OutboxDatabase<unknown>> {}
+class OrderDatabase extends Port("ReferenceOrderDatabase")<
+  OutboxDatabase<unknown> & { readonly runtime: unknown }
+> {}
 class Refused extends TaggedError("Refused") {}
 class Broker extends Port("ReferenceBroker")<{
   readonly send: (topic: string, body: unknown) => AsyncResult<void, Refused>;
@@ -26,7 +29,7 @@ class Broker extends Port("ReferenceBroker")<{
 
 > **Reference.** A complete, structured description of `@btravstack/outbox`:
 > the relay that publishes the facts an application recorded in the same
-> transaction as the rows they describe, the two ports it reads, the table it
+> transaction as the rows they describe, the three ports it reads, the table it
 > reads them from, and what its claim guarantees when several replicas run it.
 
 ## What is yours, and what is the relay's
@@ -38,12 +41,13 @@ is this package's**: reading what is pending, publishing it in outbox order, mar
 it published, backing off, and making replicas take turns on a tenant rather
 than race for its rows.
 
-Between the two sit the two ports the relay needs and cannot provide itself:
+Between the two sit the three ports the relay needs and cannot provide itself:
 
-| Port              | What it answers                                                                                                                   | Who provides it                                               |
-| ----------------- | --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| `OutboxStore`     | `pending(tenantId, limit)`, `oldestPending(tenantIds)`, `claim(tenantId, limit, relay)` and `prune(tenantId, olderThanMs, limit)` | `prismaOutboxStore`, `memoryOutboxStore`, or your own adapter |
-| `OutboxPublisher` | `publish(message)` → `AsyncResult<void, PublishRefused>` — any tagged error                                                       | you: the transport, the contract and the payload's decoding   |
+| Port              | What it answers                                                                                                                   | Who provides it                                                        |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `OutboxStore`     | `pending(tenantId, limit)`, `oldestPending(tenantIds)`, `claim(tenantId, limit, relay)` and `prune(tenantId, olderThanMs, limit)` | `prismaOutboxStore`, `memoryOutboxStore`, or your own adapter          |
+| `OutboxPublisher` | `publish(message)` → `AsyncResult<void, PublishRefused>` — any tagged error                                                       | you: the transport, the contract and the payload's decoding            |
+| `OutboxTenants`   | `list()` → `AsyncResult<readonly string[], OutboxTenantsUnavailable>` — every tenant served now, with any tagged error            | `configuredOutboxTenants`, `prismaOutboxTenants`, or a source of yours |
 
 ```ts
 export const store = Provider(OutboxStore)({
@@ -65,7 +69,12 @@ export const publisher = Provider(OutboxPublisher)({
       }),
   }),
 });
+
+export const tenants = configuredOutboxTenants();
 ```
+
+A root that leaves any of the three unprovided does not compile, naming the
+port: a relay is never built with no store, no publisher, or nobody to serve.
 
 A message is the row, as the relay reads it:
 
@@ -86,10 +95,11 @@ checks from the application root:
 
 ```ts
 export const StandaloneRelay = Module("StandaloneRelay")({
-  imports: [outboxRuntime({ tenants: ["acme"] })],
+  imports: [outboxRuntime()],
   provides: [
     Provider(OutboxStore)({ inject: {}, value: memoryOutboxStore() }),
     Provider(OutboxPublisher)({ inject: {}, value: { publish: () => OkAsync() } }),
+    configuredOutboxTenants({ tenants: ["acme"] }),
   ],
   exports: [OutboxRuntime, HealthChecks],
 });
@@ -115,44 +125,128 @@ store or publish failures retain the existing retry and lag-check behavior.
 
 ```ts
 export const Relay = Module("Relay")({
-  // What the two providers read, supplied by the root that imports this.
-  needs: [OrderDatabase, Broker],
+  // What the three providers read, supplied by the root that imports this:
+  // `Env` is the configured tenants'.
+  needs: [OrderDatabase, Broker, Env],
   imports: [outbox({ maxLagMs: 30_000 })],
-  provides: [store, publisher],
+  provides: [store, publisher, tenants],
   exports: [HealthChecks],
 });
 ```
 
-The module **needs** `OutboxStore`, `OutboxPublisher` and `Env`, and exports
+The module **needs** `OutboxStore`, `OutboxPublisher`, `OutboxTenants` and `Env`, and exports
 `HealthChecks`. The relay itself is a resourceful provider nothing resolves:
 it starts as the graph builds — before the runtime accepts anything — and
 stops when the application scope closes, after the runtime has drained and
 before anything it depends on is released.
 
-| Option        | Variable             | Default    | What it is                                                                        |
-| ------------- | -------------------- | ---------- | --------------------------------------------------------------------------------- |
-| `tenants`     | `OUTBOX_TENANTS`     | none       | the tenants this relay serves, comma-separated — required                         |
-| `pollMs`      | `OUTBOX_POLL_MS`     | `200`      | the sleep between sweeps that found nothing to do, `1` to `60_000`                |
-| `maxLagMs`    | `OUTBOX_MAX_LAG_MS`  | `60_000`   | the oldest pending age the health check tolerates                                 |
-| `retainMs`    | `OUTBOX_RETAIN_MS`   | `0` (kept) | how long a published row is kept before the relay deletes it; `false` pins it off |
-| `concurrency` | `OUTBOX_CONCURRENCY` | `4`        | how many tenants claim or prune at once, at least `1`                             |
+| Option             | Variable                    | Default    | What it is                                                                        |
+| ------------------ | --------------------------- | ---------- | --------------------------------------------------------------------------------- |
+| `pollMs`           | `OUTBOX_POLL_MS`            | `200`      | the sleep between sweeps that found nothing to do, `1` to `60_000`                |
+| `maxLagMs`         | `OUTBOX_MAX_LAG_MS`         | `60_000`   | the oldest pending age the health check tolerates                                 |
+| `retainMs`         | `OUTBOX_RETAIN_MS`          | `0` (kept) | how long a published row is kept before the relay deletes it; `false` pins it off |
+| `concurrency`      | `OUTBOX_CONCURRENCY`        | `4`        | how many tenants claim or prune at once, at least `1`                             |
+| `tenantsRefreshMs` | `OUTBOX_TENANTS_REFRESH_MS` | `10_000`   | how long before the relay asks `OutboxTenants` again, at least `1_000`            |
 
 Each option **pins** its variable: given, the variable is not read. A blank or
 malformed value is a `ConfigInvalid` naming the variable, so the process exits
 `78` before anything is published.
 
-**`OUTBOX_TENANTS` has no default, deliberately.** The relay runs outside any
-unit, so there is no tenant to read off anything, and "whatever is in the
-table" is how one deployment starts broadcasting another's facts off a shared
-database. Naming them is also how relays are sharded. A single-tenant
-application names its one. A boot's typed `env` requires it too, unless
-`tenants` is pinned at the call.
+## Whose facts it relays: `OutboxTenants`
 
-**Onboarding a tenant is therefore a configuration change and a rollout.** A
+The relay runs outside any unit, so there is no tenant to read off anything:
+the tenants it serves are a port it declares, and the application answers it.
+There is no default, deliberately — "whatever is in the table" is how one
+deployment starts broadcasting another's facts off a shared database, so
+sweeping every tenant is a decision a source states, never one the relay
+makes. A source is also how relays are sharded: each answers its share.
+
+**The relay asks when it starts, and again every `tenantsRefreshMs`.** Each
+answer is the whole set:
+
+- **A tenant that appears is served from that answer on**, in a loop of its
+  own, under the same `concurrency` slots as every other. A tenant is never
+  given two loops, however often it is named.
+- **A tenant that has gone is served until a sweep finds nothing pending for
+  it**, and then let go. A fact committed in the transaction that removed the
+  tenant therefore still goes out; one the publisher keeps refusing keeps the
+  tenant served, and on the lag check, for as long as it is refused. What
+  stops with the tenant is everything else: later rows are not relayed, and
+  its published rows are no longer pruned — erasing a departed tenant's rows
+  is the application's operation.
+- **A source that answers `Err`, or defects, changes nothing.** The tenants
+  already known keep being served. The failure is an `outbox` / `tenants`
+  error on `Observers`, the health check reports `the tenant source did not
+  answer`, and the relay asks again after a back-off doubling from `pollMs`,
+  never longer than the refresh interval. A relay whose source has not
+  answered once yet serves nobody, and says so on `/healthz`.
+
+The refresh has a floor of one second because a source is usually a query:
+asked every poll, it would cost a listing five times a second per replica.
+The interval is the longest a new tenant's first fact waits for a relay to
+learn of it.
+
+### `configuredOutboxTenants({ tenants? })`
+
+The set as boot configuration: `OUTBOX_TENANTS`, comma-separated and
+required, or the list pinned at the call, in which case the variable is not
+read and a boot's typed `env` refuses it. A single-tenant application names
+its one.
+
+```ts
+export const pinned = configuredOutboxTenants({ tenants: ["acme"] });
+```
+
+**Onboarding a tenant is then a configuration change and a rollout.** A
 tenant missing from the list is not an error anywhere: its rows are written
 and never published, and the health check — which asks only about the tenants
-it was told — does not see them either. Add a tenant to `OUTBOX_TENANTS` in
-the rollout before, or with, the one that lets it write.
+the relay serves — does not see them either. Add a tenant to `OUTBOX_TENANTS`
+in the rollout before, or with, the one that lets it write.
+
+### `prismaOutboxTenants(db, list)`
+
+From `@btravstack/outbox/prisma`: the set read from the database, for an
+application whose tenants are created while it runs. `list` is
+[`tenantListing(…).list`](/reference/prisma#list-tenants-without-cross-tenant-row-access)
+— a function answering tenant ids and no payload column — and every page of
+it is read, resumed after each page's last id until one comes back empty. A
+page the database refuses is the source's `Err`: a partial set is never
+answered as the whole.
+
+```ts
+export const listing = tenantListing({
+  schema: "orders",
+  table: "outboxMessage",
+  name: "outbox_tenants",
+  owner: "tenant_listing_owner",
+  role: "orders_app",
+});
+
+export const listed = Provider(OutboxTenants)({
+  inject: { db: OrderDatabase },
+  make: ({ db }) => listing.toAsync().map(({ list }) => prismaOutboxTenants(db, list)),
+});
+```
+
+**The relay's role needs `EXECUTE` on that function and nothing else new** —
+which the listing's own migration grants to `role`. It stays a role that owns
+nothing and is `NOBYPASSRLS`, and it reads no other tenant's rows: every claim
+still pins its tenant.
+
+**Which table is listed decides what can be stranded.** Over the outbox table
+a tenant is listed for as long as it has a row there, so none with a pending
+fact is ever missing, whichever relay asks and whenever it booted; the listing
+reads that table's tenant column end to end on every refresh, so its cost
+follows the rows kept — bound it with `retainMs`, or raise `tenantsRefreshMs`.
+Over the application's own tenant table it is one row per tenant, and a tenant
+deleted from it while a fact is pending is served only by the relays that
+already knew it: one that boots afterwards never learns of it.
+
+**The tenant count is now the data's.** What it cannot become is the pool's:
+`concurrency` bounds the claims held at once whatever the count, and tenants
+beyond it wait their turn, so a longer list stretches the time between a
+tenant's sweeps rather than the connections held. The health check still
+reads each served tenant in turn on its one connection.
 
 ## The loop
 
@@ -188,8 +282,9 @@ const memory = memoryOutboxStore(clock);
 memory.append({ tenantId: "acme", kind: "order", subjectId: "o-1", payload: null });
 
 const Tested = Module("Tested")({
-  imports: [outbox({ tenants: ["acme"] })],
+  imports: [outbox()],
   provides: [
+    configuredOutboxTenants({ tenants: ["acme"] }),
     Provider(Env)({ inject: {}, value: {} }),
     Provider(Clock)({ inject: {}, value: clock }),
     Provider(OutboxStore)({ inject: {}, value: memory }),
@@ -442,15 +537,19 @@ over one instance behave as two replicas over one table do.
 ## The health check
 
 `outbox()` contributes one member to `HealthChecks`, named `outbox`: it reads
-every tenant's oldest pending time in **one** `oldestPending` call, on one
-connection — never a connection per tenant, which would queue the pool behind
-the probe — and
+every served tenant's oldest pending time in **one** `oldestPending` call, on
+one connection — never a connection per tenant, which would queue the pool
+behind the probe — and
 reports **unhealthy** once that time is older than `maxLagMs`. The reason is
 a fixed sentence, `the oldest pending message is older than the allowed lag`:
 `/healthz` names no tenant. Which tenants are behind, and by how much, goes to
 `Observers` — one `component: "outbox"`, `name: "health"` error per tenant,
-carrying `btravstack.tenant_id` and the lag as the detail
-`btravstack.outbox.lag_ms`. It
+carrying the details `btravstack.tenant_id` and `btravstack.outbox.lag_ms`.
+The tenants asked about are the ones the relay serves at that moment — a
+tenant its source no longer lists included, until its outbox has drained. The
+check also reports **unhealthy** while the source's last answer was a failure,
+as `the tenant source did not answer`: the tenants already known are still
+relayed, and a new one is not. It
 reports lag rather than reachability because the failure an operator needs to
 see is a publisher refusing one message forever — the store answers, the
 table is fine, and one tenant's outbox has stopped moving. Like every health
@@ -462,24 +561,24 @@ export const report = Module.scoped(Tested, (ctx) => runHealthChecks(ctx.get(Hea
 
 ## What it reports
 
-Every claim, publish and prune is an `Observers` operation; the module holds no
-logger. With `@btravstack/observability` composed:
+Every listing, claim, publish and prune is an `Observers` operation; the module
+holds no logger. With `@btravstack/observability` composed:
 
-| Signal   | Name                                                                                      | Attributes                                                                            |
-| -------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| span     | `outbox.publish`                                                                          | `kind`, `btravstack.tenant_id`, `btravstack.outbox.id`, `btravstack.outbox.subject`   |
-| counter  | `btravstack.outbox.operations`                                                            | `{ operation, kind?, btravstack.tenant_id, outcome }` — `publish`, `claim` or `prune` |
-| log line | `"outbox.publish failed"` / `"outbox.claim failed"` / `"outbox.prune failed"`, at `error` | the attributes and details, with the failure as the cause                             |
+| Signal   | Name                                                                                                                  | Attributes                                                                          |
+| -------- | --------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| span     | `outbox.publish`                                                                                                      | `kind`, `btravstack.tenant_id`, `btravstack.outbox.id`, `btravstack.outbox.subject` |
+| counter  | `btravstack.outbox.operations`                                                                                        | `{ operation, kind?, outcome }` — `publish`, `claim`, `prune` or `tenants`          |
+| log line | `"outbox.publish failed"` / `"outbox.claim failed"` / `"outbox.prune failed"` / `"outbox.tenants failed"`, at `error` | the attributes and details, with the failure as the cause                           |
 
-A claim or a prune opens **no span** — one per tenant per poll would bury the publishes —
+A listing, a claim or a prune opens **no span** — one per tenant per poll would bury the publishes —
 and a success writes no line. The relay runs outside any unit, so its publish
 span is not part of the request that wrote the row; the trace id that request
 ran under crosses as data instead — the adapter writes it into the payload and
 the publisher puts it on the wire, as
 [Publish a message](/how-to/publish-a-message#carry-the-trace-id-to-the-subscriber)
-shows. The tenant is a dimension because the relay is
-told its tenants, so it is bounded; the id and subject are details, on the span
-and the error line only.
+shows. The tenant is a **detail**, like the id and the subject — on the span
+and the error line, never a counter's dimension: the set comes from a source,
+so nothing bounds how many there are.
 
 ## What it deliberately does not do
 

@@ -126,8 +126,9 @@ package ships it.
 
 The **relay** is a provider too, a resourceful one, and it is
 `@btravstack/outbox`'s: `outbox()` acquires it as the graph builds — over the
-`OutboxStore` `OrderPersistenceModule` provides and the `OutboxPublisher` this
-deployment provides, reading `OUTBOX_TENANTS` and `OUTBOX_POLL_MS` itself — and
+`OutboxStore` `OrderPersistenceModule` provides, the `OutboxPublisher` this
+deployment provides and the `OutboxTenants` that `configuredOutboxTenants()`
+answers from `OUTBOX_TENANTS`, reading `OUTBOX_POLL_MS` itself — and
 releases it when the application scope closes. It contributes an `outbox`
 health check, unhealthy once a tenant's oldest pending row is older than
 `OUTBOX_MAX_LAG_MS`, and reports every claim and publish to `Observers`.
@@ -168,7 +169,7 @@ them.
 | `AMQP_URL`           | `amqp://127.0.0.1:5672` | the broker: the consumer (`AmqpConfig`) and the relay's client |
 | `PROBE_PORT`         | `9000`                  | `/livez` / `/readyz`                                           |
 | `OUTBOX_POLL_MS`     | `200`                   | the relay's idle sleep (`outbox()`)                            |
-| `OUTBOX_TENANTS`     | _(required)_            | the tenants the relay sweeps, comma-separated                  |
+| `OUTBOX_TENANTS`     | _(required)_            | the tenants the relay sweeps (`configuredOutboxTenants()`)     |
 | `OUTBOX_MAX_LAG_MS`  | `60000`                 | the oldest pending age the `outbox` health check tolerates     |
 | `OUTBOX_CONCURRENCY` | `4`                     | how many tenants the relay claims at once                      |
 | `DATABASE_URL`       | _(required)_            | the orders database (`DatabaseConfig`)                         |
@@ -222,11 +223,11 @@ the event, and the worker seeds the per-delivery fork with that very message.
 `@btravstack/amqp-worker` knows nothing about tenants; there is nothing to configure
 and nothing to hook.
 
-The relay is told which tenants it serves, `OUTBOX_TENANTS`, and that is the
-case that shows why ambient context would not have been enough anyway: a
-background sweep has no delivery behind it, so there is nothing to read a
-tenant from — and "whatever is in the table" is how one deployment starts
-broadcasting another's facts.
+The relay is told which tenants it serves — its `OutboxTenants` port, answered
+here from `OUTBOX_TENANTS` — and that is the case that shows why ambient
+context would not have been enough anyway: a background sweep has no delivery
+behind it, so there is nothing to read a tenant from — and "whatever is in the
+table" is how one deployment starts broadcasting another's facts.
 
 Serving fixtures use a 15s `AMQP_CONNECT_TIMEOUT_MS` for cold quorum topology
 under the full gate's concurrency and propagate startup errors before a test

@@ -201,7 +201,7 @@ const recording = AmqpModule("RecordingAmqpWorker")({
     outbox(),
     orderAmqpClient,
   ],
-  provides: [orderPublisher],
+  provides: [orderPublisher, configuredOutboxTenants()],
   exports: [PlaceOrder, OrderRepository, OutboxStore],
 });
 

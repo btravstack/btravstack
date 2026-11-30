@@ -12,7 +12,7 @@ import { currentUnit, Logger, Tracer } from "@btravstack/core";
 import { Port, Provider, type ServiceOf } from "@btravstack/di";
 import { observability } from "@btravstack/observability";
 import { otel } from "@btravstack/observability/otel";
-import { OutboxPublisher, OutboxStore, outbox } from "@btravstack/outbox";
+import { OutboxPublisher, OutboxStore, configuredOutboxTenants, outbox } from "@btravstack/outbox";
 import { ErrAsync, OkAsync } from "unthrown";
 import { OrderDatabase, OrderPersistenceModule, decodeOrderPayload } from "@btravstack/example-order-infrastructure";
 import { MessageUnitModule } from "../../message-unit.js";
@@ -179,8 +179,9 @@ out-of-retention withdrawals straight onto the exchange.
 
 The loop, the claim and the table are [`@btravstack/outbox`](/reference/outbox)'s.
 `OrderPersistenceModule` provides its `OutboxStore` over this application's
-table — `prismaOutboxStore(db, { schema: "orders" })` — and `outbox()` reads
-`OUTBOX_TENANTS` and `OUTBOX_POLL_MS` itself. What publishing a row MEANS is
+table — `prismaOutboxStore(db, { schema: "orders" })` — `outbox()` reads
+`OUTBOX_POLL_MS` itself, and `configuredOutboxTenants()` answers its
+`OutboxTenants` port from `OUTBOX_TENANTS`. What publishing a row MEANS is
 the one thing the package cannot know, so it is this deployment's: a client of
 its own contract, and an `OutboxPublisher` over it.
 
@@ -250,7 +251,10 @@ row's id.
 `OUTBOX_TENANTS` has **no default**, deliberately: the relay runs outside any
 unit, so there is no tenant to read off anything, and "whatever is in the
 table" is how one deployment starts broadcasting another's facts. Naming the
-tenants is also how relays are **sharded**.
+tenants is also how relays are **sharded**. The list is one provider of the
+relay's `OutboxTenants` port; an application whose tenants are created while
+it runs answers the same port
+[from the database](/how-to/publish-a-message#serve-tenants-created-at-run-time).
 
 The ordering is worth stating: the relay starts **before** the consumer (as
 the graph builds) and stops **after** it (when the scope closes, not inside
@@ -273,7 +277,7 @@ export const OrderAmqpWorker = AmqpModule("OrderAmqpWorker")({
     outbox(),
     orderAmqpClient,
   ],
-  provides: [orderPublisher],
+  provides: [orderPublisher, configuredOutboxTenants()],
   // The worker forks this once per delivery, after the message is validated —
   // which is where the envelope's `tenantId` becomes the fork's `Tenant`.
   unit: { message: MessageUnitModule },

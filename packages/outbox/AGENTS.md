@@ -2,7 +2,8 @@
 
 The transactional outbox's relay: the loop that reads committed facts out of a
 table and publishes them, the claim that keeps replicas from publishing the
-same one, and the table shape it reads. The root `AGENTS.md` is the
+same one, the source it asks whose facts to relay, and the table shape it
+reads. The root `AGENTS.md` is the
 authoritative spec; thesis #2 is why this package exists — the outbox plus a
 saga is this stack's answer to cross-store atomicity, so the half of it every
 application would otherwise copy is a framework concern.
@@ -204,8 +205,8 @@ same spec published them 132 times.
   every tenant at once. A connection per tenant per `/healthz` queues the pool
   behind the probe that is meant to report it. The Prisma store pins each
   tenant in turn on that one connection (see **Row security** below), so it is
-  a round trip per tenant: bounded by the configured tenants, as the claims
-  are.
+  a round trip per served tenant — bounded by the tenant count alone, where
+  the claims are bounded by `concurrency`.
 - **The sleep is the kernel's `Clock`**, aborted by the relay's own stop
   signal, so `release` returns as soon as the in-flight batches have, an idle
   relay pins nothing (`systemClock`'s timer is unref'ed), and a spec drives the
@@ -216,10 +217,10 @@ same spec published them 132 times.
   runtime accepts anything, and is stopped after the runtime has drained and
   before anything it depends on (the publisher's client) is released, which is
   di's reverse-acquisition order and no code of this package's.
-- **No logger.** A claim and a publish are each an `Observers` operation; the
-  claim is `traced: false`, since a span per tenant per poll would bury the
-  publishes. The tenant is an attribute — the relay is told its tenants, so it
-  is bounded — and the outbox id and subject are details.
+- **No logger.** A listing, a claim and a publish are each an `Observers`
+  operation; the listing and the claim are `traced: false`, since a span per
+  tenant per poll would bury the publishes. The tenant is a detail, with the
+  outbox id and subject (see **Tenants are a port** below).
 
 ## Row security: every read is pinned (#476)
 
@@ -296,21 +297,101 @@ delivery state, and a published row may carry data that must be erasable.
   and deleting one subject's rows now — published or not — is the
   application's operation.
 
-## Why tenants are configuration
+## Tenants are a port (#495)
 
-The relay's tenant list is boot configuration, independent of any caller's
-unit. Embedded relays run outside units; standalone claims open units carrying
-the configured tenant for infrastructure correlation. Sweeping "whatever is in the table" is how one deployment broadcasts
-another's facts. `OUTBOX_TENANTS` has no default for that reason, and naming
-them is also how relays are sharded. A single-tenant application names one.
+The relay runs outside any caller's unit, so whose facts it relays is a
+dependency it declares — `OutboxTenants`, in `Needs` beside the store and the
+publisher — and a root that provides none does not compile. There is no
+default source: sweeping "whatever is in the table" is how one deployment
+broadcasts another's facts, so it has to be a decision somebody wrote down. A
+source is also how relays are sharded. Embedded relays run outside units;
+standalone claims open units carrying the claimed tenant for infrastructure
+correlation.
 
-**The cost, stated plainly: a new tenant is a configuration change and a
-rollout**, and an unlisted tenant fails silently twice — its rows are never
-delivered, and the lag check, which asks only about the listed tenants, never
-sees them. A tenant source the relay re-reads each sweep (#495) is deferred,
-not declined: it makes the tenant count unbounded, and `concurrency` is what
-now keeps that from becoming the pool's count. It is revisited once the bound
-has run in a deployment; the register entry carries the trigger.
+**It was boot configuration first, and a port was deferred once.** The list
+was the relay's own option, so a new tenant was a configuration change and a
+rollout, and an unlisted one failed silently twice — never delivered, never on
+the lag check. The port was held back because it turned the relay's loops, its
+connections and its metric cardinality from a deploy-time bound into a
+function of data, and because the narrow privileged query it wanted had been
+declined. Both answers changed: `concurrency` bounds the connections whatever
+the count, and `@btravstack/prisma/rls`'s `tenantListing` is that query,
+declared and checked. What is left is stated below rather than hidden.
+
+- **The whole set, on an interval with a floor.** `list()` answers every
+  tenant and the relay works out the difference. It asks at the start and
+  every `tenantsRefreshMs`, never more often than once a second: a source is
+  usually a query, and asked each poll it would be a listing per poll per
+  replica. A pushed source (`LISTEN`, a change feed) was not built — the
+  interval is the bound on a new tenant's first delivery, and a missed
+  notification would need the poll anyway.
+- **One loop per tenant, keyed by the set the health check reads.** A tenant
+  is started only while it has no loop, and its loop leaves that set in the
+  same synchronous step that decides to end — so a tenant named twice, or
+  listed again while its last sweep is in flight, is never given a second
+  loop (`tenants.spec.ts`, "keeps a tenant listed again while its last sweep
+  was in flight, on one loop"). That is what "claims are serial within a
+  tenant" rests on in one process; across processes it is still the advisory
+  lock, untouched.
+- **A tenant that appears mid-round waits like any other.** Its loop asks the
+  same FIFO semaphore for a slot, so `concurrency` holds while the set grows
+  (`tenants.spec.ts`, "makes a tenant that appears mid-batch wait its turn for
+  a slot").
+- **A delisted tenant is retired on an idle sweep, not at once.** Stopping at
+  the delisting strands whatever committed with it — the offboarding
+  transaction that writes a tenant's last fact is the one that removes the
+  tenant — and strands it invisibly, since the lag check asks only about
+  served tenants. So the loop runs until a sweep that began AFTER the
+  delisting was known finds nothing pending. The flag is read before the
+  sweep, because a sweep already in flight read its batch before the
+  delisting committed (`tenants.spec.ts`, "does not let a tenant go on a sweep
+  that began before it was delisted", which fails with the read moved after).
+  A refused head message keeps the tenant served, and on the lag check. A
+  claim another relay holds also answers idle: that relay is serving it.
+  Retention stops with the loop — erasing a departed tenant's rows is the
+  application's operation, as erasure on request always was.
+- **The guarantee across restarts is the source's.** A relay that boots after
+  a delisting never learns the tenant. A listing over the outbox table cannot
+  strand a pending row — a tenant is listed while it has one — at the cost of
+  reading that table's tenant column each refresh; a listing over the
+  application's own tenant table is one row per tenant, and can. The how-to
+  says which to pick; the relay cannot know.
+- **A failed source changes nothing but the report.** `Err` or defect, the
+  known tenants keep their loops, the failure is an `outbox` / `tenants` error
+  to `Observers`, and the health check answers a fixed sentence until an
+  answer comes — health on the last fetch rather than a probe of its own, as
+  the token source's is. The retry backs off from `pollMs`, capped at the
+  refresh interval, so a boot against a database not yet reachable recovers
+  within polls rather than a whole refresh. Failing the boot instead was
+  declined: a source down at start would crash-loop a relay whose store and
+  publisher are fine.
+- **The tenant is a detail on every operation.** Attributes ride the
+  instruments and must be bounded (root **Observability**), and the count is
+  the data's now. So `btravstack.tenant_id` is a detail — span and error line
+  — on claim, publish, prune and health alike, whichever source is composed: a
+  port cannot tell the relay that its set is small.
+- **What grows with the tenant count, stated plainly**: a timer per tenant;
+  the time between one tenant's sweeps, once there are more tenants than the
+  `concurrency` slots clear in a poll interval; and the health check's round
+  trip per served tenant (**Row security** above holds the declined
+  single-statement path and its trigger). None of them is a connection.
+- **`configuredOutboxTenants` keeps the list**, as one provider of the port:
+  `OUTBOX_TENANTS` unless pinned, so a single-tenant application names its one
+  in a line. A new tenant is then a configuration change and a rollout, as it
+  always was. It is a provider rather than a module, because it sits beside
+  the store and the publisher a root already provides; a slice that declares
+  `needs` therefore names `Env` for it, as it does for any provider that reads
+  the environment.
+- **`prismaOutboxTenants` takes the listing structurally** —
+  `(db, after?) => AsyncResult<readonly string[], tagged>` is
+  `tenantListing(…).list`'s shape — so `/prisma` gains no peer on
+  `@btravstack/prisma`; `examples/order-infrastructure`'s
+  `tenant-listing.spec.ts` compiles and runs the real pair, as the application
+  role. It gathers every page because the relay holds a loop per tenant
+  anyway: the unbounded array is the relay's, and the listing stays paged. The
+  relay's role gains `EXECUTE` on the listing's function, from the listing's
+  own migration, and nothing else — no `BYPASSRLS`, no read of another
+  tenant's rows.
 
 ## Deliberately not here
 
@@ -338,7 +419,8 @@ has run in a deployment; the register entry carries the trigger.
 ## Standalone relay lifetime
 
 `outboxRuntime()` exports the kernel's runtime port under `OutboxRuntime`,
-sharing configuration, health checks and the poll loop with `outbox()`. It is
+sharing configuration, the tenant source, health checks and the poll loop with
+`outbox()`. It is
 a delivery deployment, not a fourth transport or a scheduler. The application
 root exports the runtime and health checks explicitly.
 
@@ -354,8 +436,9 @@ the loop before di releases dependencies, with the kernel's stop deadline
 bounding that wait. Store and publisher failures keep retrying; an unexpected
 loop end is reported through `Serving.stopped`, withdrawn on requested stop.
 
-The fail-fast loop aggregate feeds `Serving.stopped`, while a separate
-all-loops-settled barrier guards stop and finalization. One tenant's defect
+The first loop to fail feeds `Serving.stopped`, while a separate barrier over
+every loop still in flight — the set changes as tenants come and go, and the
+refresh is one of them — guards stop and finalization. One tenant's defect
 must notify shutdown promptly without releasing dependencies beneath another
 tenant's surviving claim. Stop aborts idle loops, waits for every loop, then
 preserves the original failure for the shutdown path.

@@ -14,7 +14,7 @@ import { OkAsync } from "unthrown";
 import { OrderDatabase, OrderPersistenceModule } from "@btravstack/example-order-infrastructure";
 import { MessageUnitModule } from "../../message-unit.js";
 import { orderContract } from "@btravstack/example-order-amqp-contract";
-import { OutboxStore, outbox } from "@btravstack/outbox";
+import { OutboxStore, configuredOutboxTenants, outbox } from "@btravstack/outbox";
 import { orderAmqpClient, orderPublisher } from "../../outbox-publisher.js";
 import { orderAudit } from "../../slices/audit/handler.js";
 import { AuditSlice } from "../../slices/audit/module.js";
@@ -202,7 +202,7 @@ export const OrderAmqpWorker = AmqpModule("OrderAmqpWorker")({
     outbox(),
     orderAmqpClient,
   ],
-  provides: [orderPublisher],
+  provides: [orderPublisher, configuredOutboxTenants()],
   // Forked per delivery, after the message is validated: where the envelope's
   // `tenantId` becomes the fork's `Tenant`.
   unit: { message: MessageUnitModule },

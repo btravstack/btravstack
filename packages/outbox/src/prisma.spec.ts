@@ -1,8 +1,10 @@
-import { OkAsync } from "unthrown";
+import { ErrAsync, OkAsync, TaggedError } from "unthrown";
 import { describe, expect } from "vitest";
 
 import { it, type StubRow } from "./__tests__/test-fixtures.js";
-import { prismaOutboxStore } from "./prisma.js";
+import { prismaOutboxStore, prismaOutboxTenants } from "./prisma.js";
+
+class NotAuthorized extends TaggedError("NotAuthorized") {}
 
 const row: StubRow = {
   id: 7n,
@@ -219,5 +221,38 @@ describe("prismaOutboxStore", () => {
 
     // THEN it is the defect the port's `never` promises, not a modeled error
     expect(claimed).toBeDefectWith(expect.objectContaining({ message: "connection refused" }));
+  });
+});
+
+describe("prismaOutboxTenants", () => {
+  it("reads every page of the listing, resuming after each page's last id", async ({ stub }) => {
+    // GIVEN a listing of two pages, and the cursors it is asked with
+    const db = stub({});
+    const asked: (string | undefined)[] = [];
+    const pages: Readonly<Record<string, readonly string[]>> = { start: ["a", "b"], b: ["c"] };
+    const list = (client: typeof db, after?: string) => {
+      asked.push(client === db ? after : "another client");
+      return OkAsync(pages[after ?? "start"] ?? []);
+    };
+
+    // WHEN the relay asks for its tenants
+    const tenants = await prismaOutboxTenants(db, list)
+      .list()
+      .map((found) => ({ found, asked }));
+
+    // THEN every page was read on the client it was handed, until an empty one
+    expect(tenants).toBeOkWith({ found: ["a", "b", "c"], asked: [undefined, "b", "c"] });
+  });
+
+  it("answers the listing's refusal as its own", async ({ stub }) => {
+    // GIVEN a listing the database refuses on its second page
+    const list = (_db: unknown, after?: string) =>
+      after === undefined ? OkAsync(["a"]) : ErrAsync(new NotAuthorized());
+
+    // WHEN the relay asks for its tenants
+    const tenants = await prismaOutboxTenants(stub({}), list).list();
+
+    // THEN a partial set is never answered as the whole
+    expect(tenants).toBeErrTagged("NotAuthorized");
   });
 });

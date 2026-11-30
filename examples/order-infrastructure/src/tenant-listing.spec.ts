@@ -1,5 +1,7 @@
+import { prismaOutboxTenants } from "@btravstack/outbox/prisma";
 import { tryQuery } from "@btravstack/prisma/result";
 import { tenantListing, tenantPinned } from "@btravstack/prisma/rls";
+import { fromSafePromise } from "unthrown";
 import { describe, expect } from "vitest";
 
 import { it } from "./__tests__/test-fixtures.js";
@@ -34,6 +36,43 @@ describe("tenant listing under forced row security", () => {
         ...Array.from({ length: 205 }, (_, i) => `tenant-${String(i + 1).padStart(3, "0")}`),
       ],
     });
+  });
+
+  it("answers the outbox relay every tenant, and one onboarded since it last asked", async ({
+    listing,
+  }) => {
+    // GIVEN more tenant IDs than one page can hold, and the relay's source
+    // reading them as the application role
+    const { admin, app, schema, declaration } = listing;
+    const insert = (rows: string) => {
+      const sql = `INSERT INTO "${schema}".records ${rows}`;
+      return fromSafePromise(
+        admin.runtime().execute(
+          admin.raw
+            .sql(Object.assign([sql], { raw: [sql] }))
+            .affectedCount()
+            .build(),
+        ),
+      );
+    };
+    const source = prismaOutboxTenants(app, declaration.list);
+
+    // WHEN the relay asks, a tenant is onboarded, and it asks again
+    const asked = await insert(
+      `SELECT 'tenant-' || lpad(n::text, 3, '0'), 'private' FROM generate_series(1, 205) n`,
+    )
+      .flatMap(() => source.list())
+      .flatMap((before) =>
+        insert(`VALUES ('zeta', 'private')`)
+          .flatMap(() => source.list())
+          .map((after) => ({
+            before: before.length,
+            onboarded: after.filter((id) => !before.includes(id)),
+          })),
+      );
+
+    // THEN every page was read, and the new tenant needed no restart to be seen
+    expect(asked).toBeOkWith({ before: 207, onboarded: ["zeta"] });
   });
 
   it.for([150000, 160000])(

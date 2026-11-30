@@ -59,7 +59,7 @@ describe("outbox", () => {
     // THEN
     expect(lag).toBeOkWith({
       status: "unhealthy",
-      details: [{ "btravstack.outbox.lag_ms": 5000.001 }],
+      details: [{ "btravstack.tenant_id": "acme", "btravstack.outbox.lag_ms": 5000.001 }],
     });
   });
 
@@ -607,7 +607,7 @@ describe("outbox", () => {
     expect(swept).toBeOkWith({ claims: ["error", "ok"], sent: ["a"] });
   });
 
-  it("reports each claim and publish to Observers, the subject as a detail", async ({
+  it("reports each listing, claim and publish to Observers, the tenant and subject as details", async ({
     store,
     clock,
     observations,
@@ -621,22 +621,34 @@ describe("outbox", () => {
       clock.advance(0).map(() => observations),
     );
 
-    // THEN the publish carries bounded dimensions and an unbounded detail, and
-    // the claim around it opens no span
+    // THEN the publish carries bounded dimensions and unbounded details, and
+    // the listing before it and the claim around it open no span
     expect(swept).toBeOkWith([
       {
         component: "outbox",
+        name: "tenants",
+        attributes: { operation: "tenants" },
+        details: {},
+        outcome: "ok",
+        traced: false,
+      },
+      {
+        component: "outbox",
         name: "publish",
-        attributes: { operation: "publish", kind: "order", "btravstack.tenant_id": "acme" },
-        details: { "btravstack.outbox.id": 1, "btravstack.outbox.subject": "a" },
+        attributes: { operation: "publish", kind: "order" },
+        details: {
+          "btravstack.tenant_id": "acme",
+          "btravstack.outbox.id": 1,
+          "btravstack.outbox.subject": "a",
+        },
         outcome: "ok",
         traced: true,
       },
       {
         component: "outbox",
         name: "claim",
-        attributes: { operation: "claim", "btravstack.tenant_id": "acme" },
-        details: {},
+        attributes: { operation: "claim" },
+        details: { "btravstack.tenant_id": "acme" },
         outcome: "ok",
         traced: false,
       },
@@ -762,8 +774,8 @@ describe("outbox", () => {
         {
           component: "outbox",
           name: "health",
-          attributes: { operation: "health", "btravstack.tenant_id": "acme" },
-          details: { "btravstack.outbox.lag_ms": 6000 },
+          attributes: { operation: "health" },
+          details: { "btravstack.tenant_id": "acme", "btravstack.outbox.lag_ms": 6000 },
           outcome: "error",
           traced: false,
         },

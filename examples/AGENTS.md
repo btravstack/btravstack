@@ -247,10 +247,11 @@ is the index of the workspaces themselves.
   `OutboxStore.claim(tenantId, …)` is the case that shows ambient could not
   have covered this anyway: the relay calling it is a background sweep with no
   request, delivery or activity behind it, so there is no unit to read a
-  tenant from, ambient or injected. Which tenants it serves is deployment
-  configuration (`OUTBOX_TENANTS`, read by `@btravstack/outbox`'s `outbox()`),
-  and it sweeps tenant by tenant so one tenant's backlog cannot starve
-  another's.
+  tenant from, ambient or injected. Which tenants it serves is the relay's
+  own `OutboxTenants` port — answered here from deployment configuration
+  (`OUTBOX_TENANTS`, read by `@btravstack/outbox`'s
+  `configuredOutboxTenants()`) — and it sweeps tenant by tenant so one
+  tenant's backlog cannot starve another's.
 
 ## What each deployment consumes
 

@@ -6,7 +6,7 @@ import { smtpMailer } from "@btravstack/mailer/smtp";
 import { observability } from "@btravstack/observability";
 import { otel } from "@btravstack/observability/otel";
 import { pinoSink } from "@btravstack/observability/pino";
-import { OutboxStore, outbox } from "@btravstack/outbox";
+import { OutboxStore, configuredOutboxTenants, outbox } from "@btravstack/outbox";
 import { storage } from "@btravstack/storage";
 import { s3Storage } from "@btravstack/storage/s3";
 import pino from "pino";
@@ -59,7 +59,8 @@ export const logSink = pinoSink(pino({ level: "trace" }));
  *
  * Tenancy is the CONTRACT's, not the transport's: the envelope carries
  * `tenantId`, which `MessageUnitModule` turns into the fork's `Tenant`, and
- * the relay's own side is `OUTBOX_TENANTS`, read by `outbox()` itself.
+ * the relay's own side is its `OutboxTenants` port, answered here from
+ * `OUTBOX_TENANTS` by `configuredOutboxTenants()`.
  * Everything else is read from the environment inside the graph, so `main.ts`
  * boots this value as is and the specs boot it with `env` pointing at each
  * test's own vhost.
@@ -78,7 +79,7 @@ export const OrderAmqpWorker = AmqpModule("OrderAmqpWorker")({
     outbox(),
     orderAmqpClient,
   ],
-  provides: [orderPublisher],
+  provides: [orderPublisher, configuredOutboxTenants()],
   // The worker forks this once per delivery, after the message is validated —
   // which is where the envelope's `tenantId` becomes the fork's `Tenant`.
   unit: { message: MessageUnitModule },

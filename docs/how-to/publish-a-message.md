@@ -88,13 +88,22 @@ The producer is not a runtime — a graph holds exactly one of those, and this
 process's is the consumer or the API. The relay is
 [`@btravstack/outbox`](/reference/outbox)'s `outbox()`: a resourceful
 provider, started as the graph builds and stopped when the application scope
-closes. It owes two ports, and both are yours — where the rows are, and what
-publishing one means:
+closes. It owes three ports, and all are yours — where the rows are, what
+publishing one means, and whose facts it relays:
 
 ```ts
-import { OutboxPublisher, OutboxStore, outbox } from "@btravstack/outbox";
+import { Env } from "@btravstack/config";
+import {
+  OutboxPublisher,
+  OutboxStore,
+  configuredOutboxTenants,
+  outbox,
+} from "@btravstack/outbox";
 import { prismaOutboxStore } from "@btravstack/outbox/prisma";
 import { OkAsync } from "unthrown";
+
+// The tenants this deployment serves, from `OUTBOX_TENANTS`.
+const tenants = configuredOutboxTenants();
 
 const store = Provider(OutboxStore)({
   inject: { db: OrderDatabase },
@@ -164,8 +173,10 @@ tombstone on the same queue in the first place; routing them separately would
 put them on two, with no order between them at all.
 
 The relay is the one caller with no request, delivery or activity behind it,
-so its tenants come from configuration — `OUTBOX_TENANTS` — rather than an
-ambient record. Each tenant keeps its own schedule, and at most
+so its tenants come from a port it declares, `OutboxTenants`, rather than an
+ambient record — answered above from configuration, `OUTBOX_TENANTS`, and
+[from the database](#serve-tenants-created-at-run-time) where tenants are
+created while the process runs. Each tenant keeps its own schedule, and at most
 `OUTBOX_CONCURRENCY` of them (default `4`) hold a claim at once, taking turns
 batch by batch so one tenant's backlog cannot starve another's — a claim holds
 a pooled connection for its batch, and the bound is what leaves the rest of
@@ -181,13 +192,17 @@ fit is a `MessageValidationError` before anything reaches the broker.
 ```ts
 export const Producer = Module("Producer")({
   imports: [outbox()],
-  provides: [store, publisher],
+  provides: [store, publisher, tenants],
   exports: [],
   // The client comes from the deployment's own provider, the database from
-  // its persistence module; `Env` is outbox()'s and travels with the import.
-  needs: [OrderDatabase, OrderAmqpClient],
+  // its persistence module. `Env` is named for `tenants`, which reads
+  // `OUTBOX_TENANTS`; what outbox() reads travels with the import.
+  needs: [OrderDatabase, OrderAmqpClient, Env],
 });
 ```
+
+A root that provides no `OutboxTenants` does not compile: the relay is never
+built serving nobody.
 
 ## A message that will never go out
 
@@ -305,6 +320,69 @@ nothing more: the relay's publish span is not made a child or a link of the
 request's span, for the reason `@btravstack/observability` correlates by
 attribute rather than by a parent-child edge it cannot prove.
 
+## Serve tenants created at run time
+
+`configuredOutboxTenants()` fixes the set at boot, so a tenant onboarded
+afterwards is written and never relayed until every relay is reconfigured and
+rolled out. Where tenants are created while the process runs, answer
+`OutboxTenants` from the database instead: the relay asks again every
+`OUTBOX_TENANTS_REFRESH_MS` (default ten seconds), and a tenant that appears
+gets a loop of its own.
+
+Under row-level security the relay cannot simply read every tenant's rows, and
+it does not need to. [`tenantListing`](/reference/prisma#list-tenants-without-cross-tenant-row-access)
+declares a function that answers the tenant ids of one row-secured table and
+nothing else, and `prismaOutboxTenants` reads every page of it:
+
+```ts
+import { OutboxTenants } from "@btravstack/outbox";
+import { prismaOutboxTenants } from "@btravstack/outbox/prisma";
+import { tenantListing } from "@btravstack/prisma/rls";
+
+// Declared once: its `migration` goes in a reviewed migration, its `list` here.
+export const outboxTenantListing = tenantListing({
+  schema: "orders",
+  table: "outboxMessage",
+  name: "outbox_tenants",
+  owner: "tenant_listing_owner",
+  role: "orders_app",
+});
+
+const listedTenants = Provider(OutboxTenants)({
+  inject: { db: OrderDatabase },
+  make: ({ db }) =>
+    outboxTenantListing.toAsync().map((listing) => prismaOutboxTenants(db, listing.list)),
+});
+```
+
+Provide `listedTenants` where the sample above provides `tenants`. Four things
+follow from it:
+
+- **The relay's role needs one more privilege, and it is the narrow one**:
+  `EXECUTE` on that function, which the listing's own migration grants to
+  `role`. No `BYPASSRLS`, no ownership, and no read of another tenant's rows —
+  every claim still pins its tenant.
+- **Which table you list decides what can be stranded.** Listed from the
+  outbox table, as here, a tenant is known for as long as it has a row there,
+  so none with a pending fact is ever missing — and the listing reads the
+  table's tenant column end to end, so keep the table short with
+  `OUTBOX_RETAIN_MS` or raise the refresh interval. Listed from your own
+  tenant table it is one row per tenant, and a tenant deleted from it in the
+  transaction that writes its last fact is unknown to a relay that boots
+  afterwards.
+- **A tenant that disappears is not dropped mid-flight.** The relay keeps
+  serving it until a sweep finds nothing pending, so a fact committed with the
+  removal still goes out, and one the publisher keeps refusing still shows on
+  the lag check.
+- **A listing that fails stops nothing.** The tenants already known keep being
+  served; the failure goes to `Observers` as `outbox` / `tenants`, `/healthz`
+  reports `the tenant source did not answer`, and the relay asks again after
+  a back-off.
+
+A source of your own is the same port: anything answering
+`list(): AsyncResult<readonly string[], …>` with the whole set — a filter over
+the listing is how relays are sharded.
+
 ## Where the relay runs
 
 **In a process you already run.** Compose `outbox()` into the API or the
@@ -324,7 +402,7 @@ import { OutboxRuntime, outboxRuntime } from "@btravstack/outbox";
 
 export const RelayProcess = Module("RelayProcess")({
   imports: [OrderPersistenceModule, OrderAmqpClientModule, outboxRuntime()],
-  provides: [store, publisher],
+  provides: [store, publisher, tenants],
   exports: [OutboxRuntime, HealthChecks],
 });
 

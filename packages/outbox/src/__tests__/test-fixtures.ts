@@ -28,8 +28,18 @@ import {
   type OutboxStoreService,
 } from "../outbox.js";
 import { outbox, outboxRuntime, OutboxRuntime, type OutboxOptions } from "../relay.js";
+import { configuredOutboxTenants, OutboxTenants, type OutboxTenantsService } from "../tenants.js";
 
 class Refused extends TaggedError("Refused") {}
+
+class Unlisted extends TaggedError("Unlisted") {}
+
+/** A tenant source a test rewrites, and can make refuse. */
+export type Directory = OutboxTenantsService & {
+  readonly serve: (tenants: readonly string[]) => void;
+  /** Refuse the next `times` listings (default: forever). */
+  readonly refuse: (times?: number) => void;
+};
 
 /** One observed operation, as an observer saw it settle. */
 export type Observation = {
@@ -56,9 +66,16 @@ export type Publisher = OutboxPublisherService & {
   };
 };
 
-/** A graph around `outbox(options)`, over the fixtures' store, publisher and observers. */
+/**
+ * A graph around `outbox(options)`, over the fixtures' store, publisher and
+ * observers. Its tenants are `source`'s, or else the configured list.
+ */
 export type Relaying = <T, E>(
-  options: OutboxOptions & { readonly env?: Readonly<Record<string, string>> },
+  options: OutboxOptions & {
+    readonly tenants?: readonly string[];
+    readonly source?: OutboxTenantsService;
+    readonly env?: Readonly<Record<string, string>>;
+  },
   body: (ctx: Context<HealthChecks>) => AsyncResult<T, E>,
   store?: OutboxStoreService,
 ) => AsyncResult<T, E | ConfigInvalid>;
@@ -118,6 +135,7 @@ export type OutboxFixtures = {
   readonly store: MemoryOutboxStore;
   readonly observations: Observation[];
   readonly publisher: Publisher;
+  readonly directory: Directory;
   readonly relaying: Relaying;
   readonly standalone: <T, E>(
     body: (
@@ -125,7 +143,10 @@ export type OutboxFixtures = {
       ctx: Context<OutboxRuntime | HealthChecks>,
       host: import("@btravstack/core").RuntimeHost<never>,
     ) => AsyncResult<T, E>,
-    options?: OutboxOptions & { readonly clock?: ClockService },
+    options?: OutboxOptions & {
+      readonly tenants?: readonly string[];
+      readonly clock?: ClockService;
+    },
   ) => AsyncResult<T, E | ConfigInvalid>;
   readonly stub: Stub;
 };
@@ -142,6 +163,7 @@ export const it = test.extend<OutboxFixtures>({
       const { outboxRuntime, OutboxRuntime } = await import(${JSON.stringify(new URL("../relay.ts", import.meta.url).href)});
       const { OutboxStore, OutboxPublisher } = await import(${JSON.stringify(new URL("../outbox.ts", import.meta.url).href)});
       const { memoryOutboxStore } = await import(${JSON.stringify(new URL("../memory.ts", import.meta.url).href)});
+      const { configuredOutboxTenants } = await import(${JSON.stringify(new URL("../tenants.ts", import.meta.url).href)});
       const { Module, Provider } = await import("@btravstack/di");
       const { runMain } = await import("@btravstack/core");
       const { fromSafePromise, OkAsync } = await import("unthrown");
@@ -150,8 +172,9 @@ export const it = test.extend<OutboxFixtures>({
       let release;
       const pending = new Promise(resolve => { release = resolve; });
       const root = Module("ShutdownProcess")({
-        imports: [outboxRuntime({ tenants: ["acme"] })],
+        imports: [outboxRuntime()],
         provides: [
+          configuredOutboxTenants({ tenants: ["acme"] }),
           Provider(OutboxStore)({ inject: {}, acquire: () => OkAsync(store), release: () => console.log("store released") }),
           Provider(OutboxPublisher)({ inject: {}, value: { publish: () => fromSafePromise(pending) } }),
         ],
@@ -220,8 +243,9 @@ export const it = test.extend<OutboxFixtures>({
   },
   launch: async ({ boot, clock, store, publisher, releases }, use) => {
     const root = Module("StandaloneProcess")({
-      imports: [outboxRuntime({ tenants: ["acme"] })],
+      imports: [outboxRuntime()],
       provides: [
+        configuredOutboxTenants({ tenants: ["acme"] }),
         Provider(OutboxStore)({
           inject: {},
           acquire: () => OkAsync(store),
@@ -303,12 +327,32 @@ export const it = test.extend<OutboxFixtures>({
     });
   },
 
+  // oxlint-disable-next-line no-empty-pattern -- see above
+  directory: async ({}, use) => {
+    let tenants: readonly string[] = [];
+    let refusals = 0;
+    await use({
+      list: () => {
+        if (refusals === 0) return OkAsync(tenants);
+        refusals -= 1;
+        return ErrAsync(new Unlisted());
+      },
+      serve: (next) => {
+        tenants = next;
+      },
+      refuse: (times = Number.POSITIVE_INFINITY) => {
+        refusals = times;
+      },
+    });
+  },
+
   standalone: async ({ clock, store, publisher, releases }, use) => {
-    await use((body, { clock: over = clock, ...options } = {}) =>
+    await use((body, { clock: over = clock, tenants = ["acme"], ...options } = {}) =>
       Module.scoped(
         Module("Standalone")({
-          imports: [outboxRuntime({ tenants: ["acme"], ...options })],
+          imports: [outboxRuntime(options)],
           provides: [
+            configuredOutboxTenants({ tenants }),
             Provider(Env)({ inject: {}, value: {} }),
             Provider(Clock)({ inject: {}, value: over }),
             Provider(OutboxStore)({
@@ -364,11 +408,14 @@ export const it = test.extend<OutboxFixtures>({
           traced: traced !== false,
         });
       };
-    await use(({ env = {}, ...options }, body, over = store) =>
+    await use(({ env = {}, tenants, source, ...options }, body, over = store) =>
       Module.scoped(
         Module("Relaying")({
           imports: [outbox(options)],
           provides: [
+            source === undefined
+              ? configuredOutboxTenants({ tenants })
+              : Provider(OutboxTenants)({ inject: {}, value: source }),
             Provider(Env)({ inject: {}, value: env }),
             Provider(Clock)({ inject: {}, value: clock }),
             Provider(OutboxStore)({ inject: {}, value: over }),

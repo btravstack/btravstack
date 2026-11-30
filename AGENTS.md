@@ -51,7 +51,7 @@ one shape — a port, a real adapter, an in-process adapter, and one
 composition function), `keys` (an `EnvelopeKeys` port of per-owner root keys
 wrapped by an AWS KMS key of each owner, behind a `/kms` subpath, and an HKDF
 helper giving each purpose its own Node WebCrypto key), `outbox` (the transactional outbox's relay — the poll
-loop, a per-tenant claim, a lag health check and a Prisma 8 store behind a
+loop, a per-tenant claim, an `OutboxTenants` port it asks whose facts to relay — answered from configuration or, behind `/prisma`, from a tenant listing — a lag health check and a Prisma 8 store behind a
 `/prisma` subpath; `outboxRuntime()` also boots a standalone delivery process
 through the same kernel runtime contract, while `outbox()` embeds the relay; the application keeps the transaction that writes the row
 and says what publishing means), and the three
@@ -349,8 +349,9 @@ measurements behind both rules are in `.changeset/AGENTS.md`.
    do: `examples/order-application` declares a `Tenant` **port**, each
    deployment's unit module provides it from what the unit was opened for, and
    `UnitRecord.tenantId` stays unset by the HTTP, Temporal and AMQP starters.
-   The standalone outbox runtime sets it from its configured claim tenant for
-   infrastructure correlation; its tenant list is boot configuration. A tenant is a
+   The standalone outbox runtime sets it from the tenant a claim serves, for
+   infrastructure correlation; which tenants it serves is its `OutboxTenants`
+   port. A tenant is a
    capability — declared, injected, substitutable, and a missing one is a
    compile error — so it belongs on the `Context` side of this very line; the
    field is there for a hand-rolled runtime whose author has answered what
@@ -745,7 +746,10 @@ table's owner nor a superuser. `packages/prisma/AGENTS.md` carries both.
 work: `tenantListing` generates a checked migration and a tenant-ID-only
 query. Its privileged function does not grant cross-tenant access to
 application payload rows, and child work still pins its own tenant. Migration
-execution and role provisioning remain deployment operations.
+execution and role provisioning remain deployment operations. The outbox
+relay is one such caller: `@btravstack/outbox/prisma`'s `prismaOutboxTenants`
+answers its `OutboxTenants` port from a listing, structurally, with no
+dependency between the two packages.
 
 **A repository base class would smuggle a persistence shape into the
 application's ports**, which is the coupling the hexagonal examples exist to
@@ -1529,7 +1533,8 @@ A sixth rule is about production code that tests keep honest:
    `TEMPORAL_CREDENTIALS_RELOAD_MS`, the `TEMPORAL_TLS*` and `TEMPORAL_API_KEY*`
    connection security (Temporal's own names),
    `AMQP_CONNECT_TIMEOUT_MS`, `OUTBOX_POLL_MS`, `OUTBOX_MAX_LAG_MS`,
-   `OUTBOX_RETAIN_MS`, `OUTBOX_CONCURRENCY`, `KEYS_KMS_ENDPOINT`,
+   `OUTBOX_RETAIN_MS`, `OUTBOX_CONCURRENCY`, `OUTBOX_TENANTS_REFRESH_MS`,
+   `KEYS_KMS_ENDPOINT`,
    `KEYS_CACHE_TTL_MS` and `KEYS_KMS_PENDING_WINDOW_DAYS` are
    fields beside `PORT`, `HOST`, `TEMPORAL_ADDRESS`, `AMQP_URL`,
    `OUTBOX_TENANTS`, `OAUTH_ISSUER`, `OAUTH_CLIENT_ID`,

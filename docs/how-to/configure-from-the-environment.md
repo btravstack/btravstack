@@ -83,10 +83,11 @@ application owns**: nothing else ever needs to name the port, so no class line
 names it twice.
 
 A variable with **no default** is a statement too. `@btravstack/outbox`'s
-`OUTBOX_TENANTS` is required because the relay sweeps outside any unit, so
-there is no ambient record to read a tenant from, and "whatever is in the
-table" is how one deployment starts broadcasting another's facts. A required
-variable is what makes an operator say whose.
+`OUTBOX_TENANTS` is required wherever `configuredOutboxTenants()` is composed,
+because the relay sweeps outside any unit, so there is no ambient record to
+read a tenant from, and "whatever is in the table" is how one deployment
+starts broadcasting another's facts. A required variable is what makes an
+operator say whose.
 
 ## A port other packages name
 
@@ -270,7 +271,8 @@ composition root.
 | `TEMPORAL_CREDENTIALS_RELOAD_MS`                   | `60000`                    | how often the files above are read again — see [Securing the connection](/reference/temporal-worker#securing-the-connection)                                                                                                        |
 | `AMQP_URL`                                         | `amqp://127.0.0.1:5672`    | [`AmqpModule`](/reference/amqp-worker), [`amqpClient`](/reference/amqp-client)                                                                                                                                                      |
 | `AMQP_CONNECT_TIMEOUT_MS`                          | `5000`                     | `AmqpModule`, `amqpClient`                                                                                                                                                                                                          |
-| `OUTBOX_TENANTS`                                   | required                   | [`outbox()`](/reference/outbox) — the tenants this relay serves, comma-separated; pinned by `tenants`                                                                                                                               |
+| `OUTBOX_TENANTS`                                   | required                   | [`configuredOutboxTenants()`](/reference/outbox#configuredoutboxtenants-tenants) — the tenants the relay serves, comma-separated; pinned by `tenants`                                                                               |
+| `OUTBOX_TENANTS_REFRESH_MS`                        | `10000`                    | [`outbox()`](/reference/outbox) — how long before the relay asks its tenant source again, at least `1000`; pinned by `tenantsRefreshMs`                                                                                             |
 | `OUTBOX_POLL_MS`                                   | `200`                      | `outbox()` — the idle sleep between sweeps; pinned by `pollMs`                                                                                                                                                                      |
 | `OUTBOX_MAX_LAG_MS`                                | `60000`                    | `outbox()` — the oldest pending age its health check tolerates; pinned by `maxLagMs`                                                                                                                                                |
 | `OUTBOX_RETAIN_MS`                                 | `0` (kept)                 | `outbox()` — how long a published row is kept before the relay deletes it; pinned by `retainMs`                                                                                                                                     |
