@@ -49,8 +49,10 @@ adapter behind its own subpath; it IMPLEMENTS the `Logger`, `Tracer` and
 `mailer` and `storage` (the three application-service ports of issue #62, on
 one shape — a port, a real adapter, an in-process adapter, and one
 composition function), `keys` (an `EnvelopeKeys` port of per-owner root keys
-wrapped by an AWS KMS key of each owner, behind a `/kms` subpath, and an HKDF
-helper giving each purpose its own Node WebCrypto key), `outbox` (the transactional outbox's relay — the poll
+wrapped by a key of each owner in a key-management service the port does not
+name — AWS KMS behind a `/kms` subpath, the Transit engine of OpenBao or
+HashiCorp Vault behind `/transit`, one shared contract spec run by both — and
+an HKDF helper giving each purpose its own Node WebCrypto key), `outbox` (the transactional outbox's relay — the poll
 loop, a per-tenant claim, an `OutboxTenants` port it asks whose facts to relay — answered from configuration or, behind `/prisma`, from a tenant listing — a lag health check and a Prisma 8 store behind a
 `/prisma` subpath; `outboxRuntime()` also boots a standalone delivery process
 through the same kernel runtime contract, while `outbox()` embeds the relay; the application keeps the transaction that writes the row
@@ -1534,11 +1536,14 @@ A sixth rule is about production code that tests keep honest:
    connection security (Temporal's own names),
    `AMQP_CONNECT_TIMEOUT_MS`, `OUTBOX_POLL_MS`, `OUTBOX_MAX_LAG_MS`,
    `OUTBOX_RETAIN_MS`, `OUTBOX_CONCURRENCY`, `OUTBOX_TENANTS_REFRESH_MS`,
-   `KEYS_KMS_ENDPOINT`,
-   `KEYS_CACHE_TTL_MS` and `KEYS_KMS_PENDING_WINDOW_DAYS` are
+   `KEYS_KMS_ENDPOINT`, `KEYS_CACHE_TTL_MS`, `KEYS_KMS_PENDING_WINDOW_DAYS`,
+   `KEYS_TRANSIT_MOUNT`, `KEYS_TRANSIT_TIMEOUT_MS`, `KEYS_TRANSIT_LOGIN_MOUNT` and
+   `KEYS_TRANSIT_LOGIN_JWT_FILE` are
    fields beside `PORT`, `HOST`, `TEMPORAL_ADDRESS`, `AMQP_URL`,
    `OUTBOX_TENANTS`, `OAUTH_ISSUER`, `OAUTH_CLIENT_ID`,
-   `OAUTH_CLIENT_SECRET`, `KEYS_KMS_REGION` and `KEYS_KMS_ALIAS_PREFIX`, each
+   `OAUTH_CLIENT_SECRET`, `KEYS_KMS_REGION`, `KEYS_KMS_ALIAS_PREFIX`,
+   `KEYS_TRANSIT_ADDRESS`, `KEYS_TRANSIT_KEY_PREFIX`,
+   `KEYS_TRANSIT_TOKEN_FILE` and `KEYS_TRANSIT_LOGIN_ROLE`, each
    **pinned** by the matching option where it has one:
    the option is what a test or a settled decision fixes, the variable what a
    deployment sets, and `Config.pinned` decides between them per field.
@@ -1568,7 +1573,7 @@ And a seventh, about the infrastructure a suite runs against:
    never by a server of its own.** A RabbitMQ suite gets a **vhost**, a
    Temporal suite a **namespace**, a database suite a **tenant**, an OpenID
    Connect suite an **identity** — or a **client**, where the caller is a
-   service — a KMS suite a **key** under an alias of its own, each minted
+   service — a KMS or a Transit suite a **key** under a name of its own, each minted
    in setup, each free, each finer than the thing it replaces. What a suite
    must NOT do is start a copy of the server: that is what made `pnpm test`
    intermittently red at turbo's default concurrency (issue #52), and it buys

@@ -47,7 +47,7 @@ packages, so an outbound caller does not install a worker.
 | `@btravstack/cache`            | A `Cache` port, an in-memory adapter and a Redis one, and one composition that reports every call through `Observers`. A miss is `Ok(undefined)`; keys are yours.                                                                                                                   | [@btravstack/cache](/reference/cache)                                                                                                                                                            |
 | `@btravstack/mailer`           | A `Mailer` port, a recording adapter a spec asserts against and an SMTP one. `send` means accepted, not delivered; retries belong to your transport.                                                                                                                                | [@btravstack/mailer](/reference/mailer)                                                                                                                                                          |
 | `@btravstack/storage`          | A `Storage` port, an in-memory adapter and an S3-compatible one with presigned reads and uploads (upload URLs can be reused until expiry). A missing object is an ordinary answer, not a fault.                                                                                     | [@btravstack/storage](/reference/storage)                                                                                                                                                        |
-| `@btravstack/keys`             | An `EnvelopeKeys` port: a root key per owner in generations, wrapped by an AWS KMS key of that owner, unwrapped in memory and cached for a TTL, erased with one key deletion, and an HKDF helper giving each purpose its own key.                                                   | [@btravstack/keys](/reference/keys)                                                                                                                                                              |
+| `@btravstack/keys`             | An `EnvelopeKeys` port: a root key per owner in generations, wrapped by a key of that owner in AWS KMS or OpenBao/Vault Transit, unwrapped in memory and cached for a TTL, erased with one key deletion, and an HKDF helper giving each purpose its own key.                        | [@btravstack/keys](/reference/keys)                                                                                                                                                              |
 | `@btravstack/prisma`           | A Prisma client whose pool is the application scope's: `DATABASE_URL` through `Config`, the Postgres driver adapter, and a resourceful provider. The client type stays yours — it is generated from your schema.                                                                    | [@btravstack/prisma](/reference/prisma)                                                                                                                                                          |
 | `@btravstack/outbox`           | The transactional outbox's relay: publishes committed facts in outbox order through a publisher you provide, with a per-tenant claim so replicas take turns rather than race for the same rows, a lag health check, and a Prisma 8 store.                                           | [@btravstack/outbox](/reference/outbox)                                                                                                                                                          |
 | `@btravstack/observability`    | The kernel's `Logger`, `Tracer` and `Meter` ports, implemented: a logger correlated with the ambient unit, a dependency-free JSON sink, pino behind one subpath and OpenTelemetry behind another, the kernel's events as lines.                                                     | [@btravstack/observability](/reference/observability)                                                                                                                                            |
@@ -99,7 +99,7 @@ single copy.
 | `@btravstack/cache`            | `@btravstack/core`, `@btravstack/config`, `@btravstack/di`, `unthrown` — and `redis` as an **optional** peer, behind the `/redis` subpath                                                                                                      |
 | `@btravstack/mailer`           | `@btravstack/core`, `@btravstack/config`, `@btravstack/di`, `unthrown` — and `nodemailer` as an **optional** peer, behind the `/smtp` subpath                                                                                                  |
 | `@btravstack/storage`          | `@btravstack/core`, `@btravstack/config`, `@btravstack/di`, `unthrown` — and `@aws-sdk/client-s3` + `@aws-sdk/s3-request-presigner` as **optional** peers, behind the `/s3` subpath                                                            |
-| `@btravstack/keys`             | `@btravstack/core`, `@btravstack/config`, `@btravstack/di`, `unthrown` — and `@aws-sdk/client-kms` as an **optional** peer, behind the `/kms` subpath                                                                                          |
+| `@btravstack/keys`             | `@btravstack/core`, `@btravstack/config`, `@btravstack/di`, `unthrown` — and `@aws-sdk/client-kms` as an **optional** peer, behind the `/kms` subpath; `/transit` adds none                                                                    |
 | `@btravstack/prisma`           | `@btravstack/core`, `@btravstack/config`, `@btravstack/di`, `unthrown`, `@prisma/orm-postgres`                                                                                                                                                 |
 | `@btravstack/outbox`           | `@btravstack/core`, `@btravstack/config`, `@btravstack/di`, `unthrown` — and `@prisma/orm-postgres` as an **optional** peer, behind the `/prisma` subpath                                                                                      |
 | `@btravstack/contract`         | nothing required — and `zod` as an **optional** peer, behind the `/zod` subpath, so a client can take a contract without the server                                                                                                            |
@@ -200,7 +200,7 @@ pnpm add @btravstack/oauth-client @btravstack/core @btravstack/config @btravstac
 
 ```sh [Envelope keys]
 pnpm add @btravstack/keys @btravstack/core @btravstack/config @btravstack/di unthrown
-# and, only for the /kms subpath:
+# and, only for the /kms subpath (/transit needs nothing more):
 pnpm add @aws-sdk/client-kms
 ```
 
@@ -275,27 +275,30 @@ What is worth stating here rather than derived is the **subpath** shape, since
 a subpath is a decision a reader acts on: it exists so a heavy dependency can
 stay an **optional peer** that a consumer who never imports it never installs.
 
-| Subpath                                | What it holds                                   | The optional peer it keeps out           |
-| -------------------------------------- | ----------------------------------------------- | ---------------------------------------- |
-| `@btravstack/contract/zod`             | the cursor page's schema                        | `zod`                                    |
-| `@btravstack/observability/pino`       | `pinoSink`                                      | `pino`                                   |
-| `@btravstack/observability/otel`       | `otel`, `UnitSpanModule`                        | the `@opentelemetry/*` SDK               |
-| `@btravstack/cache/redis`              | the Redis adapter                               | `redis`                                  |
-| `@btravstack/mailer/smtp`              | the SMTP adapter                                | `nodemailer`                             |
-| `@btravstack/storage/s3`               | the S3 adapter                                  | the two `@aws-sdk` packages              |
-| `@btravstack/keys/kms`                 | `kmsKeys`, the AWS KMS adapter                  | `@aws-sdk/client-kms`                    |
-| `@btravstack/prisma/rls`               | row-level security, pinned to the unit's tenant | —                                        |
-| `@btravstack/outbox/prisma`            | the Prisma 8 store                              | `@prisma/orm-postgres`                   |
-| `@btravstack/orpc-server/openapi`      | `openApiDocument`                               | included as required `orpc-server` peers |
-| `@btravstack/http-server/jwt`          | `jwtAuthenticator`                              | `jose`                                   |
-| `@btravstack/http-server/session`      | `sessionCodec`, `sessionAuthenticator`          | —                                        |
-| `@btravstack/http-server/oidc`         | `oidc`, the login answerer                      | `openid-client`                          |
-| `@btravstack/temporal-worker/schedule` | `ensureSchedule`                                | `@temporal-contract/client`              |
-| `@btravstack/testing/jwt`              | `localIssuer`, the issuer a test signs with     | `jose`                                   |
+| Subpath                                | What it holds                                    | The optional peer it keeps out           |
+| -------------------------------------- | ------------------------------------------------ | ---------------------------------------- |
+| `@btravstack/contract/zod`             | the cursor page's schema                         | `zod`                                    |
+| `@btravstack/observability/pino`       | `pinoSink`                                       | `pino`                                   |
+| `@btravstack/observability/otel`       | `otel`, `UnitSpanModule`                         | the `@opentelemetry/*` SDK               |
+| `@btravstack/cache/redis`              | the Redis adapter                                | `redis`                                  |
+| `@btravstack/mailer/smtp`              | the SMTP adapter                                 | `nodemailer`                             |
+| `@btravstack/storage/s3`               | the S3 adapter                                   | the two `@aws-sdk` packages              |
+| `@btravstack/keys/kms`                 | `kmsKeys`, the AWS KMS adapter                   | `@aws-sdk/client-kms`                    |
+| `@btravstack/keys/transit`             | `transitKeys`, the OpenBao/Vault Transit adapter | —                                        |
+| `@btravstack/prisma/rls`               | row-level security, pinned to the unit's tenant  | —                                        |
+| `@btravstack/outbox/prisma`            | the Prisma 8 store                               | `@prisma/orm-postgres`                   |
+| `@btravstack/orpc-server/openapi`      | `openApiDocument`                                | included as required `orpc-server` peers |
+| `@btravstack/http-server/jwt`          | `jwtAuthenticator`                               | `jose`                                   |
+| `@btravstack/http-server/session`      | `sessionCodec`, `sessionAuthenticator`           | —                                        |
+| `@btravstack/http-server/oidc`         | `oidc`, the login answerer                       | `openid-client`                          |
+| `@btravstack/temporal-worker/schedule` | `ensureSchedule`                                 | `@temporal-contract/client`              |
+| `@btravstack/testing/jwt`              | `localIssuer`, the issuer a test signs with      | `jose`                                   |
 
-Two of those keep no peer out and are subpaths for a different reason: the
+Three of those keep no peer out and are subpaths for a different reason: the
 surface is separable and most graphs do not want it. `/session` is the cookie
-half of authentication, and `/rls` is a policy a deployment opts into.
+half of authentication, `/rls` is a policy a deployment opts into, and
+`/transit` is the adapter of one key service, which a root that composes the
+other never imports.
 
 Published packages ship dual CJS/ESM builds with `.d.ts` files, except
 `temporal-worker`, which is ESM-only because its required contract peer has
