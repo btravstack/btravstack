@@ -276,7 +276,9 @@ you want no transport and no real clock. `testRuntime(name?)` is an in-memory
 `TestRuntimePort`, so a test composition gets a runtime the way a real one
 does: import the module, export the port. `createFakeClock()` passed as
 `clock` makes the pre-drain delay and drain deadline elapse only on
-`advance(ms)`.
+`advance(ms)` — and, since `start` seeds it as the graph's `Clock` port, every
+provider that injects `Clock` too. `ids` pins the `IdGenerator` port the same
+way, for a spec that asserts the ids it minted.
 
 | Member           | What it gives you                                                                             |
 | ---------------- | --------------------------------------------------------------------------------------------- |

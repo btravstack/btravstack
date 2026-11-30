@@ -16,7 +16,9 @@ pnpm add @btravstack/core @btravstack/config @btravstack/di unthrown
 
 `@btravstack/config`, `@btravstack/di` and `unthrown` are **peer
 dependencies** — install all four. The kernel itself depends on `node:`
-builtins only. Node `>=26.1`.
+builtins only. Node `>=26.1`, for the native `Temporal` global and
+`crypto.randomUUIDv7`; TypeScript `>=6.0` with `lib` including `esnext` (or
+`esnext.temporal`), since the clock's types name `Temporal`.
 
 ## A worked example
 
@@ -189,6 +191,12 @@ adding a policy port. See the
 - **Configuration from the environment, typed.** The kernel provides
   [`@btravstack/config`](../config)'s `Env` port to every graph it boots; a
   bad value is a `ConfigInvalid` naming every fault at once, and exit `78`.
+- **Time and ids as ports.** `start` seeds `Clock` (`now()` is a
+  `Temporal.Instant`) and `IdGenerator` (a UUIDv7 per call) into the graph,
+  from its `clock` and `ids` options — defaults `systemClock` and
+  `systemIds` — so the drain, every provider and every unit fork read the
+  same clock, and a test's fake clock or fixed ids reach all of them. A module
+  that provides either port itself is refused at boot, naming the option.
 - **Teardown on every path**, with failing finalisers in
   `ExitReport.teardownErrors`, never masking the exit reason.
 - **A per-unit scope no handler manages** — the runtime calls

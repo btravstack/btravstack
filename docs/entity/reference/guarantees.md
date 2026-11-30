@@ -48,7 +48,8 @@ package's own specs and `*.test-d.ts` files.
 | `unthrown`                  | peer `^5.0.0`       | 5.11.0                                                                                                                                              |
 | `@unthrown/standard-schema` | peer `^5.0.0`       | 5.11.0                                                                                                                                              |
 
-TypeScript older than 6.0 is unsupported: it declares no `Temporal` types. The package ships both ESM and CJS
+TypeScript older than 6.0 is unsupported: it declares no `Temporal` types, and
+6.0 or later declares them only with `lib` including `esnext` (or `esnext.temporal`). The package ships both ESM and CJS
 builds. The three peers are peers so your copies are the ones in use; see
 [Peer dependencies](/entity/explanation/peer-dependencies). Adopting the package means
 adopting their conventions too: zod schemas for fields, `unthrown` `Result`s

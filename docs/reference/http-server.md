@@ -278,7 +278,10 @@ that is asymmetric-only, because a JWKS publishes **public** keys and accepting
 required to be PRESENT — jose validates `exp` only when it is, so without that a
 signed token omitting it authenticates and never expires. `nbf` is honoured when
 present and not required, since real issuers often omit it. Clock tolerance
-defaults to zero. Every failure is the same refusal, so the endpoint is not an
+defaults to zero. These `exp` and `nbf` checks — jose's `jwtVerify` here, and
+openid-client's ID-token checks in the OIDC login — read wall time, not the
+`Clock` port, so a fake clock passed to `start` does not age a bearer token.
+Every failure is the same refusal, so the endpoint is not an
 oracle for which check the attacker got wrong.
 
 **`sessionAuthenticator`**, from `@btravstack/http-server/session`, is the

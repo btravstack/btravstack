@@ -172,10 +172,10 @@ checked at its own call, and asserts past it internally.
 
 Any module exporting `OrderRepository` fits, and whatever it may fail with or
 still need flows through `E`/`N` into the result — invisibly to the seam,
-inescapably at the entry point. It is also what lets `start` accept
-`Module<X, E, Scope | Env>`: a module needing nothing, one needing `Scope`, and
-one needing `Env` are all assignable to it, and one needing anything else is
-not.
+inescapably at the entry point. It is also what lets `start` accept a module
+whose needs are among the ports the kernel supplies (`Scope`, `Env`, and the
+`Clock` and `IdGenerator` it seeds): a module needing nothing, or only those,
+passes, and one needing anything else is refused.
 
 ## `AnyModule`, `AnyProvider` and `Exportable`
 

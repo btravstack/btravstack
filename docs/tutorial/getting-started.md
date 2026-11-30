@@ -74,7 +74,7 @@ Continue below to assemble and understand the same framework concepts by hand.
 
 ## Step 1 — Create the project
 
-You need Node `>=26.1`. Make an empty directory; by the end of the lesson it will
+You need Node `>=26.1` and TypeScript `>=6.0`. Make an empty directory; by the end of the lesson it will
 hold this:
 
 ```text
@@ -116,6 +116,7 @@ top-level `await`.
 {
   "compilerOptions": {
     "target": "es2023",
+    "lib": ["esnext"],
     "module": "nodenext",
     "moduleResolution": "nodenext",
     "strict": true,
@@ -127,6 +128,8 @@ top-level `await`.
 }
 ```
 
+`lib: ["esnext"]` declares `Temporal`, which the framework's clock speaks;
+without it `skipLibCheck` hides the gap rather than reporting it.
 `moduleResolution: "nodenext"` is why every relative import below carries a
 `.js` suffix. `noEmit` makes `tsc` a check and nothing else — `tsx` runs the
 code — so `typecheck` is the command that tells you whether the wiring holds.

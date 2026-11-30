@@ -25,8 +25,9 @@ class Env extends Port("Env")<Environment> {}
 
 `Env` is the process environment **as a port**. `@btravstack/core`'s `start`
 provides it to every graph it boots — `process.env` by default,
-`StartOptions.env` for a test — the same way it discharges `Scope`, which is
-why `start` accepts `Module<X, E, Scope | Env>`. Outside the kernel (a bare
+`StartOptions.env` for a test — the same way it discharges `Scope` and seeds
+`Clock` and `IdGenerator`, which is why `start` accepts a module needing any of
+those four. Outside the kernel (a bare
 `Module.scoped`), provide it yourself: `Provider(Env)({ inject: {}, value: process.env })`.
 A module that provides `Env` itself is booted without the kernel's copy, and
 its own wins.

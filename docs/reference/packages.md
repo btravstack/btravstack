@@ -230,6 +230,11 @@ Every published package requires Node `>=26.1`, as does the repository's own
 development toolchain: the native `Temporal` global and `crypto.randomUUIDv7`
 are both there from 26.1. Each floor is checked against that package's required peers.
 
+A consumer compiles with TypeScript `>=6.0`, the first release declaring
+`Temporal`'s types, and with `lib` including `esnext` (or `esnext.temporal`) in its `tsconfig.json`. An older `lib`
+leaves `Temporal` undeclared, and under `skipLibCheck` the kernel's
+`ClockService.now` then degrades silently instead of failing the build.
+
 ## Support and upgrades
 
 This is the whole maintenance commitment, stated before you adopt:

@@ -401,9 +401,13 @@ type FakeClock = ClockService & {
 };
 ```
 
-A `Clock` whose time moves only on `advance(ms)`. Pass it as
+A clock whose time moves only on `advance(ms)`. Pass it as
 `StartOptions.clock` to drive the pre-drain delay and the drain deadline
-explicitly instead of waiting out the real `5_000`/`20_000` ms.
+explicitly instead of waiting out the real `5_000`/`20_000` ms. `start` seeds
+it into the graph as the `Clock` port, so every provider and unit fork that
+injects `Clock` reads the same fake time. A graph built without `start`
+(`Module.scoped` in a spec) provides it itself:
+`Provider(Clock)({ inject: {}, value: clock })`.
 
 | Member               | Semantics                                                                                                                                                                                                                                                                                                                       |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

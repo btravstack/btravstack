@@ -28,7 +28,8 @@ The first two lines are boilerplate. The third line's **tail** is the whole
 message.
 
 That is the TypeScript 7 compiler's output. **TypeScript 6.0 — the JavaScript
-compiler line, and btravstack's consumer floor — lists every overload instead**, in
+compiler line, and btravstack's consumer floor (with `lib` including
+`esnext`) — lists every overload instead**, in
 declaration order, so a call that also has another authoring form prints
 that form's refusal _first_: `Overload 1 of 2 … is missing the following
 properties …: inject, sync`. That arm is not your mistake, and following it

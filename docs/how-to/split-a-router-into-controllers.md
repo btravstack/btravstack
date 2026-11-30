@@ -259,7 +259,7 @@ the router provider, so a scheme with no authenticator behind it leaves
 `HttpAuthenticator:<scheme>` in the root's
 `Needs` and `start` refuses the module — not a gate of this package's, and not
 di's arity gate either, but the plain assignability of the `Needs` channel
-against `Env | Scope`, which names the port. Nothing else about what a slice
+against the ports the kernel supplies, which names the port. Nothing else about what a slice
 needs is spelled at the root.
 
 This form is **exact**, over the contract's **procedures** rather than its

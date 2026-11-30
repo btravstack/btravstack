@@ -1204,7 +1204,11 @@ in its place.
   polyfill for it; the kernel's default ids come from `crypto.randomUUIDv7`,
   which Node 26.0.0 lacks and 26.1 adds. For the same reason a consumer compiles with TypeScript
   `>=6.0`, the first line declaring `Temporal`'s types, which is why
-  `typescript-consumer` is a 6.0 release. A package's floor is a compatibility
+  `typescript-consumer` is a 6.0 release — and with `lib` including `esnext`
+  (or `esnext.temporal`): on an older `lib` the `Temporal` types are absent,
+  and under `skipLibCheck` `ClockService.now` degrades silently rather than
+  failing the build. `start` seeds the clock and the id generator as ports
+  (`packages/core/AGENTS.md`). A package's floor is a compatibility
   promise to consumers;
   the consumer check tests each package on its own floor. Raising a published
   floor is a breaking change. `engineStrict: true` makes the root floor the

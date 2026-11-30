@@ -103,8 +103,12 @@ answers the very instances the running graph holds once it is built — after
   `overridden(module, [providers], { unit: { user: [providers] } })` reaches
   inside a unit module the root binds, by kind, with the same drift gate at
   boot.
-- **`createFakeClock(start?)`** — a `Clock` for `StartOptions.clock` whose
-  time moves only on `advance(ms)`.
+- **`createFakeClock(start?)`** — a `ClockService` for `StartOptions.clock` whose
+  time moves only on `advance(ms)`. `start` seeds it as the graph's `Clock`
+  port, so the drain and every provider and unit fork that injects `Clock` —
+  a cache TTL, a cached access token's lifetime, a session cookie's expiry —
+  move with it; a bearer JWT's `exp` and `nbf` checks read wall time.
+  Fixed ids are `StartOptions.ids`, a plain `() => string`.
 
 The teardown rule: a `Defect` on `exited` fails the test, a modeled `Err` does
 not.
