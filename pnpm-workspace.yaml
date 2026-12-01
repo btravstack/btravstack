@@ -122,7 +122,7 @@ catalog:
   "@stryker-mutator/core": 10.1.1
   "@stryker-mutator/vitest-runner": 10.1.1
   "@types/nodemailer": 8.0.2
-  "@types/node": 26.6.6
+  "@types/node": 26.6.11
   "@unthrown/oxlint": 5.12.2
   "@unthrown/orpc": 0.4.2
   "@unthrown/pothos": 0.1.2
