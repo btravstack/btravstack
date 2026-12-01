@@ -123,11 +123,11 @@ and fetches by that hash. Two consequences are deliberate.
 
 **A reused container is not registered with Ryuk, so it outlives the run.**
 That is the trade — a warm container costs nothing to attach to, and a cold one
-costs the image pull the issue was about. To remove them:
+costs the image pull the issue was about. To remove them, and the networks they
+share, from the repository root:
 
 ```sh
-docker rm -f $(docker ps -aq --filter label=com.btravstack.test-infra)
-docker network rm btravstack-ory btravstack-temporal-tls
+pnpm dev:down
 ```
 
 **testcontainers' own reuse lock is in-process**, which does nothing about the
@@ -217,7 +217,7 @@ so the dev loop needs an issuer of its own — the specs use
   new key pair therefore gets a new container rather than one still serving the
   old public half. The copied file could not express that on its own — content
   is copied after create and is not hashed — and the container the old key left
-  behind goes with the `docker rm -f` above.
+  behind goes with the `pnpm dev:down` above.
 - **`signDevToken`**, behind `pnpm dev:token`.
 
 ```sh
@@ -298,8 +298,7 @@ and not the reason. Two causes look the same: a host process on the port, which
 container, which is what an edit to `ory-consent.mjs`, `kratos.yml` or
 `identity.schema.json` leaves behind — the edit mints a new reuse hash while
 the old container still holds the port. `docker ps` shows that one; the fix is
-`docker rm -f $(docker ps -aq --filter label=com.btravstack.test-infra)` and
-a fresh run. A bind that failed this way also leaves the NEW container created
+`pnpm dev:down` and a fresh run. A bind that failed this way also leaves the NEW container created
 but unpublished, and the next run attaches to it and fails with
 `No host port found for host IP` — the same command clears that too.
 

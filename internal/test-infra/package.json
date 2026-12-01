@@ -22,6 +22,7 @@
     "./keycloak": "./src/keycloak.ts"
   },
   "scripts": {
+    "dev:down": "tsx src/dev-down.ts",
     "dev:env": "tsx src/dev-env.ts",
     "dev:login": "tsx src/dev-login.ts",
     "dev:token": "tsx src/dev-token.ts",

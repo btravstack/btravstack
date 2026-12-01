@@ -330,8 +330,7 @@ and shared**, rather than starting one of its own
 is the boundary each system already has, minted in setup and never cleaned up:
 a **vhost** per test, a **namespace** per spec file, a **tenant** per test, a
 Redis **key prefix** per test, a **recipient** per test, and an object-store
-**key prefix** per test. Remove the containers with
-`docker rm -f $(docker ps -aq --filter label=com.btravstack.test-infra)`.
+**key prefix** per test. Remove the containers with `pnpm dev:down`.
 
 Commits follow Conventional Commits; user-facing changes carry a changeset.
 [`AGENTS.md`](./AGENTS.md) is the authoritative spec — the theses, the public
