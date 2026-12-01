@@ -297,23 +297,23 @@ catalogs:
       specifier: 8.0.1
       version: 8.0.1
     '@temporalio/activity':
-      specifier: 1.26.0
-      version: 1.26.0
+      specifier: 1.27.0
+      version: 1.27.0
     '@temporalio/client':
-      specifier: 1.26.0
-      version: 1.26.0
+      specifier: 1.27.0
+      version: 1.27.0
     '@temporalio/common':
-      specifier: 1.26.0
-      version: 1.26.0
+      specifier: 1.27.0
+      version: 1.27.0
     '@temporalio/testing':
-      specifier: 1.26.0
-      version: 1.26.0
+      specifier: 1.27.0
+      version: 1.27.0
     '@temporalio/worker':
-      specifier: 1.26.0
-      version: 1.26.0
+      specifier: 1.27.0
+      version: 1.27.0
     '@temporalio/workflow':
-      specifier: 1.26.0
-      version: 1.26.0
+      specifier: 1.27.0
+      version: 1.27.0
     '@types/node':
       specifier: 26.6.6
       version: 26.6.6
@@ -1391,22 +1391,22 @@ importers:
         version: 0.301.2(@opentelemetry/api@1.10.0)(supports-color@8.1.1)
       '@temporal-contract/client':
         specifier: 'catalog:'
-        version: 8.0.1(@temporal-contract/contract@8.0.1(unthrown@5.12.2))(@temporalio/client@1.26.0(long@5.3.2)(protobufjs@8.8.0))(@temporalio/common@1.26.0(long@5.3.2)(protobufjs@8.8.0))(unthrown@5.12.2)
+        version: 8.0.1(@temporal-contract/contract@8.0.1(unthrown@5.12.2))(@temporalio/client@1.27.0(long@5.3.2)(protobufjs@8.8.0))(@temporalio/common@1.27.0(long@5.3.2)(protobufjs@8.8.0))(unthrown@5.12.2)
       '@temporal-contract/worker':
         specifier: 'catalog:'
-        version: 8.0.1(@temporal-contract/contract@8.0.1(unthrown@5.12.2))(@temporalio/common@1.26.0(long@5.3.2)(protobufjs@8.8.0))(@temporalio/worker@1.26.0(esbuild@0.28.2)(lightningcss@1.33.0)(long@5.3.2)(postcss@8.5.33)(protobufjs@8.8.0)(sharp@0.35.5(@types/node@26.6.6)))(@temporalio/workflow@1.26.0(long@5.3.2)(protobufjs@8.8.0))(unthrown@5.12.2)
+        version: 8.0.1(@temporal-contract/contract@8.0.1(unthrown@5.12.2))(@temporalio/common@1.27.0(long@5.3.2)(protobufjs@8.8.0))(@temporalio/worker@1.27.0(esbuild@0.28.2)(lightningcss@1.33.0)(long@5.3.2)(postcss@8.5.33)(protobufjs@8.8.0)(sharp@0.35.5(@types/node@26.6.6)))(@temporalio/workflow@1.27.0(long@5.3.2)(protobufjs@8.8.0))(unthrown@5.12.2)
       '@temporalio/activity':
         specifier: 'catalog:'
-        version: 1.26.0(long@5.3.2)(protobufjs@8.8.0)
+        version: 1.27.0(long@5.3.2)(protobufjs@8.8.0)
       '@temporalio/client':
         specifier: 'catalog:'
-        version: 1.26.0(long@5.3.2)(protobufjs@8.8.0)
+        version: 1.27.0(long@5.3.2)(protobufjs@8.8.0)
       '@temporalio/worker':
         specifier: 'catalog:'
-        version: 1.26.0(esbuild@0.28.2)(lightningcss@1.33.0)(long@5.3.2)(postcss@8.5.33)(protobufjs@8.8.0)(sharp@0.35.5(@types/node@26.6.6))
+        version: 1.27.0(esbuild@0.28.2)(lightningcss@1.33.0)(long@5.3.2)(postcss@8.5.33)(protobufjs@8.8.0)(sharp@0.35.5(@types/node@26.6.6))
       '@temporalio/workflow':
         specifier: 'catalog:'
-        version: 1.26.0(long@5.3.2)(protobufjs@8.8.0)
+        version: 1.27.0(long@5.3.2)(protobufjs@8.8.0)
       tsx:
         specifier: 'catalog:'
         version: 4.23.15
@@ -1434,10 +1434,10 @@ importers:
         version: 8.0.1(unthrown@5.12.2)
       '@temporal-contract/testing':
         specifier: 'catalog:'
-        version: 8.0.1(b6a2f09947bc1071b47007cd104a4448)
+        version: 8.0.1(f98633a46d456036416df38558ceee61)
       '@temporalio/testing':
         specifier: 'catalog:'
-        version: 1.26.0(esbuild@0.28.2)(lightningcss@1.33.0)(long@5.3.2)(postcss@8.5.33)(protobufjs@8.8.0)(sharp@0.35.5(@types/node@26.6.6))
+        version: 1.27.0(esbuild@0.28.2)(lightningcss@1.33.0)(long@5.3.2)(postcss@8.5.33)(protobufjs@8.8.0)(sharp@0.35.5(@types/node@26.6.6))
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.6
@@ -2729,16 +2729,16 @@ importers:
         version: 0.4.0
       '@temporal-contract/client':
         specifier: 'catalog:'
-        version: 8.0.1(@temporal-contract/contract@8.0.1(unthrown@5.12.2))(@temporalio/client@1.26.0(long@5.3.2)(protobufjs@8.8.0))(@temporalio/common@1.26.0(long@5.3.2)(protobufjs@8.8.0))(unthrown@5.12.2)
+        version: 8.0.1(@temporal-contract/contract@8.0.1(unthrown@5.12.2))(@temporalio/client@1.27.0(long@5.3.2)(protobufjs@8.8.0))(@temporalio/common@1.27.0(long@5.3.2)(protobufjs@8.8.0))(unthrown@5.12.2)
       '@temporal-contract/contract':
         specifier: 'catalog:'
         version: 8.0.1(unthrown@5.12.2)
       '@temporalio/client':
         specifier: 'catalog:'
-        version: 1.26.0(long@5.3.2)(protobufjs@8.8.0)
+        version: 1.27.0(long@5.3.2)(protobufjs@8.8.0)
       '@temporalio/common':
         specifier: 'catalog:'
-        version: 1.26.0(long@5.3.2)(protobufjs@8.8.0)
+        version: 1.27.0(long@5.3.2)(protobufjs@8.8.0)
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.6
@@ -2771,10 +2771,10 @@ importers:
         version: 0.4.0
       '@temporalio/client':
         specifier: 'catalog:'
-        version: 1.26.0(long@5.3.2)(protobufjs@8.8.0)
+        version: 1.27.0(long@5.3.2)(protobufjs@8.8.0)
       '@temporalio/common':
         specifier: 'catalog:'
-        version: 1.26.0(long@5.3.2)(protobufjs@8.8.0)
+        version: 1.27.0(long@5.3.2)(protobufjs@8.8.0)
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.6
@@ -2825,28 +2825,28 @@ importers:
         version: 0.4.0
       '@temporal-contract/client':
         specifier: 'catalog:'
-        version: 8.0.1(@temporal-contract/contract@8.0.1(unthrown@5.12.2))(@temporalio/client@1.26.0(long@5.3.2)(protobufjs@8.8.0))(@temporalio/common@1.26.0(long@5.3.2)(protobufjs@8.8.0))(unthrown@5.12.2)
+        version: 8.0.1(@temporal-contract/contract@8.0.1(unthrown@5.12.2))(@temporalio/client@1.27.0(long@5.3.2)(protobufjs@8.8.0))(@temporalio/common@1.27.0(long@5.3.2)(protobufjs@8.8.0))(unthrown@5.12.2)
       '@temporal-contract/contract':
         specifier: 'catalog:'
         version: 8.0.1(unthrown@5.12.2)
       '@temporal-contract/worker':
         specifier: 'catalog:'
-        version: 8.0.1(@temporal-contract/contract@8.0.1(unthrown@5.12.2))(@temporalio/common@1.26.0(long@5.3.2)(protobufjs@8.8.0))(@temporalio/worker@1.26.0(esbuild@0.28.2)(lightningcss@1.33.0)(long@5.3.2)(postcss@8.5.33)(protobufjs@8.8.0)(sharp@0.35.5(@types/node@26.6.6)))(@temporalio/workflow@1.26.0(long@5.3.2)(protobufjs@8.8.0))(unthrown@5.12.2)
+        version: 8.0.1(@temporal-contract/contract@8.0.1(unthrown@5.12.2))(@temporalio/common@1.27.0(long@5.3.2)(protobufjs@8.8.0))(@temporalio/worker@1.27.0(esbuild@0.28.2)(lightningcss@1.33.0)(long@5.3.2)(postcss@8.5.33)(protobufjs@8.8.0)(sharp@0.35.5(@types/node@26.6.6)))(@temporalio/workflow@1.27.0(long@5.3.2)(protobufjs@8.8.0))(unthrown@5.12.2)
       '@temporalio/activity':
         specifier: 'catalog:'
-        version: 1.26.0(long@5.3.2)(protobufjs@8.8.0)
+        version: 1.27.0(long@5.3.2)(protobufjs@8.8.0)
       '@temporalio/client':
         specifier: 'catalog:'
-        version: 1.26.0(long@5.3.2)(protobufjs@8.8.0)
+        version: 1.27.0(long@5.3.2)(protobufjs@8.8.0)
       '@temporalio/common':
         specifier: 'catalog:'
-        version: 1.26.0(long@5.3.2)(protobufjs@8.8.0)
+        version: 1.27.0(long@5.3.2)(protobufjs@8.8.0)
       '@temporalio/worker':
         specifier: 'catalog:'
-        version: 1.26.0(esbuild@0.28.2)(lightningcss@1.33.0)(long@5.3.2)(postcss@8.5.33)(protobufjs@8.8.0)(sharp@0.35.5(@types/node@26.6.6))
+        version: 1.27.0(esbuild@0.28.2)(lightningcss@1.33.0)(long@5.3.2)(postcss@8.5.33)(protobufjs@8.8.0)(sharp@0.35.5(@types/node@26.6.6))
       '@temporalio/workflow':
         specifier: 'catalog:'
-        version: 1.26.0(long@5.3.2)(protobufjs@8.8.0)
+        version: 1.27.0(long@5.3.2)(protobufjs@8.8.0)
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.6
@@ -6704,61 +6704,61 @@ packages:
       '@temporalio/workflow': ^1.24.0
       unthrown: ^5.11.0
 
-  '@temporalio/activity@1.26.0':
-    resolution: {integrity: sha512-j0/yL0PDasvbOuIH571c1rr1n+xsm0BnGX0dl/G+lpWRurxyojCCJmZG9FF472x8xUON6WWequ2qOGquw0gb8A==}
+  '@temporalio/activity@1.27.0':
+    resolution: {integrity: sha512-XlyrBWAGu+Xa3dNCGsjYU9eH3GT0rW1V2NMURkZVLdOwjzeFD9QeqBzNYTJ0/kkDlRfmdWjuRQyRr2gfHpvxig==}
     engines: {node: '>= 20.3.0'}
     peerDependencies:
       long: ^5.3.2
       protobufjs: ^8.7.1
 
-  '@temporalio/client@1.26.0':
-    resolution: {integrity: sha512-01hNfP6m6bjlut/huL6oCJ8czAMXm3jWKriLnEoLmnh5RzU6AEuqzbw77dmNDF3lQiZaFeY++lCKjSig4IVd9A==}
+  '@temporalio/client@1.27.0':
+    resolution: {integrity: sha512-g8N1HuljyaJb1mHAJRX8XOcVX1d8AxjpnZ4GqUrlu7Ltwb/OXDU4HuynuC/UaIWUGPaXjxnoBHKy3JyTIpPT7Q==}
     engines: {node: '>= 20.3.0'}
     peerDependencies:
       long: ^5.3.2
       protobufjs: ^8.7.1
 
-  '@temporalio/common@1.26.0':
-    resolution: {integrity: sha512-mHpfPAm6IThHUreLmH9iE7G0ekURbj6jDqJZuG8kfg2unMVx33fQ1cx05TkRuzG8U6IPjIMheyVDnVrBid/TBg==}
+  '@temporalio/common@1.27.0':
+    resolution: {integrity: sha512-XzqCXT+P4ioFfVxK0VcDB8CfWiTw286kP23jlYXZWJC3LCKQKVezyp0aWT4ePcxhuKwidTXzalE6Ygc3RttWQA==}
     engines: {node: '>= 20.3.0'}
     peerDependencies:
       long: ^5.3.2
       protobufjs: ^8.7.1
 
-  '@temporalio/core-bridge@1.26.0':
-    resolution: {integrity: sha512-O2vtTOtFkHyl4YQwmUZni63HGlTUxOVoiZNRTZezaygMXG3LJw0dMap4+qCMponkBOiV8Z6qkrGNnShslqYC5g==}
+  '@temporalio/core-bridge@1.27.0':
+    resolution: {integrity: sha512-a75lnAu12DCpb5CMpMyrfnH/f5FOM2VR/XbbKoqwA9WrSbiVpwqmaO8IVubQeC+aIpsLwP/y/z2Wwq+DZTwZqw==}
     engines: {node: '>= 20.3.0'}
     peerDependencies:
       long: ^5.3.2
       protobufjs: ^8.7.1
 
-  '@temporalio/nexus@1.26.0':
-    resolution: {integrity: sha512-Tj44f+H+hNQl3lgrLAduv17Nv3bcPXj4i1hN6wv3C+ZPjFbklD5sroN6gMHK6bzlEqGSR9s5UInjbfE4if8J9w==}
+  '@temporalio/nexus@1.27.0':
+    resolution: {integrity: sha512-hRUgcqkv8odAlgBngIagCxiBDn7b26WrwnYNBMG6tBTBNDSCnWlg0OKx3b2hj4iX+sz78EmtG7uoah4WCel4gQ==}
     engines: {node: '>= 20.3.0'}
     peerDependencies:
       long: ^5.3.2
       protobufjs: ^8.7.1
 
-  '@temporalio/proto@1.26.0':
-    resolution: {integrity: sha512-hrYoXs/b3W7u+PvuK6qB2Cvb/TZv1AxKJn9Rj4YCeQsemWknZ3a4+2FICRuGxwB6bR0qsoVFf5uKQOPtouyDCw==}
+  '@temporalio/proto@1.27.0':
+    resolution: {integrity: sha512-bkXsct+Nxjb0aqvl18OZh4e4IXRvwWjsvTsLY8xSVTCu3+9JMXI4HobWEKLcn2ukfgyb3fp5JTKdqGxbgFa9vg==}
     engines: {node: '>= 20.3.0'}
 
-  '@temporalio/testing@1.26.0':
-    resolution: {integrity: sha512-eClmpgDEl2xBj7wb2SdLsenAxlA8K42qhINDOnjctBA3NJbq2e85FkMRAe3f+vlzoao9HzT0A4hwcGapMYzeoA==}
-    engines: {node: '>= 20.3.0'}
-    peerDependencies:
-      long: ^5.3.2
-      protobufjs: ^8.7.1
-
-  '@temporalio/worker@1.26.0':
-    resolution: {integrity: sha512-X6xdDzBtPNBfP7wdl2PWaWov4wmMtzBLb6PAQYQmOmupPVBZSTajLUi9wP+Fz0s1sqFvUQamY02QaQ3TJysrRA==}
+  '@temporalio/testing@1.27.0':
+    resolution: {integrity: sha512-X07jvSx04QGi9iWlPrlaQqR1w/7EmheQsfUm//ySEMWgjDMOmReWXgry/ESGA5b57RBdsdNVxzY2nq8YQXEQsw==}
     engines: {node: '>= 20.3.0'}
     peerDependencies:
       long: ^5.3.2
       protobufjs: ^8.7.1
 
-  '@temporalio/workflow@1.26.0':
-    resolution: {integrity: sha512-wa5SYoxn4qNVOtNaP6D7QPzyifg8KX6rzTkmE9oIqAqF5uxPgCgv1BbIIRq8Iu7Z0AH/mkkUCGwhwirdcmQwhA==}
+  '@temporalio/worker@1.27.0':
+    resolution: {integrity: sha512-gF5/3K2D0SLCpiNlic/ihS9KZmq9iDPP8uDBH4ByNy39Xdetmqzda2Sg7EzFujPUAsE0Z0b8YeLaylrQQFDbtA==}
+    engines: {node: '>= 20.3.0'}
+    peerDependencies:
+      long: ^5.3.2
+      protobufjs: ^8.7.1
+
+  '@temporalio/workflow@1.27.0':
+    resolution: {integrity: sha512-y3epp0LHmhqv15JbsXQhYpX3PRxKwoQkyUuTiku4lTZNhzt+mCUhpSOS3v6f/0UQc/hRTP5y/ECgaX2i6Bcjzg==}
     engines: {node: '>= 20.3.0'}
     peerDependencies:
       long: ^5.3.2
@@ -14421,12 +14421,12 @@ snapshots:
 
   '@tanstack/query-core@5.108.2': {}
 
-  '@temporal-contract/client@8.0.1(@temporal-contract/contract@8.0.1(unthrown@5.12.2))(@temporalio/client@1.26.0(long@5.3.2)(protobufjs@8.8.0))(@temporalio/common@1.26.0(long@5.3.2)(protobufjs@8.8.0))(unthrown@5.12.2)':
+  '@temporal-contract/client@8.0.1(@temporal-contract/contract@8.0.1(unthrown@5.12.2))(@temporalio/client@1.27.0(long@5.3.2)(protobufjs@8.8.0))(@temporalio/common@1.27.0(long@5.3.2)(protobufjs@8.8.0))(unthrown@5.12.2)':
     dependencies:
       '@standard-schema/spec': 1.1.0
       '@temporal-contract/contract': 8.0.1(unthrown@5.12.2)
-      '@temporalio/client': 1.26.0(long@5.3.2)(protobufjs@8.8.0)
-      '@temporalio/common': 1.26.0(long@5.3.2)(protobufjs@8.8.0)
+      '@temporalio/client': 1.27.0(long@5.3.2)(protobufjs@8.8.0)
+      '@temporalio/common': 1.27.0(long@5.3.2)(protobufjs@8.8.0)
       unthrown: 5.12.2
 
   '@temporal-contract/contract@8.0.1(unthrown@5.12.2)':
@@ -14435,84 +14435,84 @@ snapshots:
     optionalDependencies:
       unthrown: 5.12.2
 
-  '@temporal-contract/testing@8.0.1(b6a2f09947bc1071b47007cd104a4448)':
+  '@temporal-contract/testing@8.0.1(f98633a46d456036416df38558ceee61)':
     dependencies:
-      '@temporal-contract/client': 8.0.1(@temporal-contract/contract@8.0.1(unthrown@5.12.2))(@temporalio/client@1.26.0(long@5.3.2)(protobufjs@8.8.0))(@temporalio/common@1.26.0(long@5.3.2)(protobufjs@8.8.0))(unthrown@5.12.2)
+      '@temporal-contract/client': 8.0.1(@temporal-contract/contract@8.0.1(unthrown@5.12.2))(@temporalio/client@1.27.0(long@5.3.2)(protobufjs@8.8.0))(@temporalio/common@1.27.0(long@5.3.2)(protobufjs@8.8.0))(unthrown@5.12.2)
       '@temporal-contract/contract': 8.0.1(unthrown@5.12.2)
-      '@temporal-contract/worker': 8.0.1(@temporal-contract/contract@8.0.1(unthrown@5.12.2))(@temporalio/common@1.26.0(long@5.3.2)(protobufjs@8.8.0))(@temporalio/worker@1.26.0(esbuild@0.28.2)(lightningcss@1.33.0)(long@5.3.2)(postcss@8.5.33)(protobufjs@8.8.0)(sharp@0.35.5(@types/node@26.6.6)))(@temporalio/workflow@1.26.0(long@5.3.2)(protobufjs@8.8.0))(unthrown@5.12.2)
-      '@temporalio/client': 1.26.0(long@5.3.2)(protobufjs@8.8.0)
-      '@temporalio/worker': 1.26.0(esbuild@0.28.2)(lightningcss@1.33.0)(long@5.3.2)(postcss@8.5.33)(protobufjs@8.8.0)(sharp@0.35.5(@types/node@26.6.6))
+      '@temporal-contract/worker': 8.0.1(@temporal-contract/contract@8.0.1(unthrown@5.12.2))(@temporalio/common@1.27.0(long@5.3.2)(protobufjs@8.8.0))(@temporalio/worker@1.27.0(esbuild@0.28.2)(lightningcss@1.33.0)(long@5.3.2)(postcss@8.5.33)(protobufjs@8.8.0)(sharp@0.35.5(@types/node@26.6.6)))(@temporalio/workflow@1.27.0(long@5.3.2)(protobufjs@8.8.0))(unthrown@5.12.2)
+      '@temporalio/client': 1.27.0(long@5.3.2)(protobufjs@8.8.0)
+      '@temporalio/worker': 1.27.0(esbuild@0.28.2)(lightningcss@1.33.0)(long@5.3.2)(postcss@8.5.33)(protobufjs@8.8.0)(sharp@0.35.5(@types/node@26.6.6))
       unthrown: 5.12.2
     optionalDependencies:
-      '@temporalio/testing': 1.26.0(esbuild@0.28.2)(lightningcss@1.33.0)(long@5.3.2)(postcss@8.5.33)(protobufjs@8.8.0)(sharp@0.35.5(@types/node@26.6.6))
+      '@temporalio/testing': 1.27.0(esbuild@0.28.2)(lightningcss@1.33.0)(long@5.3.2)(postcss@8.5.33)(protobufjs@8.8.0)(sharp@0.35.5(@types/node@26.6.6))
       testcontainers: 12.2.2(supports-color@8.1.1)
       vitest: 5.1.1(@opentelemetry/api@1.10.0)(@types/node@26.6.6)(@vitest/coverage-v8@5.1.1)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))
 
-  '@temporal-contract/worker@8.0.1(@temporal-contract/contract@8.0.1(unthrown@5.12.2))(@temporalio/common@1.26.0(long@5.3.2)(protobufjs@8.8.0))(@temporalio/worker@1.26.0(esbuild@0.28.2)(lightningcss@1.33.0)(long@5.3.2)(postcss@8.5.33)(protobufjs@8.8.0)(sharp@0.35.5(@types/node@26.6.6)))(@temporalio/workflow@1.26.0(long@5.3.2)(protobufjs@8.8.0))(unthrown@5.12.2)':
+  '@temporal-contract/worker@8.0.1(@temporal-contract/contract@8.0.1(unthrown@5.12.2))(@temporalio/common@1.27.0(long@5.3.2)(protobufjs@8.8.0))(@temporalio/worker@1.27.0(esbuild@0.28.2)(lightningcss@1.33.0)(long@5.3.2)(postcss@8.5.33)(protobufjs@8.8.0)(sharp@0.35.5(@types/node@26.6.6)))(@temporalio/workflow@1.27.0(long@5.3.2)(protobufjs@8.8.0))(unthrown@5.12.2)':
     dependencies:
       '@standard-schema/spec': 1.1.0
       '@temporal-contract/contract': 8.0.1(unthrown@5.12.2)
-      '@temporalio/common': 1.26.0(long@5.3.2)(protobufjs@8.8.0)
-      '@temporalio/worker': 1.26.0(esbuild@0.28.2)(lightningcss@1.33.0)(long@5.3.2)(postcss@8.5.33)(protobufjs@8.8.0)(sharp@0.35.5(@types/node@26.6.6))
-      '@temporalio/workflow': 1.26.0(long@5.3.2)(protobufjs@8.8.0)
+      '@temporalio/common': 1.27.0(long@5.3.2)(protobufjs@8.8.0)
+      '@temporalio/worker': 1.27.0(esbuild@0.28.2)(lightningcss@1.33.0)(long@5.3.2)(postcss@8.5.33)(protobufjs@8.8.0)(sharp@0.35.5(@types/node@26.6.6))
+      '@temporalio/workflow': 1.27.0(long@5.3.2)(protobufjs@8.8.0)
       '@unthrown/saga': 5.11.0(unthrown@5.12.2)
       unthrown: 5.12.2
 
-  '@temporalio/activity@1.26.0(long@5.3.2)(protobufjs@8.8.0)':
+  '@temporalio/activity@1.27.0(long@5.3.2)(protobufjs@8.8.0)':
     dependencies:
-      '@temporalio/client': 1.26.0(long@5.3.2)(protobufjs@8.8.0)
-      '@temporalio/common': 1.26.0(long@5.3.2)(protobufjs@8.8.0)
+      '@temporalio/client': 1.27.0(long@5.3.2)(protobufjs@8.8.0)
+      '@temporalio/common': 1.27.0(long@5.3.2)(protobufjs@8.8.0)
       long: 5.3.2
       protobufjs: 8.8.0
 
-  '@temporalio/client@1.26.0(long@5.3.2)(protobufjs@8.8.0)':
+  '@temporalio/client@1.27.0(long@5.3.2)(protobufjs@8.8.0)':
     dependencies:
       '@grpc/grpc-js': 1.14.5
-      '@temporalio/common': 1.26.0(long@5.3.2)(protobufjs@8.8.0)
-      '@temporalio/proto': 1.26.0
+      '@temporalio/common': 1.27.0(long@5.3.2)(protobufjs@8.8.0)
+      '@temporalio/proto': 1.27.0
       long: 5.3.2
       nexus-rpc: 0.0.3
       protobufjs: 8.8.0
       uuid: 11.1.1
 
-  '@temporalio/common@1.26.0(long@5.3.2)(protobufjs@8.8.0)':
+  '@temporalio/common@1.27.0(long@5.3.2)(protobufjs@8.8.0)':
     dependencies:
-      '@temporalio/proto': 1.26.0
+      '@temporalio/proto': 1.27.0
       long: 5.3.2
       ms: 3.0.0-canary.202508261828
       nexus-rpc: 0.0.3
       protobufjs: 8.8.0
 
-  '@temporalio/core-bridge@1.26.0(long@5.3.2)(protobufjs@8.8.0)':
+  '@temporalio/core-bridge@1.27.0(long@5.3.2)(protobufjs@8.8.0)':
     dependencies:
       '@grpc/grpc-js': 1.14.5
-      '@temporalio/common': 1.26.0(long@5.3.2)(protobufjs@8.8.0)
+      '@temporalio/common': 1.27.0(long@5.3.2)(protobufjs@8.8.0)
       long: 5.3.2
       protobufjs: 8.8.0
 
-  '@temporalio/nexus@1.26.0(long@5.3.2)(protobufjs@8.8.0)':
+  '@temporalio/nexus@1.27.0(long@5.3.2)(protobufjs@8.8.0)':
     dependencies:
-      '@temporalio/client': 1.26.0(long@5.3.2)(protobufjs@8.8.0)
-      '@temporalio/common': 1.26.0(long@5.3.2)(protobufjs@8.8.0)
-      '@temporalio/proto': 1.26.0
+      '@temporalio/client': 1.27.0(long@5.3.2)(protobufjs@8.8.0)
+      '@temporalio/common': 1.27.0(long@5.3.2)(protobufjs@8.8.0)
+      '@temporalio/proto': 1.27.0
       long: 5.3.2
       nexus-rpc: 0.0.3
       protobufjs: 8.8.0
 
-  '@temporalio/proto@1.26.0':
+  '@temporalio/proto@1.27.0':
     dependencies:
       long: 5.3.2
       protobufjs: 8.8.0
 
-  '@temporalio/testing@1.26.0(esbuild@0.28.2)(lightningcss@1.33.0)(long@5.3.2)(postcss@8.5.33)(protobufjs@8.8.0)(sharp@0.35.5(@types/node@26.6.6))':
+  '@temporalio/testing@1.27.0(esbuild@0.28.2)(lightningcss@1.33.0)(long@5.3.2)(postcss@8.5.33)(protobufjs@8.8.0)(sharp@0.35.5(@types/node@26.6.6))':
     dependencies:
-      '@temporalio/activity': 1.26.0(long@5.3.2)(protobufjs@8.8.0)
-      '@temporalio/client': 1.26.0(long@5.3.2)(protobufjs@8.8.0)
-      '@temporalio/common': 1.26.0(long@5.3.2)(protobufjs@8.8.0)
-      '@temporalio/core-bridge': 1.26.0(long@5.3.2)(protobufjs@8.8.0)
-      '@temporalio/proto': 1.26.0
-      '@temporalio/worker': 1.26.0(esbuild@0.28.2)(lightningcss@1.33.0)(long@5.3.2)(postcss@8.5.33)(protobufjs@8.8.0)(sharp@0.35.5(@types/node@26.6.6))
-      '@temporalio/workflow': 1.26.0(long@5.3.2)(protobufjs@8.8.0)
+      '@temporalio/activity': 1.27.0(long@5.3.2)(protobufjs@8.8.0)
+      '@temporalio/client': 1.27.0(long@5.3.2)(protobufjs@8.8.0)
+      '@temporalio/common': 1.27.0(long@5.3.2)(protobufjs@8.8.0)
+      '@temporalio/core-bridge': 1.27.0(long@5.3.2)(protobufjs@8.8.0)
+      '@temporalio/proto': 1.27.0
+      '@temporalio/worker': 1.27.0(esbuild@0.28.2)(lightningcss@1.33.0)(long@5.3.2)(postcss@8.5.33)(protobufjs@8.8.0)(sharp@0.35.5(@types/node@26.6.6))
+      '@temporalio/workflow': 1.27.0(long@5.3.2)(protobufjs@8.8.0)
       long: 5.3.2
       protobufjs: 8.8.0
     transitivePeerDependencies:
@@ -14534,17 +14534,17 @@ snapshots:
       - uglify-js
       - webpack-cli
 
-  '@temporalio/worker@1.26.0(esbuild@0.28.2)(lightningcss@1.33.0)(long@5.3.2)(postcss@8.5.33)(protobufjs@8.8.0)(sharp@0.35.5(@types/node@26.6.6))':
+  '@temporalio/worker@1.27.0(esbuild@0.28.2)(lightningcss@1.33.0)(long@5.3.2)(postcss@8.5.33)(protobufjs@8.8.0)(sharp@0.35.5(@types/node@26.6.6))':
     dependencies:
       '@grpc/grpc-js': 1.14.5
       '@swc/core': 1.16.13
-      '@temporalio/activity': 1.26.0(long@5.3.2)(protobufjs@8.8.0)
-      '@temporalio/client': 1.26.0(long@5.3.2)(protobufjs@8.8.0)
-      '@temporalio/common': 1.26.0(long@5.3.2)(protobufjs@8.8.0)
-      '@temporalio/core-bridge': 1.26.0(long@5.3.2)(protobufjs@8.8.0)
-      '@temporalio/nexus': 1.26.0(long@5.3.2)(protobufjs@8.8.0)
-      '@temporalio/proto': 1.26.0
-      '@temporalio/workflow': 1.26.0(long@5.3.2)(protobufjs@8.8.0)
+      '@temporalio/activity': 1.27.0(long@5.3.2)(protobufjs@8.8.0)
+      '@temporalio/client': 1.27.0(long@5.3.2)(protobufjs@8.8.0)
+      '@temporalio/common': 1.27.0(long@5.3.2)(protobufjs@8.8.0)
+      '@temporalio/core-bridge': 1.27.0(long@5.3.2)(protobufjs@8.8.0)
+      '@temporalio/nexus': 1.27.0(long@5.3.2)(protobufjs@8.8.0)
+      '@temporalio/proto': 1.27.0
+      '@temporalio/workflow': 1.27.0(long@5.3.2)(protobufjs@8.8.0)
       heap-js: 2.7.1
       long: 5.3.2
       memfs: 4.80.0
@@ -14576,10 +14576,10 @@ snapshots:
       - uglify-js
       - webpack-cli
 
-  '@temporalio/workflow@1.26.0(long@5.3.2)(protobufjs@8.8.0)':
+  '@temporalio/workflow@1.27.0(long@5.3.2)(protobufjs@8.8.0)':
     dependencies:
-      '@temporalio/common': 1.26.0(long@5.3.2)(protobufjs@8.8.0)
-      '@temporalio/proto': 1.26.0
+      '@temporalio/common': 1.27.0(long@5.3.2)(protobufjs@8.8.0)
+      '@temporalio/proto': 1.27.0
       long: 5.3.2
       nexus-rpc: 0.0.3
       protobufjs: 8.8.0
