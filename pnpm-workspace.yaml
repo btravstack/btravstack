@@ -144,7 +144,7 @@ catalog:
   nodemailer: 10.6.1
   openid-client: 6.9.1
   temporal-polyfill: 1.0.8
-  prisma: 8.0.0-rc.35
+  prisma: 8.0.0-rc.36
   uuidv7: 1.2.1
   redis: 6.3.1
   tsdown: 0.23.7
