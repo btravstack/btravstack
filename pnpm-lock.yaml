@@ -348,8 +348,8 @@ catalogs:
       specifier: 17.1.0
       version: 17.1.0
     graphql-yoga:
-      specifier: 6.1.0
-      version: 6.1.0
+      specifier: 6.1.1
+      version: 6.1.1
     jose:
       specifier: 6.2.18
       version: 6.2.18
@@ -1022,7 +1022,7 @@ importers:
         version: 17.1.0
       graphql-yoga:
         specifier: 'catalog:'
-        version: 6.1.0(graphql@17.1.0)(pino@10.4.0)
+        version: 6.1.1(graphql@17.1.0)(pino@10.4.0)
       temporal-polyfill:
         specifier: 'catalog:'
         version: 1.0.8
@@ -1221,7 +1221,7 @@ importers:
         version: 17.1.0
       graphql-yoga:
         specifier: 'catalog:'
-        version: 6.1.0(graphql@17.1.0)(pino@10.4.0)
+        version: 6.1.1(graphql@17.1.0)(pino@10.4.0)
       unthrown:
         specifier: 'catalog:'
         version: 5.12.2
@@ -2000,7 +2000,7 @@ importers:
         version: 17.1.0
       graphql-yoga:
         specifier: 'catalog:'
-        version: 6.1.0(graphql@17.1.0)(pino@10.4.0)
+        version: 6.1.1(graphql@17.1.0)(pino@10.4.0)
       tsdown:
         specifier: 'catalog:'
         version: 0.23.7(@arethetypeswrong/core@0.18.5)(oxc-resolver@11.24.2)(publint@0.3.25)(tsx@4.23.15)(typescript@7.0.2)
@@ -2582,7 +2582,7 @@ importers:
         version: 17.1.0
       graphql-yoga:
         specifier: 'catalog:'
-        version: 6.1.0(graphql@17.1.0)(pino@10.4.0)
+        version: 6.1.1(graphql@17.1.0)(pino@10.4.0)
       tsdown:
         specifier: 'catalog:'
         version: 0.23.7(@arethetypeswrong/core@0.18.5)(oxc-resolver@11.24.2)(publint@0.3.25)(tsx@4.23.15)(typescript@7.0.2)
@@ -8365,8 +8365,8 @@ packages:
   graphmatch@1.1.1:
     resolution: {integrity: sha512-5ykVn/EXM1hF0XCaWh05VbYvEiOL2lY1kBxZtaYsyvjp7cmWOU1XsAdfQBwClraEofXDT197lFbXOEVMHpvQOg==}
 
-  graphql-yoga@6.1.0:
-    resolution: {integrity: sha512-YID0cgrgx3oyh5fJA98414kU3x9cx88ZXGascBGrBkpibQkKRkkb4okMMCLx9n5HCMLiBdaWaFbi31D/7JvqPw==}
+  graphql-yoga@6.1.1:
+    resolution: {integrity: sha512-N5LXp9W6o0sStOI7ILkhzYr4NSlf1PXgxHFH3/iCqaJDxm+xPT41nYOGtK+3brpUfVmjfDtJk1yd57qLshKj1w==}
     engines: {node: '>=22.15.0'}
     peerDependencies:
       graphql: ^16.0.0 || ^17.0.0
@@ -16172,7 +16172,7 @@ snapshots:
 
   graphmatch@1.1.1: {}
 
-  graphql-yoga@6.1.0(graphql@17.1.0)(pino@10.4.0):
+  graphql-yoga@6.1.1(graphql@17.1.0)(pino@10.4.0):
     dependencies:
       '@envelop/core': 6.0.1
       '@envelop/instrumentation': 2.0.1
