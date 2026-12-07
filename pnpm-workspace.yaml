@@ -247,10 +247,11 @@ overrides:
   "hono@<4.13.16": "4.13.19"
   # The node adapter's own: an authorization bypass for protected static files,
   # a middleware bypass via repeated slashes, and GHSA-jpvv-r467-5p4w.
-  # GHSA-rmxm-3fg6-px4f is fixed only on the 2.x line: the MCP SDK admits it
-  # (`^1.19.9 || ^2.0.5`) and takes it, while `@prisma/dev` pins 1.19.9 exactly
-  # on the never-loaded deploy path and keeps the patched 1.x.
-  "@hono/node-server@<1.19.18": "1.19.19"
+  # GHSA-rmxm-3fg6-px4f is fixed only on the 2.x line, and the old lift target
+  # 1.19.19 sat inside its vulnerable range (>=1.19.10 <2.1.3). Lift the
+  # pre-1.19.18 paths to 2.1.9 as well — a major jump, but only on @prisma/dev's
+  # never-loaded deploy path. The MCP SDK path is scoped on the next line.
+  "@hono/node-server@<1.19.18": "2.1.9"
   "@modelcontextprotocol/sdk>@hono/node-server@<2.1.3": "2.1.9"
   # GHSA: lodash `_.template` code injection and prototype pollution via an
   # array path. Reached through `@mrleebo/prisma-ast` > chevrotain.
@@ -296,6 +297,29 @@ overrides:
   # GHSA-587h-7wmj-h5pm: launch-editor's existence check bypass on Windows. Via
   # @changesets/cli, which opens an editor only when asked to.
   "launch-editor@<2.14.2": "2.14.2"
+  # GHSA-ghv9-86vm-4v8m (critical) + GHSA-m6qr-m48x-3xhh + GHSA-w3gc-668g-rf8f:
+  # command/argument injection in cross-spawn. Reached via testcontainers >
+  # archiver > archiver-utils > glob > foreground-child. 7.1.1 is the first
+  # release patched for all three.
+  "cross-spawn@>=7.0.0 <7.1.1": "7.1.1"
+  # GHSA-37g9-w4hg-h9qr: a DoS in ws. Lift every affected 8.x to 8.23.0.
+  "ws@>=8.0.0 <8.23.0": "8.23.0"
+  # GHSA-6jpm-p5cq-9q44: a DoS in terser. Via vitest > vite.
+  "terser@>=5.0.0 <5.51.3": "5.51.3"
+  # A run of high-severity advisories in tar (path traversal, arbitrary file
+  # creation/overwrite, symlink handling), patched across 7.5.24 / 8.0.0 /
+  # 8.0.2. Via prisma > @prisma/composer-cli > alchemy > @vercel/nft >
+  # @mapbox/node-pre-gyp. Major jump (7 -> 8).
+  "tar@<8.0.2": "8.0.2"
+  # GHSA-3g3m-2fjr-6pw4 + GHSA-qxr8-q827-836c + GHSA-c6wh-w8c3-cv3g: glob
+  # command injection / DoS, fixed in 14.0.6. Via testcontainers > archiver >
+  # archiver-utils. The tree already carries 14.0.7.
+  "glob@<14.0.6": "14.0.6"
+  # GHSA-g3hv-75wg-m249 + GHSA-c859-jr93-m5j4 + GHSA-3924-r96c-gp9w: minimatch
+  # ReDoS / DoS. The first two are fixed by 11.0.8, but 11.0.8 sits inside
+  # GHSA-3924's range (>=11.0.6 <=11.0.9), so lift the whole band to 11.0.10.
+  # Via typedoc. The tree already carries 11.0.10; 5.1.9 is below range.
+  "minimatch@>=7.0.0 <11.0.10": "11.0.10"
 
 auditConfig:
   ignoreGhsas:
