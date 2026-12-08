@@ -1,6 +1,6 @@
 {
   "name": "@btravstack/keys",
-  "version": "0.64.0",
+  "version": "0.64.1",
   "description": "An EnvelopeKeys port for @btravstack/core: per-owner root keys wrapped by a key of that owner in AWS KMS or in the Transit engine of OpenBao and HashiCorp Vault, unwrapped in memory and cached for a TTL, erased with one key deletion, and an HKDF helper giving each purpose its own key",
   "keywords": [
     "crypto-shredding",

@@ -1,5 +1,15 @@
 # @btravstack/htmx-server
 
+## 0.64.1
+
+### Patch Changes
+
+- @btravstack/config@0.64.1
+  - @btravstack/contract@0.64.1
+  - @btravstack/core@0.64.1
+  - @btravstack/di@0.64.1
+  - @btravstack/http-server@0.64.1
+
 ## 0.64.0
 
 ### Patch Changes
