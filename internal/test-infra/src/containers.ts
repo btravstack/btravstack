@@ -245,7 +245,7 @@ const ordersInfrastructure = fileURLToPath(
  * {@link ORDERS_APP_USER}, and answers that role's URL: the owner's never
  * leaves here, because a superuser bypasses row security.
  *
- * The marker in `prisma_contract.marker` makes a second run a no-op, and
+ * The ledger in `prisma.ledger` makes a second run a no-op, and
  * {@link withLock} stops the gate's runs and the dev loop racing to be first,
  * since they share one database and none may assume another ran first.
  */

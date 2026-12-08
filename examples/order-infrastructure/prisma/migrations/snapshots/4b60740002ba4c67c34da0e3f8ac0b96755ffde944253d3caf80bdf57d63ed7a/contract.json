@@ -4,24 +4,14 @@
     "regenerate": "To regenerate, run: prisma contract emit",
     "warning": "⚠️  GENERATED FILE - DO NOT EDIT"
   },
-  "capabilities": {
-    "postgres": {
-      "distinctOn": true,
-      "jsonAgg": true,
-      "lateral": true,
-      "limit": true,
-      "orderBy": true,
-      "returning": true
-    },
-    "sql": {
-      "checkConstraint": true,
-      "defaultInInsert": true,
-      "enums": true,
-      "lateral": true,
-      "returning": true,
-      "scalarList": true
-    }
-  },
+  "requiredCapabilities": [
+    "db.checkConstraint",
+    "db.defaultInInsert",
+    "db.distinctOn",
+    "db.lateral",
+    "db.returning",
+    "db.scalarList"
+  ],
   "domain": {
     "namespaces": {
       "orders": {
@@ -131,14 +121,14 @@
     }
   },
   "extensions": {},
+  "formatVersion": 1,
   "meta": {},
-  "profileHash": "3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2",
+  "profileHash": "3de1f051c953eb64e1df3283d71dfd07b8c28f30c43ef1801c470b19c90d97f6",
   "roots": {
     "customer": { "model": "Customer", "namespace": "orders" },
     "order": { "model": "Order", "namespace": "orders" },
     "outboxMessage": { "model": "OutboxMessage", "namespace": "orders" }
   },
-  "schemaVersion": "1",
   "storage": {
     "namespaces": {
       "orders": {
@@ -255,7 +245,7 @@
       },
       "public": { "entries": { "table": {} }, "id": "public", "kind": "postgres-schema" }
     },
-    "storageHash": "825c736102bf93936e4342ba6551e6af179a30c5ae1bbc526e350e8219c5aa15"
+    "storageHash": "4b60740002ba4c67c34da0e3f8ac0b96755ffde944253d3caf80bdf57d63ed7a"
   },
   "target": "postgres",
   "targetFamily": "sql"

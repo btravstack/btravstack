@@ -1,8 +1,8 @@
 #!/usr/bin/env -S node
 import { Migration, MigrationCLI, col, fn, primaryKey } from "@prisma/orm-postgres/migration";
 
-import type { Contract as End } from "../../snapshots/73bf96714946eefc41a8200321542354e34429a0bef45877f589c4503fc68649/contract";
-import endContract from "../../snapshots/73bf96714946eefc41a8200321542354e34429a0bef45877f589c4503fc68649/contract.json" with { type: "json" };
+import type { Contract as End } from "../../snapshots/b30da6379f225a33f7fd3102caec3c216c20983d65db70ca5b7518bd65ed679b/contract";
+import endContract from "../../snapshots/b30da6379f225a33f7fd3102caec3c216c20983d65db70ca5b7518bd65ed679b/contract.json" with { type: "json" };
 
 export default class M extends Migration<never, End> {
   override readonly endContractJson = endContract;

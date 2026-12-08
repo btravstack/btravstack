@@ -33,7 +33,7 @@ admits are tested:
 | Train  | `@prisma/orm-postgres` | `prisma` CLI  | `@prisma/cli-engine` | Tested by                                                        |
 | ------ | ---------------------- | ------------- | -------------------- | ---------------------------------------------------------------- |
 | Floor  | `8.0.0-rc.11`          | `8.0.0-rc.15` | `0.4.0`              | `internal/prisma-floor`: migrations released under it, unedited  |
-| Latest | `8.0.0-rc.25`          | `8.0.0-rc.35` | `0.10.4`             | the rest of the gate, including the order infrastructure example |
+| Latest | `8.0.0-rc.28`          | `8.0.0-rc.40` | `0.10.4`             | the rest of the gate, including the order infrastructure example |
 
 The starter's middleware carries the hooks of both: `beforeQuery` /
 `afterQuery` / `beforeExecute` / `afterExecute` up to rc.17, and
@@ -60,7 +60,7 @@ path is the `data-type-in-contract` script in its shipped upgrade notes
 contract, renames the snapshot directories to the new storage hashes, and
 rewrites each migration's `migrationHash`, the refs and every `migration.ts`.
 Every database then needs `prisma db sign`: until then `db migrate` fails with
-`MIGRATION.MARKER_MISMATCH` and `db verify` exits `4`.
+`MIGRATION.SIGNATURE_NOT_IN_GRAPH` and `db verify` exits `4`.
 
 An application whose released migrations are never edited stays on the floor
 train until Prisma offers a path that keeps them. One that accepts the rewrite
@@ -76,9 +76,9 @@ requires `temporal-polyfill@^1.0.4` as a peer, and from rc.18 a policy's
 The pinned Prisma 8 Postgres facade has **no supported toolchain-free
 production install**. Importing `@prisma/orm-postgres/runtime` selects the
 runtime JavaScript entry point; it does not select a smaller package manifest.
-The [published Postgres manifest](https://registry.npmjs.org/@prisma/orm-postgres/8.0.0-rc.25)
+The [published Postgres manifest](https://registry.npmjs.org/@prisma/orm-postgres/8.0.0-rc.28)
 requires `@prisma/orm-toolchain`, whose
-[published manifest](https://registry.npmjs.org/@prisma/orm-toolchain/8.0.0-rc.25)
+[published manifest](https://registry.npmjs.org/@prisma/orm-toolchain/8.0.0-rc.28)
 requires the `@prisma/cli-engine` peer and declares build-tool dependencies.
 
 Keep the application manifest split by responsibility:

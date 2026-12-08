@@ -4,37 +4,14 @@
     "regenerate": "To regenerate, run: prisma contract emit",
     "warning": "⚠️  GENERATED FILE - DO NOT EDIT"
   },
-  "capabilities": {
-    "postgres": {
-      "distinctOn": true,
-      "forKeyShare": true,
-      "forNoKeyUpdate": true,
-      "jsonAgg": true,
-      "lateral": true,
-      "limit": true,
-      "orderBy": true,
-      "returning": true
-    },
-    "sql": {
-      "checkConstraint": true,
-      "defaultInInsert": true,
-      "enums": true,
-      "forShare": true,
-      "forUpdate": true,
-      "insertOnConflictSkip": true,
-      "insertOnConflictTarget": true,
-      "insertOnConflictWithoutTarget": true,
-      "jsonAgg": true,
-      "jsonAggWithoutTruncation": true,
-      "lateral": true,
-      "lockNowait": true,
-      "lockOf": true,
-      "lockSkipLocked": true,
-      "outerReferencesInDerivedTables": true,
-      "returning": true,
-      "scalarList": true
-    }
-  },
+  "requiredCapabilities": [
+    "db.checkConstraint",
+    "db.defaultInInsert",
+    "db.distinctOn",
+    "db.lateral",
+    "db.returning",
+    "db.scalarList"
+  ],
   "domain": {
     "namespaces": {
       "orders": {
@@ -67,17 +44,9 @@
           "Order": {
             "fields": {
               "id": { "nullable": false, "type": { "codecId": "pg/int4@1", "kind": "scalar" } },
-              "operationId": {
-                "nullable": true,
-                "type": { "codecId": "pg/text@1", "kind": "scalar" }
-              },
               "orderId": {
                 "nullable": false,
                 "type": { "codecId": "pg/text@1", "kind": "scalar" }
-              },
-              "placedAt": {
-                "nullable": false,
-                "type": { "codecId": "pg/timestamptz-string@1", "kind": "scalar" }
               },
               "quantity": {
                 "nullable": false,
@@ -92,9 +61,7 @@
             "storage": {
               "fields": {
                 "id": { "column": "id" },
-                "operationId": { "column": "operationId" },
                 "orderId": { "column": "orderId" },
-                "placedAt": { "column": "placedAt" },
                 "quantity": { "column": "quantity" },
                 "tenantId": { "column": "tenantId" }
               },
@@ -104,7 +71,7 @@
           },
           "OutboxMessage": {
             "fields": {
-              "id": { "nullable": false, "type": { "codecId": "pg/int8@1", "kind": "scalar" } },
+              "id": { "nullable": false, "type": { "codecId": "pg/int4@1", "kind": "scalar" } },
               "kind": { "nullable": false, "type": { "codecId": "pg/text@1", "kind": "scalar" } },
               "occurredAt": {
                 "nullable": false,
@@ -144,14 +111,14 @@
     }
   },
   "extensions": {},
+  "formatVersion": 1,
   "meta": {},
-  "profileHash": "3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2",
+  "profileHash": "3de1f051c953eb64e1df3283d71dfd07b8c28f30c43ef1801c470b19c90d97f6",
   "roots": {
     "customer": { "model": "Customer", "namespace": "orders" },
     "order": { "model": "Order", "namespace": "orders" },
     "outboxMessage": { "model": "OutboxMessage", "namespace": "orders" }
   },
-  "schemaVersion": "1",
   "storage": {
     "namespaces": {
       "orders": {
@@ -168,28 +135,9 @@
               "tableName": "order",
               "using": "\"tenantId\" = current_setting('app.tenant_id', true)",
               "withCheck": "\"tenantId\" = current_setting('app.tenant_id', true)"
-            },
-            "outbox_tenant_isolation": {
-              "kind": "policy",
-              "name": "outbox_tenant_isolation_c516f4ff",
-              "namespaceId": "orders",
-              "operation": "all",
-              "permissive": true,
-              "prefix": "outbox_tenant_isolation",
-              "roles": [],
-              "tableName": "outboxMessage",
-              "using": "\"tenantId\" = current_setting('app.tenant_id', true)",
-              "withCheck": "\"tenantId\" = current_setting('app.tenant_id', true)"
             }
           },
-          "rls": {
-            "order": { "kind": "rls", "namespaceId": "orders", "tableName": "order" },
-            "outboxMessage": {
-              "kind": "rls",
-              "namespaceId": "orders",
-              "tableName": "outboxMessage"
-            }
-          },
+          "rls": { "order": { "kind": "rls", "namespaceId": "orders", "tableName": "order" } },
           "table": {
             "customer": {
               "columns": {
@@ -216,14 +164,7 @@
                   "default": { "expression": "autoincrement()", "kind": "function" },
                   "nullable": false
                 },
-                "operationId": { "codecId": "pg/text@1", "dataType": "pg/text", "nullable": true },
                 "orderId": { "codecId": "pg/text@1", "dataType": "pg/text", "nullable": false },
-                "placedAt": {
-                  "codecId": "pg/timestamptz-string@1",
-                  "dataType": "pg/timestamptz",
-                  "default": { "expression": "now()", "kind": "function" },
-                  "nullable": false
-                },
                 "quantity": { "codecId": "pg/int4@1", "dataType": "pg/int4", "nullable": false },
                 "tenantId": { "codecId": "pg/text@1", "dataType": "pg/text", "nullable": false }
               },
@@ -235,8 +176,8 @@
             "outboxMessage": {
               "columns": {
                 "id": {
-                  "codecId": "pg/int8@1",
-                  "dataType": "pg/int8",
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
                   "default": { "expression": "autoincrement()", "kind": "function" },
                   "nullable": false
                 },
@@ -257,15 +198,7 @@
                 "tenantId": { "codecId": "pg/text@1", "dataType": "pg/text", "nullable": false }
               },
               "foreignKeys": [],
-              "indexes": [
-                {
-                  "columns": ["tenantId", "id"],
-                  "name": "outboxMessage_pending_2c59043b",
-                  "prefix": "outboxMessage_pending",
-                  "unique": false,
-                  "where": "\"publishedAt\" IS NULL"
-                }
-              ],
+              "indexes": [],
               "primaryKey": { "columns": ["id"] },
               "uniques": []
             }
@@ -276,7 +209,7 @@
       },
       "public": { "entries": { "table": {} }, "id": "public", "kind": "postgres-schema" }
     },
-    "storageHash": "922b0204bcd72347d02d719d634f3116b06697c0d4f1e41099eef35f024fd9a2"
+    "storageHash": "b30da6379f225a33f7fd3102caec3c216c20983d65db70ca5b7518bd65ed679b"
   },
   "target": "postgres",
   "targetFamily": "sql"

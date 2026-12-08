@@ -41,12 +41,7 @@
     "label": "Widen the sequence behind \"outboxMessage\".\"id\" to bigint",
     "operationClass": "widening",
     "target": {
-      "id": "postgres",
-      "details": {
-        "schema": "orders",
-        "objectType": "sequence",
-        "name": "outboxMessage_id_seq"
-      }
+      "id": "postgres"
     },
     "precheck": [
       {

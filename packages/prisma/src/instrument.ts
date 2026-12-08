@@ -101,17 +101,25 @@ export const queryObserver = (
 };
 
 type Plan = { readonly sql?: string };
-type Scope = "runtime" | "connection" | "transaction";
+// Prisma types `scope` `NonExhaustive<'runtime' | 'connection' | 'transaction'>`,
+// so a later 8.x release may add a value; accept any string so the structural
+// hook stays assignable. The runtime still passes one of the three.
+type Scope = string;
 type ActivityContext = {
   readonly scope?: Scope;
   readonly state: (key: string | symbol) => Record<string | symbol, unknown>;
 };
-type ActivityEnded =
-  | {
-      readonly kind: "statement";
-      readonly outcome: "succeeded" | "failed" | "stopped";
-      readonly source?: string;
-    }
-  | { readonly kind: "transaction" | `${string}-${string}` };
+/**
+ * The result the observer reads, as a supertype of every train's. Prisma types
+ * it `NonExhaustive`, so a later 8.x release may add a case whose `kind` is a
+ * `FutureCase` this structural type cannot name; accepting any `kind` with an
+ * optional `outcome`/`source` keeps the hook assignable without importing a
+ * target. The observer settles only `kind === "statement"`, ignoring the rest.
+ */
+type ActivityEnded = {
+  readonly kind: string;
+  readonly outcome?: string;
+  readonly source?: string;
+};
 type PlanContext = { readonly scope?: Scope };
 type Completed = { readonly completed: boolean; readonly source?: string };

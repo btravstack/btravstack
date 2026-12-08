@@ -28,16 +28,6 @@ minimumReleaseAgeExclude:
   - "@orpc/shared@2.0.0-beta.53"
   - "@orpc/tanstack-query@2.0.0-beta.53"
   - "@orpc/zod@2.0.0-beta.53"
-  - prisma@8.0.0-rc.35
-  - "@prisma/cli-engine@0.10.4"
-  - "@prisma/composer-cli@0.40.0"
-  - "@prisma/composer@0.40.0"
-  - "@prisma/management-api-sdk@1.101.0"
-  - "@prisma/orm-family-sql@8.0.0-rc.25"
-  - "@prisma/orm-framework@8.0.0-rc.25"
-  - "@prisma/orm-postgres@8.0.0-rc.25"
-  - "@prisma/orm-target-postgres@8.0.0-rc.25"
-  - "@prisma/orm-toolchain@8.0.0-rc.25"
 saveExact: true
 strictPeerDependencies: true
 
@@ -65,8 +55,8 @@ catalog:
   "@btravstack/theme": 2.0.1
   "@btravstack/tsconfig": 0.4.0
   "@btravstack/typedoc": 0.1.0
-  "@changesets/cli": 3.0.3
-  "@commitlint/cli": 21.2.4
+  "@changesets/cli": 3.1.0
+  "@commitlint/cli": 21.3.0
   # `@amqp-contract/core`'s telemetry module (pulled in by
   # `@amqp-contract/worker`) has a static, unconditional `import
   # "@opentelemetry/api"` despite declaring the peer `optional` in its own
@@ -76,9 +66,12 @@ catalog:
   # `@btravstack/amqp-worker` hits the same load failure.
   "@modelcontextprotocol/sdk": 1.32.2
   "@opentelemetry/api": 1.10.0
+  # Held below 0.302.0: @btravstack/observability peers on ^0.222.0 || ^0.301.0,
+  # and strictPeerDependencies refuses 0.302.0. Widen that peer range (with a
+  # changeset) before raising this.
   "@opentelemetry/sdk-node": 0.301.2
-  "@opentelemetry/sdk-metrics": 3.1.1
-  "@opentelemetry/sdk-trace": 3.1.1
+  "@opentelemetry/sdk-metrics": 3.1.2
+  "@opentelemetry/sdk-trace": 3.1.2
   # oRPC v2 is still in beta and its `latest` dist-tag is the 1.x line, while
   # `@unthrown/orpc` peers on `^2.0.0-beta` — an unpinned range resolves 1.x
   # and fails `strictPeerDependencies`. The exact beta is the contract.
@@ -97,24 +90,24 @@ catalog:
   # the surface moves between release candidates.
   #
   # The three numbers do not match because upstream ships three release trains
-  # and pins across them exactly: `prisma@8.0.0-rc.35` depends on
-  # `@prisma/cli-engine@0.10.4` and `@prisma/orm-toolchain@8.0.0-rc.25`.
+  # and pins across them exactly: `prisma@8.0.0-rc.40` depends on
+  # `@prisma/cli-engine@0.10.4` and `@prisma/orm-toolchain@8.0.0-rc.28`.
   # The Postgres facade must use that same ORM train for contract emission.
   # Each entry here is the head of its own train, and aligning them by hand
   # would mean naming a version one of these packages has never published.
   "@prisma/cli-engine": 0.10.4
-  "@prisma/orm-postgres": 8.0.0-rc.25
+  "@prisma/orm-postgres": 8.0.0-rc.28
   "@tanstack/query-core": 5.108.2
   "@temporal-contract/client": 8.0.1
   "@temporal-contract/contract": 8.0.1
   "@temporal-contract/testing": 8.0.1
   "@temporal-contract/worker": 8.0.1
-  "@temporalio/activity": 1.26.0
-  "@temporalio/client": 1.26.0
-  "@temporalio/common": 1.26.0
-  "@temporalio/testing": 1.26.0
-  "@temporalio/worker": 1.26.0
-  "@temporalio/workflow": 1.26.0
+  "@temporalio/activity": 1.27.0
+  "@temporalio/client": 1.27.0
+  "@temporalio/common": 1.27.0
+  "@temporalio/testing": 1.27.0
+  "@temporalio/worker": 1.27.0
+  "@temporalio/workflow": 1.27.0
   # The weekly mutation run (`.github/workflows/mutation.yml`) over `core` and
   # `di`. Never on the gate: a pass takes minutes where the suites take a
   # second, so it recomputes the kernel's "mutation-verified" claim once a week
@@ -122,7 +115,7 @@ catalog:
   "@stryker-mutator/core": 10.1.1
   "@stryker-mutator/vitest-runner": 10.1.1
   "@types/nodemailer": 8.0.2
-  "@types/node": 26.6.6
+  "@types/node": 26.6.11
   "@unthrown/oxlint": 5.12.2
   "@unthrown/orpc": 0.4.2
   "@unthrown/pothos": 0.1.2
@@ -131,7 +124,7 @@ catalog:
   effect: 4.1.5
   dataloader: 2.2.3
   graphql: 17.1.0
-  graphql-yoga: 6.1.0
+  graphql-yoga: 6.1.1
   jose: 6.2.18
   kysely: 0.29.9
   kysely-pglite-dialect: 1.4.0
@@ -143,11 +136,11 @@ catalog:
   pino: 10.4.0
   nodemailer: 10.6.1
   openid-client: 6.9.1
-  temporal-polyfill: 1.0.8
-  prisma: 8.0.0-rc.35
+  temporal-polyfill: 1.0.9
+  prisma: 8.0.0-rc.40
   uuidv7: 1.2.1
-  redis: 6.3.1
-  tsdown: 0.23.7
+  redis: 6.4.0
+  tsdown: 0.23.8
   tsx: 4.23.15
   turbo: 2.11.13
   typedoc: 0.28.20
@@ -169,14 +162,14 @@ catalog:
   publint: 0.3.25
   "@arethetypeswrong/cli": 0.18.5
   unthrown: 5.12.2
-  "@vitest/coverage-v8": 5.1.1
+  "@vitest/coverage-v8": 5.1.2
   # vitest 5 takes vite as a PEER (4.x shipped its own), and so does the Prisma
   # 8 toolchain; with `autoInstallPeers: false` nothing else provides one, so
   # the root does, and both resolve to it. The docs keep their own 6.4.3 through
   # vitepress and the override below.
-  vite: 8.3.8
+  vite: 8.4.1
   vitepress: 1.6.4
-  vitest: 5.1.1
+  vitest: 5.1.2
   zod: 4.6.7
 
 catalogs:
@@ -254,10 +247,11 @@ overrides:
   "hono@<4.13.16": "4.13.19"
   # The node adapter's own: an authorization bypass for protected static files,
   # a middleware bypass via repeated slashes, and GHSA-jpvv-r467-5p4w.
-  # GHSA-rmxm-3fg6-px4f is fixed only on the 2.x line: the MCP SDK admits it
-  # (`^1.19.9 || ^2.0.5`) and takes it, while `@prisma/dev` pins 1.19.9 exactly
-  # on the never-loaded deploy path and keeps the patched 1.x.
-  "@hono/node-server@<1.19.18": "1.19.19"
+  # GHSA-rmxm-3fg6-px4f is fixed only on the 2.x line, and the old lift target
+  # 1.19.19 sat inside its vulnerable range (>=1.19.10 <2.1.3). Lift the
+  # pre-1.19.18 paths to 2.1.9 as well — a major jump, but only on @prisma/dev's
+  # never-loaded deploy path. The MCP SDK path is scoped on the next line.
+  "@hono/node-server@<1.19.18": "2.1.9"
   "@modelcontextprotocol/sdk>@hono/node-server@<2.1.3": "2.1.9"
   # GHSA: lodash `_.template` code injection and prototype pollution via an
   # array path. Reached through `@mrleebo/prisma-ast` > chevrotain.
@@ -303,6 +297,33 @@ overrides:
   # GHSA-587h-7wmj-h5pm: launch-editor's existence check bypass on Windows. Via
   # @changesets/cli, which opens an editor only when asked to.
   "launch-editor@<2.14.2": "2.14.2"
+  # GHSA-ghv9-86vm-4v8m (critical) + GHSA-m6qr-m48x-3xhh + GHSA-w3gc-668g-rf8f:
+  # command/argument injection in cross-spawn. Reached via testcontainers >
+  # archiver > archiver-utils > glob > foreground-child. 7.1.1 is the first
+  # release patched for all three.
+  "cross-spawn@>=7.0.0 <7.1.1": "7.1.1"
+  # GHSA-37g9-w4hg-h9qr: a DoS in ws. Lift every affected 8.x to 8.23.0.
+  "ws@>=8.0.0 <8.23.0": "8.23.0"
+  # GHSA-6jpm-p5cq-9q44: a DoS in terser. Via vitest > vite.
+  "terser@>=5.0.0 <5.51.3": "5.51.3"
+  # A run of high-severity advisories in tar (path traversal, arbitrary file
+  # creation/overwrite, symlink handling), patched across 7.5.24 / 8.0.0 /
+  # 8.0.2. Via prisma > @prisma/composer-cli > alchemy > @vercel/nft >
+  # @mapbox/node-pre-gyp. Major jump (7 -> 8).
+  "tar@<8.0.2": "8.0.2"
+  # GHSA-3g3m-2fjr-6pw4 + GHSA-qxr8-q827-836c + GHSA-c6wh-w8c3-cv3g: glob
+  # command injection / DoS, fixed in 14.0.6. Via testcontainers > archiver >
+  # archiver-utils. The tree already carries 14.0.7.
+  "glob@<14.0.6": "14.0.6"
+  # NO minimatch override, deliberately. GHSA-g3hv-75wg-m249 and
+  # GHSA-c859-jr93-m5j4 (both MEDIUM) affect >=7.0.0 <11.0.1 and <=11.0.7;
+  # the only patched releases are 11.x, and the two paths that resolve a
+  # vulnerable 10.x declare ranges 11.x violates: typedoc (^10.2.5, and no
+  # release supports minimatch 11 — 11 dropped the matchOne API it calls) and
+  # @stryker-mutator/core (~10.2.4). The path that needed the patch — glob 14
+  # via testcontainers > archiver — declares ^11.0.5 natively. Lifting the
+  # 10.x paths to 11.0.10 crashed the docs build (TypeDoc's glob expansion),
+  # so the mediums stay visible in the audit and pass CI's --audit-level=high.
 
 auditConfig:
   ignoreGhsas:

@@ -4,24 +4,6 @@
     "regenerate": "To regenerate, run: prisma contract emit",
     "warning": "⚠️  GENERATED FILE - DO NOT EDIT"
   },
-  "capabilities": {
-    "postgres": {
-      "distinctOn": true,
-      "jsonAgg": true,
-      "lateral": true,
-      "limit": true,
-      "orderBy": true,
-      "returning": true
-    },
-    "sql": {
-      "checkConstraint": true,
-      "defaultInInsert": true,
-      "enums": true,
-      "lateral": true,
-      "returning": true,
-      "scalarList": true
-    }
-  },
   "domain": {
     "namespaces": {
       "orders": {
@@ -54,6 +36,10 @@
           "Order": {
             "fields": {
               "id": { "nullable": false, "type": { "codecId": "pg/int4@1", "kind": "scalar" } },
+              "operationId": {
+                "nullable": true,
+                "type": { "codecId": "pg/text@1", "kind": "scalar" }
+              },
               "orderId": {
                 "nullable": false,
                 "type": { "codecId": "pg/text@1", "kind": "scalar" }
@@ -75,6 +61,7 @@
             "storage": {
               "fields": {
                 "id": { "column": "id" },
+                "operationId": { "column": "operationId" },
                 "orderId": { "column": "orderId" },
                 "placedAt": { "column": "placedAt" },
                 "quantity": { "column": "quantity" },
@@ -126,14 +113,36 @@
     }
   },
   "extensions": {},
+  "formatVersion": 1,
   "meta": {},
-  "profileHash": "3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2",
+  "profileHash": "acce1918cc027c4643d54a338c3244818bcb05a68c5bf3bee655dc1ed12e8310",
+  "requiredCapabilities": [
+    "conn.interactiveTransactions",
+    "db.checkConstraint",
+    "db.defaultInInsert",
+    "db.distinctOn",
+    "db.forKeyShare",
+    "db.forNoKeyUpdate",
+    "db.forShare",
+    "db.forUpdate",
+    "db.insertOnConflictSkip",
+    "db.insertOnConflictTarget",
+    "db.insertOnConflictWithoutTarget",
+    "db.jsonAgg",
+    "db.jsonAggWithoutTruncation",
+    "db.lateral",
+    "db.lockNowait",
+    "db.lockOf",
+    "db.lockSkipLocked",
+    "db.outerReferencesInDerivedTables",
+    "db.returning",
+    "db.scalarList"
+  ],
   "roots": {
     "customer": { "model": "Customer", "namespace": "orders" },
     "order": { "model": "Order", "namespace": "orders" },
     "outboxMessage": { "model": "OutboxMessage", "namespace": "orders" }
   },
-  "schemaVersion": "1",
   "storage": {
     "namespaces": {
       "orders": {
@@ -150,9 +159,28 @@
               "tableName": "order",
               "using": "\"tenantId\" = current_setting('app.tenant_id', true)",
               "withCheck": "\"tenantId\" = current_setting('app.tenant_id', true)"
+            },
+            "outbox_tenant_isolation": {
+              "kind": "policy",
+              "name": "outbox_tenant_isolation_c516f4ff",
+              "namespaceId": "orders",
+              "operation": "all",
+              "permissive": true,
+              "prefix": "outbox_tenant_isolation",
+              "roles": [],
+              "tableName": "outboxMessage",
+              "using": "\"tenantId\" = current_setting('app.tenant_id', true)",
+              "withCheck": "\"tenantId\" = current_setting('app.tenant_id', true)"
             }
           },
-          "rls": { "order": { "kind": "rls", "namespaceId": "orders", "tableName": "order" } },
+          "rls": {
+            "order": { "kind": "rls", "namespaceId": "orders", "tableName": "order" },
+            "outboxMessage": {
+              "kind": "rls",
+              "namespaceId": "orders",
+              "tableName": "outboxMessage"
+            }
+          },
           "table": {
             "customer": {
               "columns": {
@@ -179,6 +207,7 @@
                   "default": { "expression": "autoincrement()", "kind": "function" },
                   "nullable": false
                 },
+                "operationId": { "codecId": "pg/text@1", "dataType": "pg/text", "nullable": true },
                 "orderId": { "codecId": "pg/text@1", "dataType": "pg/text", "nullable": false },
                 "placedAt": {
                   "codecId": "pg/timestamptz-string@1",
@@ -219,7 +248,15 @@
                 "tenantId": { "codecId": "pg/text@1", "dataType": "pg/text", "nullable": false }
               },
               "foreignKeys": [],
-              "indexes": [],
+              "indexes": [
+                {
+                  "columns": ["tenantId", "id"],
+                  "name": "outboxMessage_pending_2c59043b",
+                  "prefix": "outboxMessage_pending",
+                  "unique": false,
+                  "where": "\"publishedAt\" IS NULL"
+                }
+              ],
               "primaryKey": { "columns": ["id"] },
               "uniques": []
             }
@@ -230,7 +267,7 @@
       },
       "public": { "entries": { "table": {} }, "id": "public", "kind": "postgres-schema" }
     },
-    "storageHash": "6b6880623163b69ec9c16207eef60e9f93b04e372d407d5f76f7b765a19cbda9"
+    "storageHash": "fb291bcbcad06ea54655f1c73d91a0b86dd201a1a331234203db1bce2fff9dd6"
   },
   "target": "postgres",
   "targetFamily": "sql"

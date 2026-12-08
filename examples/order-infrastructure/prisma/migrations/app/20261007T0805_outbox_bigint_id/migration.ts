@@ -1,10 +1,10 @@
 #!/usr/bin/env -S node
 import { Migration, MigrationCLI, rawSql } from "@prisma/orm-postgres/migration";
 
-import type { Contract as End } from "../../snapshots/6fd063c14cd2f74fbcd02a86c0480099d54d83e8d3231542ad1c7b41bbffa67f/contract";
-import endContract from "../../snapshots/6fd063c14cd2f74fbcd02a86c0480099d54d83e8d3231542ad1c7b41bbffa67f/contract.json" with { type: "json" };
-import type { Contract as Start } from "../../snapshots/73bf96714946eefc41a8200321542354e34429a0bef45877f589c4503fc68649/contract";
-import startContract from "../../snapshots/73bf96714946eefc41a8200321542354e34429a0bef45877f589c4503fc68649/contract.json" with { type: "json" };
+import type { Contract as End } from "../../snapshots/2ba34dcb268eb6981c4c53aa57e14515ae70e38a6648205ea7f02e1ce64996ea/contract";
+import endContract from "../../snapshots/2ba34dcb268eb6981c4c53aa57e14515ae70e38a6648205ea7f02e1ce64996ea/contract.json" with { type: "json" };
+import type { Contract as Start } from "../../snapshots/b30da6379f225a33f7fd3102caec3c216c20983d65db70ca5b7518bd65ed679b/contract";
+import startContract from "../../snapshots/b30da6379f225a33f7fd3102caec3c216c20983d65db70ca5b7518bd65ed679b/contract.json" with { type: "json" };
 
 export default class M extends Migration<Start, End> {
   override readonly startContractJson = startContract;
@@ -30,7 +30,6 @@ export default class M extends Migration<Start, End> {
         operationClass: "widening",
         target: {
           id: "postgres",
-          details: { schema: "orders", objectType: "sequence", name: "outboxMessage_id_seq" },
         },
         precheck: [
           {
