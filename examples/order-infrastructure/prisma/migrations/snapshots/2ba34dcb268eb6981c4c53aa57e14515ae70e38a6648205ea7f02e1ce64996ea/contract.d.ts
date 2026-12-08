@@ -33,10 +33,10 @@ import type {
 import type { QueryOperationTypes as PgAdapterQueryOps } from "@prisma/orm-postgres/target/operation-types";
 
 export type StorageHash =
-  StorageHashBase<"6b6880623163b69ec9c16207eef60e9f93b04e372d407d5f76f7b765a19cbda9">;
+  StorageHashBase<"2ba34dcb268eb6981c4c53aa57e14515ae70e38a6648205ea7f02e1ce64996ea">;
 export type ExecutionHash = ExecutionHashBase<string>;
 export type ProfileHash =
-  ProfileHashBase<"3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2">;
+  ProfileHashBase<"3de1f051c953eb64e1df3283d71dfd07b8c28f30c43ef1801c470b19c90d97f6">;
 
 export type CodecTypes = PgTypes;
 export type LaneCodecTypes = CodecTypes;
@@ -251,7 +251,6 @@ export type FieldOutputTypes = {
       readonly tenantId: CodecTypes["pg/text@1"]["output"];
       readonly orderId: CodecTypes["pg/text@1"]["output"];
       readonly quantity: CodecTypes["pg/int4@1"]["output"];
-      readonly placedAt: CodecTypes["pg/timestamptz-string@1"]["output"];
     };
     readonly OutboxMessage: {
       readonly id: CodecTypes["pg/int8@1"]["output"];
@@ -277,7 +276,6 @@ export type FieldInputTypes = {
       readonly tenantId: CodecTypes["pg/text@1"]["input"];
       readonly orderId: CodecTypes["pg/text@1"]["input"];
       readonly quantity: CodecTypes["pg/int4@1"]["input"];
-      readonly placedAt: CodecTypes["pg/timestamptz-string@1"]["input"];
     };
     readonly OutboxMessage: {
       readonly id: CodecTypes["pg/int8@1"]["input"];
@@ -301,7 +299,6 @@ export type StorageColumnTypes = {
     readonly order: {
       readonly id: CodecTypes["pg/int4@1"]["output"];
       readonly orderId: CodecTypes["pg/text@1"]["output"];
-      readonly placedAt: CodecTypes["pg/timestamptz-string@1"]["output"];
       readonly quantity: CodecTypes["pg/int4@1"]["output"];
       readonly tenantId: CodecTypes["pg/text@1"]["output"];
     };
@@ -328,7 +325,6 @@ export type StorageColumnInputTypes = {
     readonly order: {
       readonly id: CodecTypes["pg/int4@1"]["input"];
       readonly orderId: CodecTypes["pg/text@1"]["input"];
-      readonly placedAt: CodecTypes["pg/timestamptz-string@1"]["input"];
       readonly quantity: CodecTypes["pg/int4@1"]["input"];
       readonly tenantId: CodecTypes["pg/text@1"]["input"];
     };
@@ -351,7 +347,6 @@ export namespace Models {
     tenantId: CodecTypes["pg/text@1"]["output"];
     orderId: CodecTypes["pg/text@1"]["output"];
     quantity: CodecTypes["pg/int4@1"]["output"];
-    placedAt: CodecTypes["pg/timestamptz-string@1"]["output"];
     readonly [RelationKeys]?: never;
   };
   export type orders_Customer = {
@@ -463,13 +458,6 @@ type ContractBase = Omit<
                   readonly dataType: "pg/int4";
                   readonly codecId: "pg/int4@1";
                   readonly nullable: false;
-                  readonly many: false;
-                };
-                readonly placedAt: {
-                  readonly dataType: "pg/timestamptz";
-                  readonly codecId: "pg/timestamptz-string@1";
-                  readonly nullable: false;
-                  readonly default: { readonly kind: "function"; readonly expression: "now()" };
                   readonly many: false;
                 };
               };
@@ -609,13 +597,6 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: "scalar"; readonly codecId: "pg/int4@1" };
               };
-              readonly placedAt: {
-                readonly nullable: false;
-                readonly type: {
-                  readonly kind: "scalar";
-                  readonly codecId: "pg/timestamptz-string@1";
-                };
-              };
             };
             readonly relations: Record<string, never>;
             readonly storage: {
@@ -626,7 +607,6 @@ type ContractBase = Omit<
                 readonly tenantId: { readonly column: "tenantId" };
                 readonly orderId: { readonly column: "orderId" };
                 readonly quantity: { readonly column: "quantity" };
-                readonly placedAt: { readonly column: "placedAt" };
               };
             };
           };
@@ -686,24 +666,14 @@ type ContractBase = Omit<
       };
     };
   };
-  readonly capabilities: {
-    readonly postgres: {
-      readonly distinctOn: true;
-      readonly jsonAgg: true;
-      readonly lateral: true;
-      readonly limit: true;
-      readonly orderBy: true;
-      readonly returning: true;
-    };
-    readonly sql: {
-      readonly checkConstraint: true;
-      readonly defaultInInsert: true;
-      readonly enums: true;
-      readonly lateral: true;
-      readonly returning: true;
-      readonly scalarList: true;
-    };
-  };
+  readonly requiredCapabilities: readonly (
+    | "db.checkConstraint"
+    | "db.defaultInInsert"
+    | "db.distinctOn"
+    | "db.lateral"
+    | "db.returning"
+    | "db.scalarList"
+  )[];
   readonly extensions: {};
   readonly meta: {};
 

@@ -4,24 +4,14 @@
     "regenerate": "To regenerate, run: prisma contract emit",
     "warning": "⚠️  GENERATED FILE - DO NOT EDIT"
   },
-  "capabilities": {
-    "postgres": {
-      "distinctOn": true,
-      "jsonAgg": true,
-      "lateral": true,
-      "limit": true,
-      "orderBy": true,
-      "returning": true
-    },
-    "sql": {
-      "checkConstraint": true,
-      "defaultInInsert": true,
-      "enums": true,
-      "lateral": true,
-      "returning": true,
-      "scalarList": true
-    }
-  },
+  "requiredCapabilities": [
+    "db.checkConstraint",
+    "db.defaultInInsert",
+    "db.distinctOn",
+    "db.lateral",
+    "db.returning",
+    "db.scalarList"
+  ],
   "domain": {
     "namespaces": {
       "orders": {
@@ -54,10 +44,6 @@
           "Order": {
             "fields": {
               "id": { "nullable": false, "type": { "codecId": "pg/int4@1", "kind": "scalar" } },
-              "operationId": {
-                "nullable": true,
-                "type": { "codecId": "pg/text@1", "kind": "scalar" }
-              },
               "orderId": {
                 "nullable": false,
                 "type": { "codecId": "pg/text@1", "kind": "scalar" }
@@ -79,7 +65,6 @@
             "storage": {
               "fields": {
                 "id": { "column": "id" },
-                "operationId": { "column": "operationId" },
                 "orderId": { "column": "orderId" },
                 "placedAt": { "column": "placedAt" },
                 "quantity": { "column": "quantity" },
@@ -131,14 +116,14 @@
     }
   },
   "extensions": {},
+  "formatVersion": 1,
   "meta": {},
-  "profileHash": "3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2",
+  "profileHash": "3de1f051c953eb64e1df3283d71dfd07b8c28f30c43ef1801c470b19c90d97f6",
   "roots": {
     "customer": { "model": "Customer", "namespace": "orders" },
     "order": { "model": "Order", "namespace": "orders" },
     "outboxMessage": { "model": "OutboxMessage", "namespace": "orders" }
   },
-  "schemaVersion": "1",
   "storage": {
     "namespaces": {
       "orders": {
@@ -184,7 +169,6 @@
                   "default": { "expression": "autoincrement()", "kind": "function" },
                   "nullable": false
                 },
-                "operationId": { "codecId": "pg/text@1", "dataType": "pg/text", "nullable": true },
                 "orderId": { "codecId": "pg/text@1", "dataType": "pg/text", "nullable": false },
                 "placedAt": {
                   "codecId": "pg/timestamptz-string@1",
@@ -236,7 +220,7 @@
       },
       "public": { "entries": { "table": {} }, "id": "public", "kind": "postgres-schema" }
     },
-    "storageHash": "5a0d0ac6ae7ecae2b9a15aff710a54a298fafe18a15b437229136c4da7b1bafa"
+    "storageHash": "523d87c03c264bec5a72d38370f3758a08549064a9b5baa501bb03910f5675f0"
   },
   "target": "postgres",
   "targetFamily": "sql"

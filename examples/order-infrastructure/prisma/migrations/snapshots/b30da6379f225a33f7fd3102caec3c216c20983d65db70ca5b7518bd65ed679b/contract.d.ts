@@ -33,10 +33,10 @@ import type {
 import type { QueryOperationTypes as PgAdapterQueryOps } from "@prisma/orm-postgres/target/operation-types";
 
 export type StorageHash =
-  StorageHashBase<"5a0d0ac6ae7ecae2b9a15aff710a54a298fafe18a15b437229136c4da7b1bafa">;
+  StorageHashBase<"b30da6379f225a33f7fd3102caec3c216c20983d65db70ca5b7518bd65ed679b">;
 export type ExecutionHash = ExecutionHashBase<string>;
 export type ProfileHash =
-  ProfileHashBase<"3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2">;
+  ProfileHashBase<"3de1f051c953eb64e1df3283d71dfd07b8c28f30c43ef1801c470b19c90d97f6">;
 
 export type CodecTypes = PgTypes;
 export type LaneCodecTypes = CodecTypes;
@@ -251,11 +251,9 @@ export type FieldOutputTypes = {
       readonly tenantId: CodecTypes["pg/text@1"]["output"];
       readonly orderId: CodecTypes["pg/text@1"]["output"];
       readonly quantity: CodecTypes["pg/int4@1"]["output"];
-      readonly placedAt: CodecTypes["pg/timestamptz-string@1"]["output"];
-      readonly operationId: CodecTypes["pg/text@1"]["output"] | null;
     };
     readonly OutboxMessage: {
-      readonly id: CodecTypes["pg/int8@1"]["output"];
+      readonly id: CodecTypes["pg/int4@1"]["output"];
       readonly tenantId: CodecTypes["pg/text@1"]["output"];
       readonly kind: CodecTypes["pg/text@1"]["output"];
       readonly subjectId: CodecTypes["pg/text@1"]["output"];
@@ -278,11 +276,9 @@ export type FieldInputTypes = {
       readonly tenantId: CodecTypes["pg/text@1"]["input"];
       readonly orderId: CodecTypes["pg/text@1"]["input"];
       readonly quantity: CodecTypes["pg/int4@1"]["input"];
-      readonly placedAt: CodecTypes["pg/timestamptz-string@1"]["input"];
-      readonly operationId: CodecTypes["pg/text@1"]["input"] | null;
     };
     readonly OutboxMessage: {
-      readonly id: CodecTypes["pg/int8@1"]["input"];
+      readonly id: CodecTypes["pg/int4@1"]["input"];
       readonly tenantId: CodecTypes["pg/text@1"]["input"];
       readonly kind: CodecTypes["pg/text@1"]["input"];
       readonly subjectId: CodecTypes["pg/text@1"]["input"];
@@ -302,14 +298,12 @@ export type StorageColumnTypes = {
     };
     readonly order: {
       readonly id: CodecTypes["pg/int4@1"]["output"];
-      readonly operationId: CodecTypes["pg/text@1"]["output"] | null;
       readonly orderId: CodecTypes["pg/text@1"]["output"];
-      readonly placedAt: CodecTypes["pg/timestamptz-string@1"]["output"];
       readonly quantity: CodecTypes["pg/int4@1"]["output"];
       readonly tenantId: CodecTypes["pg/text@1"]["output"];
     };
     readonly outboxMessage: {
-      readonly id: CodecTypes["pg/int8@1"]["output"];
+      readonly id: CodecTypes["pg/int4@1"]["output"];
       readonly kind: CodecTypes["pg/text@1"]["output"];
       readonly occurredAt: CodecTypes["pg/timestamptz-string@1"]["output"];
       readonly payload: CodecTypes["pg/text@1"]["output"] | null;
@@ -330,14 +324,12 @@ export type StorageColumnInputTypes = {
     };
     readonly order: {
       readonly id: CodecTypes["pg/int4@1"]["input"];
-      readonly operationId: CodecTypes["pg/text@1"]["input"] | null;
       readonly orderId: CodecTypes["pg/text@1"]["input"];
-      readonly placedAt: CodecTypes["pg/timestamptz-string@1"]["input"];
       readonly quantity: CodecTypes["pg/int4@1"]["input"];
       readonly tenantId: CodecTypes["pg/text@1"]["input"];
     };
     readonly outboxMessage: {
-      readonly id: CodecTypes["pg/int8@1"]["input"];
+      readonly id: CodecTypes["pg/int4@1"]["input"];
       readonly kind: CodecTypes["pg/text@1"]["input"];
       readonly occurredAt: CodecTypes["pg/timestamptz-string@1"]["input"];
       readonly payload: CodecTypes["pg/text@1"]["input"] | null;
@@ -355,8 +347,6 @@ export namespace Models {
     tenantId: CodecTypes["pg/text@1"]["output"];
     orderId: CodecTypes["pg/text@1"]["output"];
     quantity: CodecTypes["pg/int4@1"]["output"];
-    placedAt: CodecTypes["pg/timestamptz-string@1"]["output"];
-    operationId: CodecTypes["pg/text@1"]["output"] | null;
     readonly [RelationKeys]?: never;
   };
   export type orders_Customer = {
@@ -367,7 +357,7 @@ export namespace Models {
     readonly [RelationKeys]?: never;
   };
   export type orders_OutboxMessage = {
-    id: CodecTypes["pg/int8@1"]["output"];
+    id: CodecTypes["pg/int4@1"]["output"];
     tenantId: CodecTypes["pg/text@1"]["output"];
     kind: CodecTypes["pg/text@1"]["output"];
     subjectId: CodecTypes["pg/text@1"]["output"];
@@ -470,19 +460,6 @@ type ContractBase = Omit<
                   readonly nullable: false;
                   readonly many: false;
                 };
-                readonly placedAt: {
-                  readonly dataType: "pg/timestamptz";
-                  readonly codecId: "pg/timestamptz-string@1";
-                  readonly nullable: false;
-                  readonly default: { readonly kind: "function"; readonly expression: "now()" };
-                  readonly many: false;
-                };
-                readonly operationId: {
-                  readonly dataType: "pg/text";
-                  readonly codecId: "pg/text@1";
-                  readonly nullable: true;
-                  readonly many: false;
-                };
               };
               primaryKey: { readonly columns: readonly ["id"] };
               uniques: readonly [{ readonly columns: readonly ["tenantId", "orderId"] }];
@@ -492,8 +469,8 @@ type ContractBase = Omit<
             readonly outboxMessage: {
               columns: {
                 readonly id: {
-                  readonly dataType: "pg/int8";
-                  readonly codecId: "pg/int8@1";
+                  readonly dataType: "pg/int4";
+                  readonly codecId: "pg/int4@1";
                   readonly nullable: false;
                   readonly default: {
                     readonly kind: "function";
@@ -620,17 +597,6 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: "scalar"; readonly codecId: "pg/int4@1" };
               };
-              readonly placedAt: {
-                readonly nullable: false;
-                readonly type: {
-                  readonly kind: "scalar";
-                  readonly codecId: "pg/timestamptz-string@1";
-                };
-              };
-              readonly operationId: {
-                readonly nullable: true;
-                readonly type: { readonly kind: "scalar"; readonly codecId: "pg/text@1" };
-              };
             };
             readonly relations: Record<string, never>;
             readonly storage: {
@@ -641,8 +607,6 @@ type ContractBase = Omit<
                 readonly tenantId: { readonly column: "tenantId" };
                 readonly orderId: { readonly column: "orderId" };
                 readonly quantity: { readonly column: "quantity" };
-                readonly placedAt: { readonly column: "placedAt" };
-                readonly operationId: { readonly column: "operationId" };
               };
             };
           };
@@ -650,7 +614,7 @@ type ContractBase = Omit<
             readonly fields: {
               readonly id: {
                 readonly nullable: false;
-                readonly type: { readonly kind: "scalar"; readonly codecId: "pg/int8@1" };
+                readonly type: { readonly kind: "scalar"; readonly codecId: "pg/int4@1" };
               };
               readonly tenantId: {
                 readonly nullable: false;
@@ -702,24 +666,14 @@ type ContractBase = Omit<
       };
     };
   };
-  readonly capabilities: {
-    readonly postgres: {
-      readonly distinctOn: true;
-      readonly jsonAgg: true;
-      readonly lateral: true;
-      readonly limit: true;
-      readonly orderBy: true;
-      readonly returning: true;
-    };
-    readonly sql: {
-      readonly checkConstraint: true;
-      readonly defaultInInsert: true;
-      readonly enums: true;
-      readonly lateral: true;
-      readonly returning: true;
-      readonly scalarList: true;
-    };
-  };
+  readonly requiredCapabilities: readonly (
+    | "db.checkConstraint"
+    | "db.defaultInInsert"
+    | "db.distinctOn"
+    | "db.lateral"
+    | "db.returning"
+    | "db.scalarList"
+  )[];
   readonly extensions: {};
   readonly meta: {};
 

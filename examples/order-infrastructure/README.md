@@ -103,7 +103,7 @@ worse bug than the one it prevented.
 The suites do the same rather than something of their own: `src/global-setup.ts`
 runs **`prisma db migrate`** — that very command — against the shared test
 server, once per run, under a cross-process lock so two workspaces cannot race
-to be first. The marker in `prisma_contract.marker` is what makes running it
+to be first. The ledger in `prisma.ledger` is what makes running it
 again a no-op. `schema-drift.spec.ts` pins that the migrations were replanned
 after a contract change.
 

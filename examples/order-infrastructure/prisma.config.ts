@@ -12,11 +12,17 @@
 // running the very same command.
 
 import { definePrismaConfig } from "@prisma/cli-engine";
-import { defineConfig } from "@prisma/orm-postgres/config";
+import { defineConfig, postgres18, postgresDriver } from "@prisma/orm-postgres/config";
 
 export default definePrismaConfig({
   orm: defineConfig({
-    contract: "./src/prisma/contract.prisma",
+    // The capabilities the contract requires, listed where the contract is
+    // written: without them the emit defaults to the newest PostgreSQL
+    // version's and the driver's, and Prisma 8.0 refuses the default.
+    contract: {
+      path: "./src/prisma/contract.prisma",
+      requiredCapabilities: [...postgres18, ...postgresDriver],
+    },
     db: { connection: process.env["DATABASE_URL"] ?? "" },
     migrations: { dir: "prisma/migrations" },
   }),
