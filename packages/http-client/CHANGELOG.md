@@ -1,5 +1,12 @@
 # @btravstack/http-client
 
+## 0.64.1
+
+### Patch Changes
+
+- @btravstack/core@0.64.1
+  - @btravstack/di@0.64.1
+
 ## 0.64.0
 
 ### Patch Changes

@@ -1,5 +1,14 @@
 # @btravstack/prisma
 
+## 0.64.1
+
+### Patch Changes
+
+- b84d338: Support Prisma rc.28 by widening the structural SQL middleware hook types (`ActivityEnded`, `Scope`) to accept its `NonExhaustive` results and scopes; the install snippet pins the rc.28 Prisma train.
+- @btravstack/config@0.64.1
+  - @btravstack/core@0.64.1
+  - @btravstack/di@0.64.1
+
 ## 0.64.0
 
 ### Minor Changes

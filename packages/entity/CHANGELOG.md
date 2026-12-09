@@ -1,5 +1,9 @@
 # @btravstack/entity
 
+## 0.64.1
+
+No changes in this release.
+
 ## 0.64.0
 
 No changes in this release.
