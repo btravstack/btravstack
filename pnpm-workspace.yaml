@@ -167,7 +167,7 @@ catalog:
   # 8 toolchain; with `autoInstallPeers: false` nothing else provides one, so
   # the root does, and both resolve to it. The docs keep their own 6.4.3 through
   # vitepress and the override below.
-  vite: 8.4.1
+  vite: 8.4.2
   vitepress: 1.6.4
   vitest: 5.1.2
   zod: 4.6.7
