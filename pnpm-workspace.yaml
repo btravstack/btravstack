@@ -97,7 +97,7 @@ catalog:
   # would mean naming a version one of these packages has never published.
   "@prisma/cli-engine": 0.10.4
   "@prisma/orm-postgres": 8.0.0-rc.28
-  "@tanstack/query-core": 5.108.2
+  "@tanstack/query-core": 5.108.7
   "@temporal-contract/client": 8.0.1
   "@temporal-contract/contract": 8.0.1
   "@temporal-contract/testing": 8.0.1
