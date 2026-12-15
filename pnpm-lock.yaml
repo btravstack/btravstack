@@ -351,8 +351,8 @@ catalogs:
       specifier: 6.1.1
       version: 6.1.1
     jose:
-      specifier: 6.2.18
-      version: 6.2.18
+      specifier: 6.3.1
+      version: 6.3.1
     knip:
       specifier: 6.52.0
       version: 6.52.0
@@ -939,7 +939,7 @@ importers:
         version: 0.4.2(@orpc/client@2.0.0-beta.53)(@orpc/contract@2.0.0-beta.53)(@orpc/server@2.0.0-beta.53)(unthrown@5.12.2)
       jose:
         specifier: 'catalog:'
-        version: 6.2.18
+        version: 6.3.1
       openid-client:
         specifier: 'catalog:'
         version: 6.9.1
@@ -1523,7 +1523,7 @@ importers:
         version: 2.0.0-beta.53
       jose:
         specifier: 'catalog:'
-        version: 6.2.18
+        version: 6.3.1
       openid-client:
         specifier: 'catalog:'
         version: 6.9.1
@@ -1602,7 +1602,7 @@ importers:
         version: 3.1175.0
       jose:
         specifier: 'catalog:'
-        version: 6.2.18
+        version: 6.3.1
       openid-client:
         specifier: 'catalog:'
         version: 6.9.1
@@ -2146,7 +2146,7 @@ importers:
         version: 5.1.2(vitest@5.1.2)
       jose:
         specifier: 'catalog:'
-        version: 6.2.18
+        version: 6.3.1
       openid-client:
         specifier: 'catalog:'
         version: 6.9.1
@@ -2905,7 +2905,7 @@ importers:
         version: 5.1.2(vitest@5.1.2)
       jose:
         specifier: 'catalog:'
-        version: 6.2.18
+        version: 6.3.1
       tsdown:
         specifier: 'catalog:'
         version: 0.23.8(@arethetypeswrong/core@0.18.5)(oxc-resolver@11.24.2)(publint@0.3.25)(tsx@4.23.15)(typescript@7.0.2)
@@ -8304,6 +8304,7 @@ packages:
   dts-resolver@3.0.0:
     resolution: {integrity: sha512-1T1f+z+4tl9XD+m+0HBgWoL/nm0bOIffyWaUuUSBlFg/86IWvfx+wjNaO/ybU0AJzG9/Mi5hBUgGV6zCmWEN7Q==}
     engines: {node: ^22.18.0 || >=24.0.0}
+    deprecated: 'Deprecated: oxc-resolver now has a built-in .d.ts resolver. Use ResolverFactory#resolveDtsSync from oxc-resolver >= 11.25.0 instead. See https://github.com/sxzz/dts-resolver#migration'
     peerDependencies:
       oxc-resolver: '>=11.0.0'
     peerDependenciesMeta:
@@ -8915,8 +8916,8 @@ packages:
   jju@1.4.0:
     resolution: {integrity: sha512-8wb9Yw966OSxApiCt0K3yNJL8pnNeIv+OEq2YMidz4FKP6nonSRoOXc80iXY4JaN2FC11B9qsNmDsm+ZOfMROA==}
 
-  jose@6.2.18:
-    resolution: {integrity: sha512-doV4thUwgkrycJH4yLeqwTGIIZphHl+pk7CPReuMIhYhncmgzdko85MaCG4YQFTxqMFr1/oEH32tZuKKovcDEg==}
+  jose@6.3.1:
+    resolution: {integrity: sha512-mk93iX+xGxYGLrE4ClUZQ7ejfBIr6BO8ZZJ0/sFHlMAA1lJJRkVTN1eOOf+OWHvX6d0yEAixxyPOE7P6oZhOEg==}
 
   js-base64@3.9.4:
     resolution: {integrity: sha512-PtOMXpEGuP0RRiRXsjzHzl44dMHxSu2CPvAhinupR1tBa88me+1DPqsobl7eupn5UukjLkln1ZnAOAOXOrYG0Q==}
@@ -9218,6 +9219,7 @@ packages:
   marked-terminal@7.3.0:
     resolution: {integrity: sha512-t4rBvPsHc57uE/2nJOLmMbZCQ4tgAccAED3ngXQqW6g+TxA488JzJ+FK3lQkzBQOI1mRV/r/Kq+1ZlJ4D0owQw==}
     engines: {node: '>=16.0.0'}
+    deprecated: Contains a bug, please upgrade to 7.3.1
     peerDependencies:
       marked: '>=1 <16'
 
@@ -13169,7 +13171,7 @@ snapshots:
       express: 5.3.0(supports-color@8.1.1)
       express-rate-limit: 8.7.1(express@5.3.0(supports-color@8.1.1))(supports-color@8.1.1)
       hono: 4.13.19
-      jose: 6.2.18
+      jose: 6.3.1
       json-schema-typed: 8.0.2
       pkce-challenge: 5.0.1
       raw-body: 3.0.2
@@ -13993,7 +13995,7 @@ snapshots:
       alchemy: 2.0.0-beta.87(@effect/platform-bun@4.1.4(effect@4.1.4))(@effect/platform-node@4.1.4(effect@4.1.4)(redis@6.4.0(@opentelemetry/api@1.10.0)))(effect@4.1.4)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.3)(tsx@4.23.15)(yaml@2.9.1))(ws@8.23.0)
       arktype: 2.2.10
       effect: 4.1.4
-      jose: 6.2.18
+      jose: 6.3.1
       pathe: 2.0.3
       pg: 8.22.0
       tsdown: 0.22.14(@arethetypeswrong/core@0.18.5)(oxc-resolver@11.24.2)(publint@0.3.25)(tsx@4.23.15)(typescript@7.0.2)
@@ -17145,7 +17147,7 @@ snapshots:
 
   jju@1.4.0: {}
 
-  jose@6.2.18: {}
+  jose@6.3.1: {}
 
   js-base64@3.9.4: {}
 
@@ -17864,7 +17866,7 @@ snapshots:
 
   openid-client@6.9.1:
     dependencies:
-      jose: 6.2.18
+      jose: 6.3.1
       oauth4webapi: 3.8.9
 
   oxc-parser@0.161.0:
