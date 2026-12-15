@@ -131,8 +131,8 @@ catalog:
   knip: 6.52.0
   markdownlint-cli2: 0.24.2
   lefthook: 2.3.1
-  oxfmt: 0.79.0
-  oxlint: 1.94.0
+  oxfmt: 0.82.0
+  oxlint: 1.97.0
   pino: 10.4.0
   nodemailer: 10.6.1
   openid-client: 6.9.1
