@@ -55,7 +55,7 @@ catalog:
   "@btravstack/theme": 2.0.1
   "@btravstack/tsconfig": 0.4.0
   "@btravstack/typedoc": 0.1.0
-  "@changesets/cli": 3.1.0
+  "@changesets/cli": 3.2.0
   "@commitlint/cli": 21.3.0
   # `@amqp-contract/core`'s telemetry module (pulled in by
   # `@amqp-contract/worker`) has a static, unconditional `import
@@ -128,9 +128,9 @@ catalog:
   jose: 6.2.18
   kysely: 0.29.9
   kysely-pglite-dialect: 1.4.0
-  knip: 6.52.0
+  knip: 6.57.0
   markdownlint-cli2: 0.24.2
-  lefthook: 2.3.1
+  lefthook: 2.3.3
   oxfmt: 0.79.0
   oxlint: 1.94.0
   pino: 10.4.0
@@ -140,9 +140,9 @@ catalog:
   prisma: 8.0.0-rc.40
   uuidv7: 1.2.1
   redis: 6.4.0
-  tsdown: 0.23.8
-  tsx: 4.23.15
-  turbo: 2.11.13
+  tsdown: 0.23.11
+  tsx: 4.23.16
+  turbo: 2.11.17
   typedoc: 0.28.20
   typedoc-plugin-markdown: 4.14.1
   testcontainers: 12.2.2
