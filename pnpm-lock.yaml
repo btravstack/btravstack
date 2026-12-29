@@ -348,8 +348,8 @@ catalogs:
       specifier: 17.1.0
       version: 17.1.0
     graphql-yoga:
-      specifier: 6.1.1
-      version: 6.1.1
+      specifier: 6.2.1
+      version: 6.2.1
     jose:
       specifier: 6.2.18
       version: 6.2.18
@@ -1027,7 +1027,7 @@ importers:
         version: 17.1.0
       graphql-yoga:
         specifier: 'catalog:'
-        version: 6.1.1(graphql@17.1.0)(pino@10.4.0)
+        version: 6.2.1(graphql@17.1.0)(pino@10.4.0)
       temporal-polyfill:
         specifier: 'catalog:'
         version: 1.0.9
@@ -1226,7 +1226,7 @@ importers:
         version: 17.1.0
       graphql-yoga:
         specifier: 'catalog:'
-        version: 6.1.1(graphql@17.1.0)(pino@10.4.0)
+        version: 6.2.1(graphql@17.1.0)(pino@10.4.0)
       unthrown:
         specifier: 'catalog:'
         version: 5.12.2
@@ -2005,7 +2005,7 @@ importers:
         version: 17.1.0
       graphql-yoga:
         specifier: 'catalog:'
-        version: 6.1.1(graphql@17.1.0)(pino@10.4.0)
+        version: 6.2.1(graphql@17.1.0)(pino@10.4.0)
       tsdown:
         specifier: 'catalog:'
         version: 0.23.8(@arethetypeswrong/core@0.18.5)(oxc-resolver@11.24.2)(publint@0.3.25)(tsx@4.23.15)(typescript@7.0.2)
@@ -2587,7 +2587,7 @@ importers:
         version: 17.1.0
       graphql-yoga:
         specifier: 'catalog:'
-        version: 6.1.1(graphql@17.1.0)(pino@10.4.0)
+        version: 6.2.1(graphql@17.1.0)(pino@10.4.0)
       tsdown:
         specifier: 'catalog:'
         version: 0.23.8(@arethetypeswrong/core@0.18.5)(oxc-resolver@11.24.2)(publint@0.3.25)(tsx@4.23.15)(typescript@7.0.2)
@@ -3891,16 +3891,16 @@ packages:
   '@emnapi/wasi-threads@2.2.0':
     resolution: {integrity: sha512-JP7OYH38Q7+pyTAe14raZHLQIK7BDKbdwji+Xi3pcd/6QkJYQH3SX4wu6EplGrGJWRepoNzedfm0G3B9Z4e9Rw==}
 
-  '@envelop/core@6.0.1':
-    resolution: {integrity: sha512-wFH1atHzCeK+iFOpWOdbpybDh9SIujMsLMDxH4WvVGa/SIMZ4ktLxH4/7Zqr9d4pT7O1r6eDQd3j981OfusZtQ==}
+  '@envelop/core@6.0.2':
+    resolution: {integrity: sha512-ij63axb9Pq+fpdXWA2JFiV8Kg/GV2oJfbCgv73M+Rih1pdhQBr/fA9ixPpdRuTYqdsTIW1bvRiVQS140Hvz8DA==}
     engines: {node: '>=22.15.0'}
 
   '@envelop/instrumentation@2.0.1':
     resolution: {integrity: sha512-BnHXPcYTGl6bskFwaeOwt7G2KwHhATOMfc2ojMno7QMFKBSxkmPs6o092LDJ+PTNHk7wv4pTIWhP4LsJkvHIew==}
     engines: {node: '>=22.15.0'}
 
-  '@envelop/types@6.0.1':
-    resolution: {integrity: sha512-3XOc8X4FRZdKFMmSVDlHJSBIK4jKtzBpnnoKwI7Qoq1k8aqpYHJg2IXnNKpdOubB9xKsWZvIlqSCOWtAg4td+A==}
+  '@envelop/types@6.0.2':
+    resolution: {integrity: sha512-KL+uTonR2rFX3kbQnnPjvVGoBHzhZ1wL3I3DBOoj78ZrjKAFHntQH+1ASY0WrFVNjMYubyznKxfqKGZCbAsUsA==}
     engines: {node: '>=22.15.0'}
 
   '@esbuild/aix-ppc64@0.25.12':
@@ -5796,6 +5796,7 @@ packages:
 
   '@prisma/orm-family-sql@8.0.0-rc.11':
     resolution: {integrity: sha512-YxCtF+zAJPAqsQuheZddz5FnCmT13cGcM3IBatlGSBjLQfI79qKP7P7Hiz4RfR14gOAEbR3C9sG9n15WIPZlgQ==}
+    deprecated: 'Prisma 8.0 is released, and this release candidate is no longer maintained. The release notes say what to write in package.json: https://github.com/prisma/orm/releases/tag/v8.0.1'
     peerDependencies:
       typescript: '>=5.9'
     peerDependenciesMeta:
@@ -5804,6 +5805,7 @@ packages:
 
   '@prisma/orm-family-sql@8.0.0-rc.28':
     resolution: {integrity: sha512-5/bR+cREch3///KetNtFQUidkPqmHiZO9oi3H141lZzpfkJZIBX/ISm5MLOzt17ia8Rhg/YtKO6JLEshTzgxpw==}
+    deprecated: 'Prisma 8.0 is released, and this release candidate is no longer maintained. The release notes say what to write in package.json: https://github.com/prisma/orm/releases/tag/v8.0.1'
     peerDependencies:
       '@prisma/orm-framework': 8.0.0-rc.28
       '@prisma/orm-toolchain': 8.0.0-rc.28
@@ -5814,6 +5816,7 @@ packages:
 
   '@prisma/orm-framework@8.0.0-rc.11':
     resolution: {integrity: sha512-z8opCwey7H47hITgCRUSabkWr6lwJt7n81r2ZY771Ot3qAvWT+46jlI9RfCDgWhJw3m2RfvpwXGecrJ1VXIuag==}
+    deprecated: 'Prisma 8.0 is released, and this release candidate is no longer maintained. The release notes say what to write in package.json: https://github.com/prisma/orm/releases/tag/v8.0.1'
     peerDependencies:
       typescript: '>=5.9'
     peerDependenciesMeta:
@@ -5822,6 +5825,7 @@ packages:
 
   '@prisma/orm-framework@8.0.0-rc.28':
     resolution: {integrity: sha512-T2QKNU+Aed/+2wG0WP91FIcTNZL3E0WzhaHd3T+q0CgCJ6B6h13wzItwdWXrVAEsJY5eyB1BkHPeoO2IrLgD5g==}
+    deprecated: 'Prisma 8.0 is released, and this release candidate is no longer maintained. The release notes say what to write in package.json: https://github.com/prisma/orm/releases/tag/v8.0.1'
     peerDependencies:
       typescript: '>=5.9'
     peerDependenciesMeta:
@@ -5830,6 +5834,7 @@ packages:
 
   '@prisma/orm-postgres@8.0.0-rc.11':
     resolution: {integrity: sha512-bL0zEK7+gFZsneN6vbBWoQ8nkfB/lk2fUpgAP523V5L9NbdVFBtcDlb9AVZHBNKo8IhUejsm12H09vKnc7XoXg==}
+    deprecated: 'Prisma 8.0 is released, and this release candidate is no longer maintained. The release notes say what to write in package.json: https://github.com/prisma/orm/releases/tag/v8.0.1'
     peerDependencies:
       typescript: '>=5.9'
     peerDependenciesMeta:
@@ -5838,6 +5843,7 @@ packages:
 
   '@prisma/orm-postgres@8.0.0-rc.28':
     resolution: {integrity: sha512-OtU/gdo7dkgcVynfYLsxixRMClOPkN7aoBC7bk+DmVA6rITHbSUDnfZis6aJScHsnOV8GLrA3aSQGmi7zQO3+Q==}
+    deprecated: 'Prisma 8.0 is released, and this release candidate is no longer maintained. The release notes say what to write in package.json: https://github.com/prisma/orm/releases/tag/v8.0.1'
     peerDependencies:
       '@prisma/orm-family-sql': 8.0.0-rc.28
       '@prisma/orm-framework': 8.0.0-rc.28
@@ -5853,6 +5859,7 @@ packages:
 
   '@prisma/orm-target-postgres@8.0.0-rc.11':
     resolution: {integrity: sha512-yGKWhrstxh3eUbNaO8oLs5bNc9DPkPXZraG7Id10rplhdMkobhHMEX+JkUBaH6aCgNeDpqKjs+XvT0jYNBUyOg==}
+    deprecated: 'Prisma 8.0 is released, and this release candidate is no longer maintained. The release notes say what to write in package.json: https://github.com/prisma/orm/releases/tag/v8.0.1'
     peerDependencies:
       typescript: '>=5.9'
     peerDependenciesMeta:
@@ -5861,6 +5868,7 @@ packages:
 
   '@prisma/orm-target-postgres@8.0.0-rc.28':
     resolution: {integrity: sha512-oTvjOpgGdpegilpUXZ1Wa0PoyP2quwGe9gfG+wCDO1EcYeJABRtSDwcrZnSWcIZXjJWAYlXwqsIjM6omhNQ5Jw==}
+    deprecated: 'Prisma 8.0 is released, and this release candidate is no longer maintained. The release notes say what to write in package.json: https://github.com/prisma/orm/releases/tag/v8.0.1'
     peerDependencies:
       '@prisma/orm-family-sql': 8.0.0-rc.28
       '@prisma/orm-framework': 8.0.0-rc.28
@@ -5875,6 +5883,7 @@ packages:
 
   '@prisma/orm-toolchain@8.0.0-rc.11':
     resolution: {integrity: sha512-/8FvYYZrSw+RtpZVSUVlGNZukDLL3vOjwW7px57rDiuayt4NKg+84m4T/mdH6UV/6Zjx9mqw5jEdksIvARocVA==}
+    deprecated: 'Prisma 8.0 is released, and this release candidate is no longer maintained. The release notes say what to write in package.json: https://github.com/prisma/orm/releases/tag/v8.0.1'
     peerDependencies:
       '@prisma/cli-engine': 0.4.0
       typescript: '>=5.9'
@@ -5887,6 +5896,7 @@ packages:
 
   '@prisma/orm-toolchain@8.0.0-rc.28':
     resolution: {integrity: sha512-ptt37k9GWFQ224G4T5XhLsP4amWKcNvllC2gmnD6KPbSvjUeYgbb2sM8x92sXvx/y/Pjqhnufluhsg8lsnOLxg==}
+    deprecated: 'Prisma 8.0 is released, and this release candidate is no longer maintained. The release notes say what to write in package.json: https://github.com/prisma/orm/releases/tag/v8.0.1'
     peerDependencies:
       '@prisma/cli-engine': 0.10.4
       '@prisma/orm-framework': 8.0.0-rc.28
@@ -7393,8 +7403,8 @@ packages:
     resolution: {integrity: sha512-RKVGTBAuYfObHxUFjlTFmlDndmuXBxkN56yj3z6EQpNpT55R/xaMhTi4+9yXZ5UoDXbKLAsZHCP8ycoWHM/Vdg==}
     engines: {node: '>=22.15.0'}
 
-  '@whatwg-node/server@0.13.3':
-    resolution: {integrity: sha512-Q5rweDuJ+ExmykRqnAFXv+V/hC6Rk4lQUsgaiYdmxrxBJqAv6isQtq7GgQyzbcS2VL09Ab4hwHyg8yI7QYrM3Q==}
+  '@whatwg-node/server@0.13.4':
+    resolution: {integrity: sha512-/2+u5Sh4rO3HDUbDlnEDuMGUqh2SZENk+h9KYj0cbeNI5RZvKYb3XRvFBr6b/MHCGPiMuwXZdxz404tdMGIeew==}
     engines: {node: '>=22.15.0'}
 
   '@xtuc/ieee754@1.2.0':
@@ -8304,6 +8314,7 @@ packages:
   dts-resolver@3.0.0:
     resolution: {integrity: sha512-1T1f+z+4tl9XD+m+0HBgWoL/nm0bOIffyWaUuUSBlFg/86IWvfx+wjNaO/ybU0AJzG9/Mi5hBUgGV6zCmWEN7Q==}
     engines: {node: ^22.18.0 || >=24.0.0}
+    deprecated: 'Deprecated: oxc-resolver now has a built-in .d.ts resolver. Use ResolverFactory#resolveDtsSync from oxc-resolver >= 11.25.0 instead. See https://github.com/sxzz/dts-resolver#migration'
     peerDependencies:
       oxc-resolver: '>=11.0.0'
     peerDependenciesMeta:
@@ -8678,8 +8689,8 @@ packages:
   graphmatch@1.1.1:
     resolution: {integrity: sha512-5ykVn/EXM1hF0XCaWh05VbYvEiOL2lY1kBxZtaYsyvjp7cmWOU1XsAdfQBwClraEofXDT197lFbXOEVMHpvQOg==}
 
-  graphql-yoga@6.1.1:
-    resolution: {integrity: sha512-N5LXp9W6o0sStOI7ILkhzYr4NSlf1PXgxHFH3/iCqaJDxm+xPT41nYOGtK+3brpUfVmjfDtJk1yd57qLshKj1w==}
+  graphql-yoga@6.2.1:
+    resolution: {integrity: sha512-fmLjfa+5CITfA92VV2brJqZVMJz5yxa4pPQO+E5RAFPqtmq6Ll9Yu2TbwdtkYEx3W5AWS+2cVoQXKDma9i2qzQ==}
     engines: {node: '>=22.15.0'}
     peerDependencies:
       graphql: ^16.0.0 || ^17.0.0
@@ -9218,6 +9229,7 @@ packages:
   marked-terminal@7.3.0:
     resolution: {integrity: sha512-t4rBvPsHc57uE/2nJOLmMbZCQ4tgAccAED3ngXQqW6g+TxA488JzJ+FK3lQkzBQOI1mRV/r/Kq+1ZlJ4D0owQw==}
     engines: {node: '>=16.0.0'}
+    deprecated: Contains a bug, please upgrade to 7.3.1
     peerDependencies:
       marked: '>=1 <16'
 
@@ -12417,10 +12429,10 @@ snapshots:
       tslib: 2.9.1
     optional: true
 
-  '@envelop/core@6.0.1':
+  '@envelop/core@6.0.2':
     dependencies:
       '@envelop/instrumentation': 2.0.1
-      '@envelop/types': 6.0.1
+      '@envelop/types': 6.0.2
       '@whatwg-node/promise-helpers': 2.0.2
       tslib: 2.9.1
 
@@ -12429,7 +12441,7 @@ snapshots:
       '@whatwg-node/promise-helpers': 2.0.2
       tslib: 2.9.1
 
-  '@envelop/types@6.0.1':
+  '@envelop/types@6.0.2':
     dependencies:
       '@whatwg-node/promise-helpers': 2.0.2
       tslib: 2.9.1
@@ -15691,7 +15703,7 @@ snapshots:
     dependencies:
       tslib: 2.9.1
 
-  '@whatwg-node/server@0.13.3':
+  '@whatwg-node/server@0.13.4':
     dependencies:
       '@envelop/instrumentation': 2.0.1
       '@whatwg-node/disposablestack': 0.1.0
@@ -16922,9 +16934,9 @@ snapshots:
 
   graphmatch@1.1.1: {}
 
-  graphql-yoga@6.1.1(graphql@17.1.0)(pino@10.4.0):
+  graphql-yoga@6.2.1(graphql@17.1.0)(pino@10.4.0):
     dependencies:
-      '@envelop/core': 6.0.1
+      '@envelop/core': 6.0.2
       '@envelop/instrumentation': 2.0.1
       '@graphql-hive/logger': 1.1.1(pino@10.4.0)
       '@graphql-tools/executor': 4.1.8(graphql@17.1.0)
@@ -16933,7 +16945,7 @@ snapshots:
       '@graphql-yoga/subscription': 6.0.0
       '@whatwg-node/fetch': 0.12.1
       '@whatwg-node/promise-helpers': 2.0.2
-      '@whatwg-node/server': 0.13.3
+      '@whatwg-node/server': 0.13.4
       graphql: 17.1.0
       lru-cache: 10.4.3
       tslib: 2.9.1
